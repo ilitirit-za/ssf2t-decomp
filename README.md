@@ -53,6 +53,8 @@ Escape or F1 opens the options (display, sound, controls, game settings).
   through its custom colours (or none: the button's colours, as ever); a panel shows the colour and the character
   in it. Each player's choice is remembered for each character, and used whichever button chooses it. The
   computer's characters keep the game's colours. Works online too.
+  Samples to start from are in `samples/palettes` (Ryu's Purple Gi and Sakura): copy them into the assets' folder,
+  `cp -r samples/palettes assets/`.
   The mouse works all of it; on the keyboard Tab moves between its parts (the arrows work the one framed), Page
   Up/Down change the character, Home/End the colour, Space plays the animation, `[` `]` step its frames and `,` `.`
   the animations, N finds a frame using the chosen colour, C compares, B changes the backdrop, R/G/U raise red, green
