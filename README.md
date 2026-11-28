@@ -75,6 +75,8 @@ How the game works, read from its logic:
   slowdown.
 - [Hits and damage](docs/gameplay-hits-damage.md): damage, stun, guarding, knockdowns, dizzies and throws.
 - [The arcade ladder](docs/gameplay-arcade-ladder.md): how Arcade Mode picks its opponents, and Akuma.
+- [The computer opponent](docs/gameplay-computer-opponent.md): what the computer sees, its plans, its reactions,
+  guarding and attacking, and how the difficulty makes it stronger.
 - [Bugs and quirks](docs/gameplay-bugs-quirks.md): the original game's bugs and oddities.
 
 ## Layout
