@@ -53,7 +53,10 @@ enum : uint16_t
 enum : uint16_t
 {
 	OPEN_BEGIN = 0, OPEN_AKUMA_CHECK = 2, OPEN_WAIT = 4, OPEN_REGION_SCREEN = 6, OPEN_ANNOUNCE = 8,
-	OPEN_ANNOUNCE_WAIT = 0xA, OPEN_ANNOUNCE_2 = 0xC, OPEN_FINISH = 0xE
+	OPEN_ANNOUNCE_WAIT = 0xA, OPEN_ANNOUNCE_2 = 0xC, OPEN_FINISH = 0xE,
+	/* the step the opening's end leaves behind, which stands until the scene moves on: the table's ninth and last
+	   word (0x0098) is OPEN_WAIT's, the same code */
+	OPEN_DONE = 0x10
 };
 
 /* game_step_b in MATCH_ROUND_RESULT. */
@@ -2957,6 +2960,7 @@ void game_round_open(uint32_t &jump_word, uint32_t &carried_cursor, uint32_t &ca
 		game_round_open_akuma_check();
 		break;
 	case OPEN_WAIT:
+	case OPEN_DONE:
 		game_round_open_wait();
 		break;
 	case OPEN_REGION_SCREEN:
@@ -3094,8 +3098,10 @@ void game_round_open_akuma_check(void)
 	cycles(16);
 }
 
-/* OPEN_WAIT: the challenger's check only (mode_reset_gate; its result unused), until the round's opening
-   moves the step on. */
+/* OPEN_WAIT, and OPEN_DONE after the opening's end (the same word in the table): the challenger's check only
+   (mode_reset_gate; its result unused), until the round's opening moves the step on. The opening's end leaves
+   OPEN_DONE behind, and the step is dispatched again before the gamestate moves on whenever the players are still
+   frozen that frame, as they are while Akuma takes Bison in the arcade ladder. */
 void game_round_open_wait(void)
 {
 	cycles(12);
