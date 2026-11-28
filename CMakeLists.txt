@@ -114,8 +114,8 @@ add_executable(ssf2t_extract runtime/src/extract.cpp)
 target_link_libraries(ssf2t_extract PRIVATE ssf2t_runtime)
 
 # The game in a window (ports/sdl2): the decompiled program, its own picture (runtime/src/video.cpp) and the
-# decompiled sound program. SDL2 from the system; the options screen's letters (Kenney Mini, CC0) beside the
-# executable
+# decompiled sound program. SDL2 from the system; the options screen's letters (Kenney Mini, CC0) and the window's
+# icon (ports/sdl2/icon) beside the executable
 find_package(SDL2 CONFIG QUIET)
 if(SDL2_FOUND AND TARGET ssf2t_sound)
 	add_executable(ssf2t WIN32
@@ -160,7 +160,7 @@ if(SDL2_FOUND AND TARGET ssf2t_sound)
 	endif()
 	set(SSF2T_SDL2 SDL2::SDL2)
 	if(WIN32 AND NOT MSVC AND TARGET SDL2::SDL2-static)
-		# (MinGW: SDL linked in, so the executable needs nothing beside it but font.bmp and icons.bmp)
+		# (MinGW: SDL linked in, so the executable needs nothing beside it but font.bmp, icons.bmp and ssf2t.bmp)
 		set(SSF2T_SDL2 SDL2::SDL2-static)
 	endif()
 	if(TARGET SDL2::SDL2main)
@@ -174,11 +174,37 @@ if(SDL2_FOUND AND TARGET ssf2t_sound)
 	if(NOT MSVC)
 		target_compile_options(ssf2t PRIVATE -Wall -Wextra)
 	endif()
+	if(WIN32)
+		# the executable's own icon, what Explorer and the task bar show (ports/sdl2/icon/ssf2t.rc, built by MSVC's
+		# rc or MinGW's windres; SDL gives the first icon of the resources to the window as well)
+		enable_language(RC)
+		target_sources(ssf2t PRIVATE ports/sdl2/icon/ssf2t.rc)
+	endif()
 	add_custom_command(TARGET ssf2t POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/ports/sdl2/font/font.bmp
-			${CMAKE_SOURCE_DIR}/ports/sdl2/icons/icons.bmp $<TARGET_FILE_DIR:ssf2t>)
+			${CMAKE_SOURCE_DIR}/ports/sdl2/icons/icons.bmp ${CMAKE_SOURCE_DIR}/ports/sdl2/icon/ssf2t.bmp
+			$<TARGET_FILE_DIR:ssf2t>)
 elseif(NOT SDL2_FOUND)
 	message(STATUS "No SDL2: no window (ssf2t)")
+endif()
+
+# Installing it (cmake --install build): the game and the extractor, the files the game looks for beside itself, and
+# on the desktops that read them the launcher and the application's icon (the launcher's Icon=ssf2t and its
+# StartupWMClass are the executable's name, which is what SDL gives the window)
+if(TARGET ssf2t)
+	include(GNUInstallDirs)
+	install(TARGETS ssf2t ssf2t_extract RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+	install(FILES ports/sdl2/font/font.bmp ports/sdl2/icons/icons.bmp ports/sdl2/icon/ssf2t.bmp
+		DESTINATION ${CMAKE_INSTALL_BINDIR})
+	if(UNIX AND NOT APPLE)
+		install(FILES ports/sdl2/icon/ssf2t.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+		foreach(size 16 32 48 64 128 256)
+			install(FILES ports/sdl2/icon/hicolor/${size}.png RENAME ssf2t.png
+				DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps)
+		endforeach()
+		install(FILES ports/sdl2/icon/ssf2t-logo-ii-512px.png RENAME ssf2t.png
+			DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps)
+	endif()
 endif()
 
 

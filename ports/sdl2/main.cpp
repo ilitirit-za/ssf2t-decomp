@@ -182,6 +182,26 @@ void frontend_load_fonts(void)
 	SDL_free(base);
 }
 
+/* The window's icon: ssf2t.bmp beside the executable (ports/sdl2/icon, the same drawing as the application's own
+   icon). Without it the window keeps whatever the desktop gives an unnamed program; on Windows the executable
+   carries the icon in its resources as well, which is what Explorer and the task bar go by. */
+static void load_window_icon(void)
+{
+	char *base = SDL_GetBasePath();
+	char path[1024];
+	SDL_Surface *icon;
+
+	snprintf(path, sizeof(path), "%sssf2t.bmp", base ? base : "");
+	SDL_free(base);
+	if ((icon = SDL_LoadBMP(path)) == NULL)
+	{
+		fprintf(stderr, "ssf2t.bmp is not beside the executable: the window has no icon of its own\n");
+		return;
+	}
+	SDL_SetWindowIcon(frontend_window, icon);    /* (the window keeps its own copy) */
+	SDL_FreeSurface(icon);
+}
+
 /* The window's picture into a .bmp, as it is before it is presented */
 static void save_screenshot(const char *path)
 {
@@ -1268,6 +1288,7 @@ int main(int argc, char **argv)
 		SDL_Quit();
 		return 1;
 	}
+	load_window_icon();
 	if (port_settings.display == DISPLAY_FULLSCREEN)
 		frontend_apply_display();
 	base = SDL_GetBasePath();

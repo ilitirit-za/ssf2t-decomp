@@ -1,0 +1,3 @@
+/* The Windows executable's resources: its icon. The lowest-numbered ICON in the file is the one Explorer, the task
+   bar and Alt-Tab show. Built by MSVC's rc and by MinGW's windres; both look for the .ico beside the .rc. */
+1 ICON "ssf2t-logo-ii.ico"

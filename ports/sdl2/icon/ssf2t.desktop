@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Super Street Fighter II Turbo
+GenericName=Arcade Fighting Game
+Comment=Capcom's Super Street Fighter II Turbo, decompiled, with rollback netplay
+Exec=ssf2t
+Icon=ssf2t
+Terminal=false
+Categories=Game;ArcadeGame;
+Keywords=arcade;fighting;street fighter;cps2;netplay;
+StartupWMClass=ssf2t

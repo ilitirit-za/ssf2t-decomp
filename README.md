@@ -23,6 +23,18 @@ runners used by the tests.
 Windows: build with MSVC as above (see `.github/workflows/windows.yml`), or cross-compile from Linux with MinGW
 (`cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake`).
 
+### Installing
+
+```bash
+cmake --install build --prefix ~/.local
+```
+
+The game and the extractor go into `bin/`, with the three files the game looks for beside itself: its menu letters
+(`font.bmp`), the input display's pictures (`icons.bmp`) and the window's icon (`ssf2t.bmp`). On Linux the launcher
+(`ssf2t.desktop`) and the application's icon go into the desktop's menu and its icon theme, so the game is in the
+menu with its own picture; on Windows the executable carries the icon in its own resources
+(`ports/sdl2/icon/ssf2t.rc`).
+
 ## Running
 
 ```bash
