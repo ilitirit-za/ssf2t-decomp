@@ -29,8 +29,16 @@ namespace
 #define PLAYER_AKUMA      0x3BDu
 #define SPRITE_BOX        112      /* the character's square, in the game's pixels */
 
-const SDL_Color panel = { 10, 10, 20, 200 }, white = { 255, 255, 255, 255 }, chosen = { 255, 210, 40, 255 },
-	dim = { 170, 170, 180, 255 };
+const SDL_Color white = { 255, 255, 255, 255 }, chosen = { 255, 210, 40, 255 }, dim = { 170, 170, 180, 255 };
+
+/* With no ground behind them, the letters have a shadow to be read over the game's picture */
+void text(const char *line, int x, int y, int scale, SDL_Color colour)
+{
+	static const SDL_Color shadow = { 0, 0, 0, 255 };
+
+	letters_draw_at(&frontend_font, line, x + scale, y + scale, scale, shadow);
+	letters_draw_at(&frontend_font, line, x, y, scale, colour);
+}
 
 /* The character standing (its first animation's first frame) in the colours, into 'box' */
 void draw_standing(int character, const uint16_t rgb[COLOURS_PALETTES * COLOURS_ENTRIES], SDL_Rect box)
@@ -113,16 +121,17 @@ void select_colours_draw(SDL_Rect place)
 		if (!palette_choice_choosing(side))
 			continue;
 		const int character = ram8(RAM_PLAYER(side) + PLAYER_AKUMA) ? 16 : ram8(RAM_PLAYER(side) + PLAYER_CHARACTER);
-		const int count = colours_side_custom_count(side, character);
-		if (character >= COLOURS_CHARACTERS || (!count && !state->holding[side]))
+		/* (only while the side holds Select: the screen is the game's own until it is asked for) */
+		if (!state->holding[side] || character >= COLOURS_CHARACTERS)
 			continue;
+		const int count = colours_side_custom_count(side, character);
 
-		/* the panel over the lower part of the side's portrait (the game's 384 x 224, scaled) */
+		/* where it goes: the lower part of the side's portrait (the game's 384 x 224, scaled), the picture itself
+		   left as it is */
 		const int scale = std::max(1, place.h / 448);
 		const int width = place.w * 30 / 100, height = place.h * 26 / 100;
 		const SDL_Rect box = { side ? place.x + place.w - width - place.w / 100 : place.x + place.w / 100,
 			place.y + place.h * 31 / 100, width, height };
-		display_fill(box, panel);
 		uint16_t rgb[COLOURS_PALETTES * COLOURS_ENTRIES];
 		const char *name = colours_side_custom(side);
 		const SDL_Rect sprite = { box.x + box.w * 2 / 100, box.y + box.h * 4 / 100, box.h * 92 / 100,
@@ -131,9 +140,9 @@ void select_colours_draw(SDL_Rect place)
 			draw_standing(character, rgb, sprite);
 		const int text_x = sprite.x + sprite.w + box.w * 3 / 100, line = 18 * scale;
 		char shown[64];
-		letters_draw_at(&frontend_font, "Colour", text_x, box.y + box.h / 2 - 2 * line + line / 2, scale, dim);
+		text("Colour", text_x, box.y + box.h / 2 - 2 * line + line / 2, scale, dim);
 		snprintf(shown, sizeof(shown), "%s", name ? name : count ? "None" : "None saved");
-		letters_draw_at(&frontend_font, shown, text_x, box.y + box.h / 2 - line / 2, scale, name ? chosen : white);
-		letters_draw_at(&frontend_font, "Select + < >", text_x, box.y + box.h / 2 + line, scale, dim);
+		text(shown, text_x, box.y + box.h / 2 - line / 2, scale, name ? chosen : white);
+		text("Select + < >", text_x, box.y + box.h / 2 + line, scale, dim);
 	}
 }

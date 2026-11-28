@@ -62,9 +62,10 @@ Escape or F1 opens the options (display, sound, controls, game settings).
   names them). Saved in the assets' `palettes` folder, drawn over the game's and sent to the other players in
   netplay.
 - **Custom colours on the select screen:** hold Select and press Left or Right while choosing a character to step
-  through its custom colours (or none: the button's colours, as ever); a panel shows the colour and the character
-  in it. Each player's choice is remembered for each character, and used whichever button chooses it. The
-  computer's characters keep the game's colours. Works online too.
+  through its custom colours (or none: the button's colours, as ever); while Select is held a panel shows the
+  colour and the character in it, and nothing is over the game's screen once it is let go. Each player's choice is
+  remembered for each character, and used whichever button chooses it. The computer's characters keep the game's
+  colours. Works online too.
   Samples to start from are in `samples/palettes` (Ryu's Purple Gi and Sakura): copy them into the assets' folder,
   `cp -r samples/palettes assets/`.
   The mouse works all of it; on the keyboard Tab moves between its parts (the arrows work the one framed), Page
