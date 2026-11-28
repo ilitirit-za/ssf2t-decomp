@@ -132,6 +132,7 @@ if(SDL2_FOUND AND TARGET ssf2t_sound)
 		ports/sdl2/training.cpp
 		ports/sdl2/colours.cpp
 		ports/sdl2/colour_editor.cpp
+		ports/sdl2/dsp_editor.cpp
 		ports/sdl2/character_art.cpp
 		ports/sdl2/palette_choice.cpp
 		ports/sdl2/select_colours.cpp

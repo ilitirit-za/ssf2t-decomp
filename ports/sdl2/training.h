@@ -15,6 +15,43 @@
 
 #include <stdbool.h>
 
+/* The panel's options, which the settings file keeps (settings.h's 'training'), so that a session starts where the
+   last one left off. Not here, and the panel's own for a session: Recording (its slots hold nothing at a start)
+   and the reversals (what they answer with is player 2's character's own move list) */
+typedef struct
+{
+	int infinite_health, infinite_meter;
+	int stage, music, cornered;
+	int dummy_action;
+	int guard_mode, guard_style;
+	int show_damage, show_inputs, show_frames, show_boxes;
+	int state_slot, state_shortcuts;
+	int recording_slot;    /* which recording Record makes and Replay plays */
+} training_options;
+
+#define TRAINING_CAMMY_STAGE 0x0C    /* the stage a session has always started on (the panel's Stage, 0 the ladder's) */
+
+/* The options a first start has (an inline: the port's own unit tests build the settings without the rest of
+   Training Mode) */
+static inline void training_options_default(training_options *into)
+{
+	into->infinite_health = 1;
+	into->infinite_meter = 0;
+	into->stage = TRAINING_CAMMY_STAGE + 1;
+	into->music = 0;
+	into->cornered = 0;
+	into->dummy_action = 0;
+	into->guard_mode = 0;
+	into->guard_style = 0;
+	into->show_damage = 0;
+	into->show_inputs = 0;
+	into->show_frames = 0;
+	into->show_boxes = 0;
+	into->state_slot = 0;
+	into->state_shortcuts = 1;
+	into->recording_slot = 0;
+}
+
 /* A session begins (the menu's Training Mode) and ends (nobody in play, or the board started again) */
 void training_start(void);
 void training_stop(void);

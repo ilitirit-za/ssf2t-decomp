@@ -16,6 +16,7 @@
 #define SSF2T_SDL2_SETTINGS_H
 
 #include "display.h"
+#include "training.h"
 #include "sound/board.h"
 
 #include <stdbool.h>
@@ -94,6 +95,20 @@ typedef struct
 	                      speeds and the slowdown come from; 0 frame timing */
 	int reduced_frame_delay; /* Frame delay: Reduced, a frame's picture a frame sooner (game/frame_delay.h); 0 the
 	                            original's */
+	int long_select_time;    /* Select time: the character select's clock started at 60 (game/select_time.h); 0 the
+	                            original's 25 */
+	/* The DSP panel's mixing (game/audio_tweaks.h, dsp_editor.h): percentages of the chip's own, 100 its own */
+	int dsp_on;                 /* 0: the chip's own sound, the rest unused */
+	unsigned dsp_voices_off;    /* a bit a voice (0-18): silenced */
+	int dsp_pan_width;          /* 0 centred, 100 the board's placing */
+	int dsp_filter_off;         /* the wet bus unfiltered */
+	int dsp_echo_feedback;
+	int dsp_echo_length;
+	int dsp_wet;
+	int dsp_dry;
+	int dsp_volume;
+	/* Training Mode's panel (training.h), kept so that a session starts where the last one left off */
+	training_options training;
 	char netplay_address[128];    /* the last address joined ("host:port") */
 	int netplay_port;             /* the port hosted on */
 	int netplay_delay;            /* frames of input delay, 0-8 */

@@ -10,7 +10,14 @@
  *    vulkan or sdl), shader (sharp, nearest, scanlines, crt, jinc2
  *    or mmpx), present (low_latency or vsync), menu_font
  *    (game or modern), turbo (0-4),
- *    difficulty (1-8), timing (arcade or fixed), frame_delay (original or reduced), boot (skip or show), attract_sound (on or off), arcade_order
+ *    difficulty (1-8), timing (arcade or fixed), frame_delay (original or reduced), select_time (original or
+ *    long), dsp (on or off), dsp_voices_off, dsp_pan_width, dsp_filter (on or off), dsp_echo_feedback,
+ *    dsp_echo_length, dsp_wet, dsp_dry and dsp_volume (the DSP panel's, percentages), training_* (Training
+ *    Mode's panel, one a value: training_health, training_meter, training_stage, training_music,
+ *    training_position, training_dummy, training_guard, training_guard_style, training_damage,
+ *    training_inputs, training_frames, training_boxes, training_state_slot, training_shortcuts and
+ *    training_recording_slot), boot (skip or show),
+ *    attract_sound (on or off), arcade_order
  *    (original or random), netplay_address, netplay_port, netplay_delay, netplay_mode (room, code or
  *    direct), netplay_name, netplay_room_port, netplay_port_mapping and netplay_stun (on or off) (the Online screen's), and for each player N
  *    (1 or 2) pN.gamepad (auto, none, or the controller's SDL GUID and which of the controllers with it, from 0,
@@ -19,6 +26,8 @@
  *    (a button's, or an axis's with + or - for its half). A line the port does not know is passed over.
  */
 #include "settings.h"
+
+#include "game/audio_tweaks.h"
 
 #include <SDL.h>
 
@@ -110,6 +119,22 @@ void settings_defaults(settings *into)
 	into->difficulty = SETTINGS_DIFFICULTY_DEFAULT;
 	into->arcade_timing = 1;
 	into->reduced_frame_delay = 0;
+	into->long_select_time = 0;
+	{
+		game_audio_tweaks none;    /* (the chip's own mixing: game/audio_tweaks.h) */
+
+		game_audio_tweaks_none(&none);
+		into->dsp_on = none.on;
+		into->dsp_voices_off = none.voices_off;
+		into->dsp_pan_width = none.pan_width;
+		into->dsp_filter_off = none.filter_off;
+		into->dsp_echo_feedback = none.echo_feedback;
+		into->dsp_echo_length = none.echo_length;
+		into->dsp_wet = none.wet;
+		into->dsp_dry = none.dry;
+		into->dsp_volume = none.volume;
+	}
+	training_options_default(&into->training);
 	into->skip_boot = 1;
 	into->attract_sound = 0;
 	into->random_ladder = 0;
@@ -249,6 +274,30 @@ static int index_of(const char *const *names, int count, const char *value, int 
 	return otherwise;
 }
 
+/* Training Mode's options by their names in the file (training.h): the panel keeps them in the settings */
+static const struct
+{
+	const char *name;
+	int training_options::*value;
+} training_keys[] = {
+	{ "training_health", &training_options::infinite_health },
+	{ "training_meter", &training_options::infinite_meter },
+	{ "training_stage", &training_options::stage },
+	{ "training_music", &training_options::music },
+	{ "training_position", &training_options::cornered },
+	{ "training_dummy", &training_options::dummy_action },
+	{ "training_guard", &training_options::guard_mode },
+	{ "training_guard_style", &training_options::guard_style },
+	{ "training_damage", &training_options::show_damage },
+	{ "training_inputs", &training_options::show_inputs },
+	{ "training_frames", &training_options::show_frames },
+	{ "training_boxes", &training_options::show_boxes },
+	{ "training_state_slot", &training_options::state_slot },
+	{ "training_shortcuts", &training_options::state_shortcuts },
+	{ "training_recording_slot", &training_options::recording_slot },
+};
+#define TRAINING_KEYS ((int)(sizeof(training_keys) / sizeof(training_keys[0])))
+
 static void read_line(char *line)
 {
 	char *equals = strchr(line, '='), *name = line, *value, *end;
@@ -307,6 +356,32 @@ static void read_line(char *line)
 		port_settings.arcade_timing = strcmp(value, "fixed") != 0;
 	else if (!strcmp(name, "frame_delay"))
 		port_settings.reduced_frame_delay = !strcmp(value, "reduced");
+	else if (!strcmp(name, "select_time"))
+		port_settings.long_select_time = !strcmp(value, "long");
+	else if (!strcmp(name, "dsp"))
+		port_settings.dsp_on = !strcmp(value, "on");
+	else if (!strcmp(name, "dsp_voices_off"))
+		port_settings.dsp_voices_off = (unsigned)strtoul(value, NULL, 0);
+	else if (!strcmp(name, "dsp_pan_width"))
+		port_settings.dsp_pan_width = atoi(value);
+	else if (!strcmp(name, "dsp_filter"))
+		port_settings.dsp_filter_off = strcmp(value, "on") != 0;
+	else if (!strcmp(name, "dsp_echo_feedback"))
+		port_settings.dsp_echo_feedback = atoi(value);
+	else if (!strcmp(name, "dsp_echo_length"))
+		port_settings.dsp_echo_length = atoi(value);
+	else if (!strcmp(name, "dsp_wet"))
+		port_settings.dsp_wet = atoi(value);
+	else if (!strcmp(name, "dsp_dry"))
+		port_settings.dsp_dry = atoi(value);
+	else if (!strcmp(name, "dsp_volume"))
+		port_settings.dsp_volume = atoi(value);
+	else if (!strncmp(name, "training_", 9))
+	{
+		for (int key = 0; key < TRAINING_KEYS; key++)
+			if (!strcmp(name, training_keys[key].name))
+				port_settings.training.*training_keys[key].value = atoi(value);
+	}
 	else if (!strcmp(name, "difficulty"))
 		port_settings.difficulty = atoi(value) - 1;    /* (the file has the service menu's 1-8) */
 	else if (name[0] == 'p' && (name[1] == '1' || name[1] == '2') && name[2] == '.')
@@ -387,8 +462,18 @@ bool settings_file_save(const char *path)
 	fprintf(file, "turbo=%d\ndifficulty=%d\ntiming=%s\nboot=%s\nattract_sound=%s\n", port_settings.turbo,
 		port_settings.difficulty + 1, port_settings.arcade_timing ? "arcade" : "fixed",
 		port_settings.skip_boot ? "skip" : "show", port_settings.attract_sound ? "on" : "off");
-	fprintf(file, "arcade_order=%s\nframe_delay=%s\n", port_settings.random_ladder ? "random" : "original",
-		port_settings.reduced_frame_delay ? "reduced" : "original");
+	fprintf(file, "arcade_order=%s\nframe_delay=%s\nselect_time=%s\n",
+		port_settings.random_ladder ? "random" : "original",
+		port_settings.reduced_frame_delay ? "reduced" : "original",
+		port_settings.long_select_time ? "long" : "original");
+	fprintf(file, "dsp=%s\ndsp_voices_off=%u\ndsp_pan_width=%d\ndsp_filter=%s\n",
+		port_settings.dsp_on ? "on" : "off", port_settings.dsp_voices_off, port_settings.dsp_pan_width,
+		port_settings.dsp_filter_off ? "off" : "on");
+	fprintf(file, "dsp_echo_feedback=%d\ndsp_echo_length=%d\ndsp_wet=%d\ndsp_dry=%d\ndsp_volume=%d\n",
+		port_settings.dsp_echo_feedback, port_settings.dsp_echo_length, port_settings.dsp_wet, port_settings.dsp_dry,
+		port_settings.dsp_volume);
+	for (int key = 0; key < TRAINING_KEYS; key++)
+		fprintf(file, "%s=%d\n", training_keys[key].name, port_settings.training.*training_keys[key].value);
 	fprintf(file, "netplay_address=%s\nnetplay_port=%d\nnetplay_delay=%d\n", port_settings.netplay_address,
 		port_settings.netplay_port, port_settings.netplay_delay);
 	fprintf(file, "netplay_mode=%s\nnetplay_name=%s\nnetplay_room_port=%d\nnetplay_port_mapping=%s\nnetplay_stun=%s\n",

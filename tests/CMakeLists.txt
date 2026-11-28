@@ -50,6 +50,24 @@ if(TARGET ssf2t_sound AND EXISTS ${SSF2T_TEST_ROM})
 			-DFROM=2400 -DPERCENT=90 -DOUT=${CMAKE_CURRENT_BINARY_DIR}/frame_delay_reduced
 			-P ${CMAKE_CURRENT_SOURCE_DIR}/integration/frame_delay.cmake)
 	set_tests_properties(integration.frame_delay_reduced.versus_moves_3 PROPERTIES LABELS integration TIMEOUT 1800)
+	# the select screen's clock (game/select_time.h): where it starts, and the choice over a step after it reaches 00
+	add_executable(select_time integration/select_time.cpp)
+	target_link_libraries(select_time PRIVATE ssf2t_sound ssf2t_game)
+	add_test(NAME integration.select_time.original
+		COMMAND select_time --rom ${SSF2T_TEST_ROM} --script ${CMAKE_SOURCE_DIR}/tests/controls/select_idle.txt
+			--frames 3300)
+	add_test(NAME integration.select_time.long
+		COMMAND select_time --rom ${SSF2T_TEST_ROM} --script ${CMAKE_SOURCE_DIR}/tests/controls/select_idle.txt
+			--frames 5400 --long)
+	set_tests_properties(integration.select_time.original integration.select_time.long
+		PROPERTIES LABELS integration TIMEOUT 600)
+	# the window's changes to the chip's mixing (game/audio_tweaks.h): the samples change, the game's state does not
+	add_test(NAME integration.audio_tweaks.cpu_fight_2
+		COMMAND ${CMAKE_COMMAND} "-DEMULATOR=${SSF2T_TEST_EMULATOR}" -DPLAIN=$<TARGET_FILE:ssf2t_game_headless_sequencer>
+			-DROM=${SSF2T_TEST_ROM} -DSCRIPT=${CMAKE_SOURCE_DIR}/tests/controls/cpu_fight_2.txt -DFRAMES=2500
+			-DCHANGED=500 -DOUT=${CMAKE_CURRENT_BINARY_DIR}/audio_tweaks
+			-P ${CMAKE_CURRENT_SOURCE_DIR}/integration/audio_tweaks.cmake)
+	set_tests_properties(integration.audio_tweaks.cpu_fight_2 PROPERTIES LABELS integration TIMEOUT 900)
 endif()
 
 # integration: two netplay peers of the game over UDP on this machine, on good and bad networks, against the game run

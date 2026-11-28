@@ -52,6 +52,10 @@ uint64_t cs_state_hash(void);
 size_t cs_state_save(void *into, size_t room);
 void cs_state_load(const void *from);
 
+/* The loudest each of the chip's 19 voices has been since this was last called, 0 to 0x7FFF, and starts them
+   again: the window's meters (game/audio_tweaks.h). 'into' holds GAME_AUDIO_VOICES of them */
+void cs_voice_peaks(int16_t *into);
+
 /* The frame's samples, left and right in turn, at the QSound chip's rate (cs_mix_rate, rounded) */
 const int16_t *cs_frame_mix(size_t *count);
 uint32_t cs_mix_rate(void);

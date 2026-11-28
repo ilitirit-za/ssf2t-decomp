@@ -46,8 +46,11 @@
  *    as frames.
  */
 #include "colour_editor.h"
+#include "dsp_editor.h"
 #include "colours.h"
+#include "game/audio_tweaks.h"
 #include "game/frame_delay.h"
+#include "game/select_time.h"
 #include "palette_choice.h"
 #include "select_colours.h"
 #include "controls.h"
@@ -89,6 +92,7 @@
 #define TITLE               "Super Street Fighter II Turbo"
 #endif
 #define QUEUE_FRAMES_MAX    6          /* sound queued beyond this many frames is dropped */
+#define QUEUE_FRAMES_PANEL  2          /* and while the DSP panel is up (dsp_editor.h), beyond these */
 /* the board's refresh: 8 MHz pixels, 512 a line, 262 lines */
 #define FRAME_RATE_NUMERATOR    CPS2_PIXEL_CLOCK
 #define FRAME_RATE_DENOMINATOR  ((uint64_t)CPS2_LINE_PIXELS * CPS2_LINES)
@@ -114,6 +118,7 @@ static FILE *hashes;
 static uint16_t scripted[3];          /* the inputs as the script has them (the modes change the board's) */
 static bool restart_pending;          /* the board starts again once the program has stopped */
 static bool netplay_pending;          /* a netplay match, once the program has stopped (netplay_wanted) */
+static bool netplay_running;          /* a netplay match is on: the chip's own sound, whatever the DSP panel says */
 static int state_pending;             /* (training) 1 save, 2 load a state, once the program has stopped */
 static int state_pending_slot;
 static void *states[4];               /* the training panel's saved states, and its own round-1 state (3) */
@@ -251,7 +256,10 @@ static void show_frame(void)
 	{
 		int out_width = 0, out_height = 0;
 		display_output_size(&out_width, &out_height);
-		select_colours_draw(picture_place(out_width, out_height));
+		const SDL_Rect place = picture_place(out_width, out_height);
+
+		select_colours_draw(place);
+		dsp_editor_draw(place);    /* (the game goes on under it: dsp_editor.h) */
 	}
 	modes_draw();
 	if (netplay_ping[0] && frontend_font.sheet)
@@ -488,9 +496,12 @@ static void queue_sound(void)
 	size_t count;
 	const int16_t *samples = cs_frame_mix(&count);
 
+	/* (with the DSP panel up, less is queued ahead: what it changes is heard sooner) */
+	const size_t frames_ahead = dsp_editor_open() ? QUEUE_FRAMES_PANEL : QUEUE_FRAMES_MAX;
+
 	if (!audio || !count || fast)
 		return;
-	if (SDL_GetQueuedAudioSize(audio) > QUEUE_FRAMES_MAX * count * sizeof(int16_t))
+	if (SDL_GetQueuedAudioSize(audio) > frames_ahead * count * sizeof(int16_t))
 		return;
 	SDL_QueueAudio(audio, samples, (Uint32)(count * sizeof(int16_t)));
 }
@@ -510,9 +521,11 @@ static void read_events(void)
 			program_stop();    /* (back to main: the game runs on a stack of its own) */
 			return;
 		case SDL_KEYDOWN:
-			if (event.key.repeat || modes_key(&event.key))
+			if (event.key.repeat || dsp_editor_key(&event.key) || modes_key(&event.key))
 				break;
-			if (event.key.keysym.sym == SDLK_ESCAPE || event.key.keysym.sym == SDLK_F1)
+			if (event.key.keysym.sym == SDLK_F4)
+				dsp_editor_toggle();    /* (the DSP panel, the game going on under it: dsp_editor.h) */
+			else if (event.key.keysym.sym == SDLK_ESCAPE || event.key.keysym.sym == SDLK_F1)
 				options_wanted = true;
 			else if (event.key.keysym.sym == SDLK_F11
 				|| (event.key.keysym.sym == SDLK_RETURN && (event.key.keysym.mod & KMOD_ALT)))
@@ -617,6 +630,7 @@ static bool run_training_panel(void)
 		SDL_ClearQueuedAudio(audio);
 	}
 	going_on = training_panel_run();
+	frontend_save_settings();    /* (the panel's options are kept: training.h) */
 	if (audio)
 		SDL_PauseAudioDevice(audio, 0);
 	next_frame = 0;
@@ -744,6 +758,8 @@ static void apply_timing(void)
 {
 	program_cycle_timing(!plain_run && port_settings.arcade_timing ? 2 : 0);
 	game_frame_delay_reduced = !plain_run && port_settings.reduced_frame_delay;    /* (game/frame_delay.h) */
+	game_select_time_long = !plain_run && port_settings.long_select_time;          /* (game/select_time.h) */
+	dsp_editor_apply(netplay_running);    /* (the DSP panel's mixing: none of it in a netplay match) */
 }
 
 static void start_board(bool again, const uint16_t *given_cells = NULL)
@@ -826,7 +842,8 @@ static void run_netplay(const netplay_request *request)
 	setup.input_delay = request->delay;
 	setup.game_id = NETPLAY_GAME_ID ^ game_assets_variant();    /* (changed tables: another game) */
 	setup.options = (uint32_t)port_settings.turbo | (uint32_t)port_settings.difficulty << 4
-		| (uint32_t)(port_settings.arcade_timing != 0) << 8 | (uint32_t)(port_settings.reduced_frame_delay != 0) << 9;
+		| (uint32_t)(port_settings.arcade_timing != 0) << 8 | (uint32_t)(port_settings.reduced_frame_delay != 0) << 9
+		| (uint32_t)(port_settings.long_select_time != 0) << 10;
 	setup.attachment = colours_encode();    /* (this player's colour sets, for the other's picture) */
 	ssf2t_netplay_game game;
 	auto session = netplay::make_session(netplay::engine::rollback, setup, game, socket.get(),
@@ -875,10 +892,13 @@ static void run_netplay(const netplay_request *request)
 		blank[cell] = 0xFFFFu;
 	start_board(true, blank);
 	game_runner_start(1);
+	netplay_running = true;    /* (the chip's own sound while it is on: dsp_editor.h) */
+	dsp_editor_apply(netplay_running);
 	modes_enable(false);
 	const int turbo = (int)(session->options() & 0xF), difficulty = (int)(session->options() >> 4 & 0xF);
 	program_cycle_timing((session->options() >> 8 & 1u) ? 2 : 0);    /* (the host's timing, as its speed) */
 	game_frame_delay_reduced = (int)(session->options() >> 9 & 1u);    /* (and the host's frame delay) */
+	game_select_time_long = (int)(session->options() >> 10 & 1u);      /* (and the host's select time) */
 	/* (the match's own rules: the next match at once with the same characters, or the choice again when asked) */
 	/* (and the players' custom colour choices on the select screen, by their steps alone: palette_choice.h) */
 	static struct
@@ -1005,6 +1025,8 @@ static void run_netplay(const netplay_request *request)
 	colours_choice_state(&local_choice);
 	netplay_ping[0] = '\0';
 	netplay_rules = NULL;
+	netplay_running = false;
+	dsp_editor_apply(netplay_running);
 	modes_enable(true);
 	/* (offline again: the player's own EEPROM, the board from its power-on) */
 	memcpy(cps2_board.eeprom.cells, own_cells, sizeof(own_cells));
@@ -1021,6 +1043,8 @@ static uint16_t online_own_cells[CPS2_EEPROM_WORDS];    /* the player's EEPROM, 
 void frontend_online_begin(void)
 {
 	memcpy(online_own_cells, cps2_board.eeprom.cells, sizeof(online_own_cells));
+	netplay_running = true;    /* (the chip's own sound while it is on: dsp_editor.h) */
+	dsp_editor_apply(netplay_running);
 	modes_enable(false);
 }
 
@@ -1034,6 +1058,7 @@ void frontend_online_power_on(uint32_t options)
 	game_runner_start(1);
 	program_cycle_timing((options >> 8 & 1u) ? 2 : 0);    /* (the host's timing, as its speed) */
 	game_frame_delay_reduced = (int)(options >> 9 & 1u);    /* (and the host's frame delay) */
+	game_select_time_long = (int)(options >> 10 & 1u);      /* (and the host's select time) */
 }
 
 void frontend_online_end(void)
@@ -1044,6 +1069,8 @@ void frontend_online_end(void)
 	netplay_ping[0] = '\0';
 	netplay_banner[0] = '\0';
 	netplay_rules = NULL;
+	netplay_running = false;
+	dsp_editor_apply(netplay_running);
 	modes_enable(true);
 	/* (offline again: the player's own EEPROM, the board from its power-on) */
 	memcpy(cps2_board.eeprom.cells, online_own_cells, sizeof(online_own_cells));

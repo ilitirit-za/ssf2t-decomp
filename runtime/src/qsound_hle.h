@@ -8,11 +8,16 @@
  *
  *    license:BSD-3-Clause
  *    The QSound chip is MAME 0.289's qsound_hle_device (src/devices/sound/qsoundhle.cpp, by superctr with thanks to
- *    Valley Bell, BSD-3-Clause), as the reference has it written out (csound.cpp), copied unchanged.
+ *    Valley Bell, BSD-3-Clause), as the reference has it written out (csound.cpp), copied unchanged but for the
+ *    window's changes to its mixing (game/audio_tweaks.h), each marked and each doing nothing while they are off:
+ *    the voices heard and their echo sends, their placing, the FIR, the echo's feedback and length, and the
+ *    levels. Nothing of the chip's registers is written: what the sound program and the 68000 see is the chip's
+ *    own.
  */
 #ifndef SOUND_QSOUND_HLE_H
 #define SOUND_QSOUND_HLE_H
 
+#include "game/audio_tweaks.h"
 #include "game/data.h"
 
 #include <algorithm>
@@ -297,6 +302,10 @@ private:
 		// a moving average over the output of the delay line
 		int16_t apply(int32_t input)
 		{
+			// (the window's echo: the chip's own feedback and length while it is off)
+			const int16_t feedback = game_audio.on ? game_audio_echo_feedback(m_feedback) : m_feedback;
+			const int16_t length = game_audio.on ? game_audio_echo_length(m_length) : m_length;
+
 			// get average of last 2 samples from the delay line
 			int32_t old_sample = m_delay_line[m_delay_pos];
 			const int32_t last_sample = m_last_sample;
@@ -304,16 +313,24 @@ private:
 			old_sample = (old_sample + last_sample) >> 1;
 
 			// add current sample to the delay line
-			int32_t new_sample = input + ((old_sample * m_feedback) << 2);
+			int32_t new_sample = input + ((old_sample * feedback) << 2);
 			m_delay_line[m_delay_pos++] = int16_t(new_sample >> 16);
 
-			if (m_delay_pos >= m_length)
+			if (m_delay_pos >= length)
 				m_delay_pos = 0;
 
 			return int16_t(old_sample);
 		}
 	};
 
+public:
+	// the 19 voices' outputs of the sample just made (the window's meters: game/audio_tweaks.h)
+	const int16_t *voice_outputs() const
+	{
+		return m_voice_output;
+	}
+
+private:
 	uint16_t read_dsp_rom(uint16_t addr) const
 	{
 		const uint32_t at = uint32_t(addr & 0xfff) * 2;
@@ -513,7 +530,15 @@ private:
 		// update PCM voices
 		int32_t echo_input = 0;
 		for (int i = 0; i < 16; i++)
+		{
+			const int32_t echo_before = echo_input;
+
 			m_voice_output[i] = m_voice[i].update(*this, &echo_input);
+			// (the window's silenced voices send nothing to the echo; their own output is left for its meter,
+			//  and taken out of the mixing below)
+			if (game_audio.on && game_audio_voice_off(i))
+				echo_input = echo_before;
+		}
 
 		// update ADPCM voices (one every third sample)
 		const int adpcm_voice = m_state_counter % 3;
@@ -530,7 +555,11 @@ private:
 
 			for (int i = 0; i < 19; i++)
 			{
-				uint16_t pan_index = uint16_t(m_voice_pan[i] + (ch * PAN_TABLE_CH_OFFSET));
+				if (game_audio.on && game_audio_voice_off(i))
+					continue;
+				const uint16_t place = game_audio.on ? game_audio_pan(m_voice_pan[i], DATA_PAN_TAB + 0x10)
+					: m_voice_pan[i];
+				uint16_t pan_index = uint16_t(place + (ch * PAN_TABLE_CH_OFFSET));
 
 				// different volume tables on the dry and wet inputs
 				dry -= (m_voice_output[i] * (int16_t)read_dsp_rom(uint16_t(pan_index + PAN_TABLE_DRY)));
@@ -540,15 +569,28 @@ private:
 			dry = std::clamp<int32_t>(dry, -0x1fffffff, 0x1fffffff) << 2;
 			wet = std::clamp<int32_t>(wet, -0x1fffffff, 0x1fffffff) << 2;
 
-			// the FIR filter on the 'wet' input
-			wet = m_filter[ch].apply(int16_t(wet >> 16));
+			// the FIR filter on the 'wet' input (the window may take the bus unfiltered instead: the filter is
+			// still run, so that its delay line holds the sound it would and turning it back on does not jump.
+			// The taps' own gain is 1 at Q14 and the sum is shifted by 2, so the bus itself is << 16)
+			const int16_t wet_in = int16_t(wet >> 16);
+			const int32_t filtered = m_filter[ch].apply(wet_in);
+			wet = (game_audio.on && game_audio.filter_off) ? (int32_t(wet_in) << 16) : filtered;
 
 			// in mode 2, on the 'dry' input too
 			if (m_state == STATE_NORMAL2)
 				dry = m_alt_filter[ch].apply(int16_t(dry >> 16));
 
+			// (the window's two buses)
+			if (game_audio.on)
+			{
+				wet = game_audio_scale(wet, game_audio.wet);
+				dry = game_audio_scale(dry, game_audio.dry);
+			}
+
 			// output goes through a delay line and attenuation
 			int32_t output = (m_wet[ch].apply(wet) + m_dry[ch].apply(dry));
+			if (game_audio.on)
+				output = game_audio_scale(output, game_audio.volume);    // (and the window's master)
 
 			// DSP round function
 			output = (output + 0x2000) & ~0x3fff;

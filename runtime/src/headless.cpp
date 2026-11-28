@@ -8,6 +8,7 @@
  *
  *    license:BSD-3-Clause
  *    A development tool. Usage: ssf2t_game_headless [--frames N] [--script FILE] [--hashes FILE] [--reduced-frame-delay]
+ *                               [--long-select-time] [--dsp-pan-width PERCENT] [--dsp-filter-off]
  *                               [--sound-hashes FILE] [--video-hashes FILE]
  *                               [--dump FRAME ... --dump-dir DIR] [--cycle-timing] [--rom FOLDER | --assets FOLDER]
  *    --cycle-timing runs the program with its own time (game/program.h);
@@ -24,7 +25,9 @@
 #include "game/assets.h"
 #include "game/data.h"
 #include "game/frame.h"
+#include "game/audio_tweaks.h"
 #include "game/frame_delay.h"
+#include "game/select_time.h"
 #include "game/program.h"
 #include "game/video.h"
 #ifdef SSF2T_SOUND_BOARD
@@ -149,13 +152,26 @@ int main(int argc, char **argv)
 			assets = argv[++index];
 		else if (argument == "--reduced-frame-delay")
 			game_frame_delay_reduced = 1;    /* (game/frame_delay.h) */
+		else if (argument == "--long-select-time")
+			game_select_time_long = 1;          /* (game/select_time.h) */
+		/* (the window's DSP panel changes the chip's mixing the same way: game/audio_tweaks.h) */
+		else if (argument == "--dsp-pan-width" && has_value)
+		{
+			game_audio.on = 1;
+			game_audio.pan_width = std::atoi(argv[++index]);
+		}
+		else if (argument == "--dsp-filter-off")
+		{
+			game_audio.on = 1;
+			game_audio.filter_off = 1;
+		}
 		else if (argument == "--cycle-timing")
 			program_cycle_timing(1);
 		else if (argument == "--cycle-timing-fine")
 			program_cycle_timing(2);
 		else
 		{
-			std::cerr << "Usage: ssf2t_game_headless [--frames N] [--script FILE] [--hashes FILE] [--sound-hashes FILE] [--video-hashes FILE] [--dump FRAME ... --dump-dir DIR] [--reduced-frame-delay]"
+			std::cerr << "Usage: ssf2t_game_headless [--frames N] [--script FILE] [--hashes FILE] [--sound-hashes FILE] [--video-hashes FILE] [--dump FRAME ... --dump-dir DIR] [--reduced-frame-delay] [--long-select-time] [--dsp-pan-width PERCENT] [--dsp-filter-off]"
 				" [--cycle-timing | --cycle-timing-fine] [--rom FOLDER | --assets FOLDER]\n";
 			return 1;
 		}

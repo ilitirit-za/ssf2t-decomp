@@ -1,0 +1,5 @@
+# A credit and player 1's start once the boot is done (boot_pending FF83B1 clears near frame 950), and then
+# nothing at all: the character select's clock runs down and the game chooses for the player
+1300 press coin1 8
+1400 press start1 8
+5600 end

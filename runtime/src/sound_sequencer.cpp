@@ -28,6 +28,8 @@
  */
 #include "csound.h"
 
+#include "game/audio_tweaks.h"
+
 #include "cps2/machine.h"
 #include "game/data.h"
 #include "sound/sound.h"
@@ -74,6 +76,9 @@ FILE *g_write_log = std::getenv("SSF2T_QSOUND_WRITES") ? std::fopen(std::getenv(
 constexpr uint16_t kHandshake = 0xCFFFu;    // the shared RAM's last byte: 0x77 the board's, 0xFF the 68000's
 
 // the chip's samples up to the present
+int16_t g_voice_peak[GAME_AUDIO_VOICES] = { 0 };    // (the window's meters: the loudest each voice
+                                                    //  has been since they were last taken)
+
 void qsound_catch_up()
 {
 	const uint64_t due = samples_before(g_time);
@@ -84,6 +89,14 @@ void qsound_catch_up()
 		g_frame_samples.push_back(out[0]);
 		g_frame_samples.push_back(out[1]);
 		g_samples_made++;
+		const int16_t *voices = g_qsound.voice_outputs();
+		for (int which = 0; which < GAME_AUDIO_VOICES; which++)
+		{
+			const int level = voices[which] < 0 ? -int(voices[which]) : int(voices[which]);
+
+			if (level > g_voice_peak[which])
+				g_voice_peak[which] = int16_t(level < 0x7FFF ? level : 0x7FFF);
+		}
 	}
 }
 
@@ -395,6 +408,16 @@ uint64_t cs_state_hash(void)
 {
 	uint64_t hash = hash_bytes(cps2_board.qsound_ram, sizeof(cps2_board.qsound_ram), 0xcbf29ce484222325ull);
 	return hash_bytes(&cps2_board.z80_bank, sizeof(cps2_board.z80_bank), hash);
+}
+
+// the loudest each voice has been since the last call, and starts them again (game/audio_tweaks.h)
+void cs_voice_peaks(int16_t *into)
+{
+	for (int which = 0; which < GAME_AUDIO_VOICES; which++)
+	{
+		into[which] = g_voice_peak[which];
+		g_voice_peak[which] = 0;
+	}
 }
 
 const int16_t *cs_frame_mix(size_t *count)

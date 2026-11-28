@@ -15,9 +15,17 @@
  *    chooser as a parameter (so `player` there is the opponent), the others on select(chooser).
  */
 #include "game.h"
+#include "game/select_time.h"
 
 namespace
 {
+/* The clock the select screen starts with (two BCD digits): the game's 25, or a port's longer 60
+   (game/select_time.h); the steps off it are the game's own either way */
+uint8_t select_clock(void)
+{
+	return game_select_time_long ? 0x60u : 0x25u;
+}
+
 /* The joystick's bits in prev_input/curr_input */
 constexpr uint8_t RIGHT = 1u, LEFT = 2u, DOWN = 4u, UP = 8u;
 
@@ -166,7 +174,8 @@ void select::join_dispatch(uint32_t step_base, uint32_t &jump_offset, uint32_t &
 }
 
 /* The select's set-up: resets the players, stops the sound, clears the choices, loads the select's stage,
-   tiles and palettes, starts the timer at 25 seconds, plays the select's music and spawns its objects. 'plane_page'
+   tiles and palettes, starts the timer at 25 seconds (or a port's longer clock: game/select_time.h), plays the
+   select's music and spawns its objects. 'plane_page'
    left by plane B's redraw, handed to the palettes and sound, cleared for the spawns (the original's D1). 'kept_pan'
    second word handed through to the sound, palettes and spawn (the original's D2). 'rows_put' left as plane B's
    redraw leaves it, handed to the sound request (the original's D3). 'redraw_count' cleared, left holding plane B's
@@ -220,7 +229,7 @@ void select::join_start(uint32_t step, uint32_t &plane_page, uint32_t &kept_pan,
 	redraw_result = plane_b_redraw(pointer_to(camera), plane_page, rows_put, redraw_count);
 	cycles(18);
 	join_palettes_load(plane_page, kept_pan);
-	char_select_timer = 0x25u;
+	char_select_timer = select_clock();
 	char_select_divider = 0x3Cu;
 	stage_object_set = 1u;
 	cycles(58);
@@ -1659,7 +1668,7 @@ void select::begin_join(uint32_t &sound_id, uint32_t &colour_word, uint32_t &thi
 		player->challenged = 1u;
 		players_joining = 0u;
 		select_time_up = 0u;
-		char_select_timer = 0x25u;
+		char_select_timer = select_clock();
 		char_select_divider = 0x3Cu;
 		sound_id = 0x38u;
 		const uint8_t side = player->index;

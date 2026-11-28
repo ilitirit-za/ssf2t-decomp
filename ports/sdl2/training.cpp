@@ -67,7 +67,7 @@
 #define BOOT_FRAMES_MOST  4000
 #define PRESS_FRAMES      6
 #define PRESS_PERIOD      16
-#define CAMMY_STAGE       0x0C
+#define CAMMY_STAGE       TRAINING_CAMMY_STAGE    /* (training.h's) */
 #define STAGES            16
 #define MATCH_RUNNING     0x0A        /* curr_gamestate while a round is fought */
 #define SELECT_CHOOSING   2
@@ -113,16 +113,56 @@ static bool active, booting, choosing_two, panel_wanted, restart_wanted, was_mat
 static int boot_frames;
 static uint16_t held_over, last_p1;
 
-/* the panel's options (the aids': the dummy's and the readouts') */
-static int infinite_health = 1, infinite_meter, stage = CAMMY_STAGE + 1 /* 0 the ladder's */;
-static int dummy_action, recording_mode, guard_mode, show_damage, show_inputs, show_frames, show_boxes;
-static int state_slot, state_shortcuts = 1;
+/* The panel's options: the settings' own (settings.h, training.h's training_options), so that they outlast the
+   game; named here as they always were. Recording is the session's alone */
+static training_options &options = port_settings.training;
+static int &infinite_health = options.infinite_health;
+static int &infinite_meter = options.infinite_meter;
+static int &stage = options.stage;                /* (0 the ladder's) */
+static int &dummy_action = options.dummy_action;
+static int &guard_mode = options.guard_mode;
+static int &show_damage = options.show_damage;
+static int &show_inputs = options.show_inputs;
+static int &show_frames = options.show_frames;
+static int &show_boxes = options.show_boxes;
+static int &state_slot = options.state_slot;
+static int &state_shortcuts = options.state_shortcuts;
+static int recording_mode;
 static bool round_one_kept, match_decided;    /* (the match's first round's state kept; a match won) */
 static bool round_one_loading;                /* (the first round's state asked back: its lives to set after) */
-static int music, cornered, guard_style;
+static int &music = options.music;
+static int &cornered = options.cornered;
+static int &guard_style = options.guard_style;
 static uint16_t game_music;    /* (the music the game chose for the round, before the hook's answer) */
 static int state_request, state_request_slot;    /* (1 save, 2 load: the window does it between frames) */
 static aids_choices aids;
+
+/* A value from the settings file held inside what the panel's row has (a file of someone's own making, or one an
+   older build wrote) */
+static void hold(int *value, int count)
+{
+	if (*value < 0 || *value >= count)
+		*value = 0;
+}
+
+static void hold_options(void)
+{
+	hold(&infinite_health, 2);
+	hold(&infinite_meter, 2);
+	hold(&stage, STAGES + 1);
+	hold(&music, STAGES + 2);
+	hold(&cornered, 2);
+	hold(&dummy_action, ACTIONS_DUMMY);
+	hold(&guard_mode, GUARDS);
+	hold(&guard_style, GUARD_STYLES);
+	hold(&show_damage, 2);
+	hold(&show_inputs, 2);
+	hold(&show_frames, 2);
+	hold(&show_boxes, 2);
+	hold(&state_slot, 3);
+	hold(&state_shortcuts, 2);
+	hold(&options.recording_slot, AIDS_SLOTS);
+}
 
 static void page_load(void);
 
@@ -133,6 +173,7 @@ static void sync_choices(void)
 		DUMMY_WALK_BACK };
 	static const int recordings[RECORDINGS] = { DUMMY_OFF, DUMMY_RECORD, DUMMY_REPLAY, DUMMY_REPLAY_ANY };
 
+	aids.slot = options.recording_slot;
 	aids.dummy = recording_mode != RECORDING_OFF ? recordings[recording_mode] : actions[dummy_action];
 	aids.guard = guard_mode;
 	aids.guard_style = guard_style;
@@ -314,6 +355,8 @@ static uint16_t select_frame(uint16_t p1, uint16_t last)
 
 void training_start(void)
 {
+	hold_options();    /* (the settings' own: what a file holds may not be a row's) */
+	recording_mode = RECORDING_OFF;    /* (the session's own: its slots hold nothing yet) */
 	active = booting = true;
 	boot_frames = 0;
 	resetting = RESET_NONE;
@@ -910,7 +953,7 @@ static void hook_recording_slot(void)
 	/* the recording tab's Slot row works the aids' own slot (eight) */
 	panel_row *slot = &tabs[TAB_RECORDING].rows[1];
 
-	slot->value = &aids.slot;
+	slot->value = &options.recording_slot;    /* (kept with the rest: training.h) */
 	slot->count = AIDS_SLOTS;
 	slot->words = slot_words;
 	slot->hint = "Which recording Record makes and Replay plays";

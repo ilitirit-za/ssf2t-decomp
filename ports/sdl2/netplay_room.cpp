@@ -605,7 +605,8 @@ bool room_run::start_room()
 		}
 		// (the game's options for every match: the host's, as a direct match has them)
 		config.options = uint32_t(port_settings.turbo) | uint32_t(port_settings.difficulty) << 4
-			| uint32_t(port_settings.arcade_timing != 0) << 8 | uint32_t(port_settings.reduced_frame_delay != 0) << 9;
+			| uint32_t(port_settings.arcade_timing != 0) << 8 | uint32_t(port_settings.reduced_frame_delay != 0) << 9
+			| uint32_t(port_settings.long_select_time != 0) << 10;
 		room = netplay::rooms::room::host(*mux, config, found.candidates);
 		wait_members = aids.wait_members;
 		held = true;

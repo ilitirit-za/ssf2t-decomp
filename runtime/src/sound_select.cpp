@@ -42,6 +42,7 @@
 	X(uint64_t, cs_frame_samples_hash, (void), ()) \
 	X(uint64_t, cs_state_hash, (void), ()) \
 	X(const int16_t *, cs_frame_mix, (size_t *count), (count)) \
+	X(void, cs_voice_peaks, (int16_t *into), (into)) \
 	X(uint32_t, cs_mix_rate, (void), ()) \
 	X(uint64_t, cs_z80_cycles, (void), ()) \
 	X(uint64_t, cs_qsound_writes, (void), ()) \

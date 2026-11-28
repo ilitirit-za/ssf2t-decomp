@@ -54,7 +54,10 @@ Escape or F1 opens the options (display, sound, controls, game settings).
   play; the game's own Turbo and Difficulty settings; the boot screens skipped.
 - **Training Mode:** infinite health and meter, stage and music choice, the dummy (stand, crouch, jump, walk, record
   and replay eight slots, guard modes and styles, reversals on hit, guard and wake-up), position resets, the readouts
-  (damage, inputs, frame data, the game's own boxes) and save states with shortcuts.
+  (damage, inputs, frame data, the game's own boxes) and save states with shortcuts. The panel's options are kept in
+  `settings.ini` as the panel is closed, so a session starts where the last one left off; Recording and the
+  reversals' answers are a session's own (the recordings themselves are not saved, and what a reversal answers with
+  is player 2's character's move list).
 - **Colour Editor:** any character's colours (each of its twelve: the six buttons, Start, held, old and computer)
   changed over the character drawn large, in any frame of its animations, from the game's data: pick a colour from
   the palettes or by clicking the character, set its red, green and blue, compare with the game's, undo and redo.
@@ -77,6 +80,16 @@ Escape or F1 opens the options (display, sound, controls, game settings).
 - **Frame delay:** Original, or Reduced: the game hands each frame's sprites and scrolling to the video one frame
   sooner, so what you press is on the screen 16.8 ms earlier (2 frames for movement, 3 for attacks, rather than 3
   and 4). The game itself plays the same; in netplay both players take the host's setting.
+- **Select time:** Original, or 60 seconds: the character select's clock starts at 60 rather than the arcade's 25,
+  which gives about 61 seconds to choose instead of 26 before the game picks the character under the cursor.
+  Nothing else of the screen changes; in netplay both players take the host's setting.
+- **DSP panel (F4):** the QSound chip's mixing, changed while the game plays on under the panel and heard as you
+  change it: each of the 19 voices silenced or soloed with a meter of its own, how wide the voices are placed (the
+  chip's pan tables), its 95-tap filter off for a flat stereo, the echo's feedback and length, the filtered and
+  unfiltered buses, and a master level. Tab holds the board's own sound for comparing, R puts everything back and
+  Ctrl+S keeps it in `settings.ini`. It changes the chip's mixing only: the game's state is the same byte for byte
+  (an integration test checks exactly that), and in netplay it is not applied at all, so both sides hear the match
+  the board plays it.
 - **Netplay:** rollback netplay, direct (`--host PORT` / `--join HOST:PORT`) or in rooms of up to eight players with
   invite codes and no server (winner stays, the others spectate). See [docs/netplay-rooms.md](docs/netplay-rooms.md).
 - **Editable tables:** `python3 tools/extract_tables.py assets` writes the program's data tables into
