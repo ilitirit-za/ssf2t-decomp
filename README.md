@@ -50,14 +50,32 @@ Escape or F1 opens the options (display, sound, controls, game settings).
 
 ## What the window adds
 
-- **Modes:** Arcade Mode, VS Mode, Training Mode and Online from a title menu, always on free play; the game's own
-  Turbo and Difficulty settings; the boot screens skipped.
+- **Modes:** Arcade Mode, VS Mode, Training Mode, Online and the Colour Editor from a title menu, always on free
+  play; the game's own Turbo and Difficulty settings; the boot screens skipped.
 - **Training Mode:** infinite health and meter, stage and music choice, the dummy (stand, crouch, jump, walk, record
   and replay eight slots, guard modes and styles, reversals on hit, guard and wake-up), position resets, the readouts
-  (damage, inputs, frame data, the game's own boxes), save states with shortcuts, and a colour editor.
-- **Colour sets:** a character's colours changed in Training Mode (`palettes/<character>.txt` in the assets), drawn
-  over the game's and sent to the other players in netplay.
+  (damage, inputs, frame data, the game's own boxes) and save states with shortcuts.
+- **Colour Editor:** any character's colours (each of its twelve: the six buttons, Start, held, old and computer)
+  changed over the character drawn large, in any frame of its animations, from the game's data: pick a colour from
+  the palettes or by clicking the character, set its red, green and blue, compare with the game's, undo and redo.
+  Custom colours of your own too, as many as you like for each character (New copies the colours shown, Rename
+  names them). Saved in the assets' `palettes` folder, drawn over the game's and sent to the other players in
+  netplay.
+- **Custom colours on the select screen:** hold Select and press Left or Right while choosing a character to step
+  through its custom colours (or none: the button's colours, as ever); a panel shows the colour and the character
+  in it. Each player's choice is remembered for each character, and used whichever button chooses it. The
+  computer's characters keep the game's colours. Works online too.
+  Samples to start from are in `samples/palettes` (Ryu's Purple Gi and Sakura): copy them into the assets' folder,
+  `cp -r samples/palettes assets/`.
+  The mouse works all of it; on the keyboard Tab moves between its parts (the arrows work the one framed), Page
+  Up/Down change the character, Home/End the colour, Space plays the animation, `[` `]` step its frames and `,` `.`
+  the animations, N finds a frame using the chosen colour, C compares, B changes the backdrop, R/G/U raise red, green
+  and blue (with Shift lower them), Delete puts the game's colour back, Ctrl+Z/Y undo and redo, Ctrl+C/V copy and
+  paste a colour, Insert makes a custom colour and F2 names it, Ctrl+S saves. A controller works it too (Heavy Punch and Heavy Kick move between the parts).
 - **Arcade order:** the game's prepared orders of opponents, or a random one.
+- **Frame delay:** Original, or Reduced: the game hands each frame's sprites and scrolling to the video one frame
+  sooner, so what you press is on the screen 16.8 ms earlier (2 frames for movement, 3 for attacks, rather than 3
+  and 4). The game itself plays the same; in netplay both players take the host's setting.
 - **Netplay:** rollback netplay, direct (`--host PORT` / `--join HOST:PORT`) or in rooms of up to eight players with
   invite codes and no server (winner stays, the others spectate). See [docs/netplay-rooms.md](docs/netplay-rooms.md).
 - **Editable tables:** `python3 tools/extract_tables.py assets` writes the program's data tables into
@@ -72,6 +90,8 @@ How the game works, read from its logic:
   slowdown.
 - [Hits and damage](docs/gameplay-hits-damage.md): damage, stun, guarding, knockdowns, dizzies and throws.
 - [The arcade ladder](docs/gameplay-arcade-ladder.md): how Arcade Mode picks its opponents, and Akuma.
+- [The computer opponent](docs/gameplay-computer-opponent.md): what the computer sees, its plans, its reactions,
+  guarding and attacking, and how the difficulty makes it stronger.
 - [Bugs and quirks](docs/gameplay-bugs-quirks.md): the original game's bugs and oddities.
 
 ## Layout

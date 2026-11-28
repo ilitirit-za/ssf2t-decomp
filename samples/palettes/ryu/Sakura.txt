@@ -1,0 +1,4 @@
+# A custom colour of ryu's, made from the colour index below (--- its colours): the colour editor
+# writes this file; Select held, Left and Right choose it on the character select screen.
+base 0
+palette 0: --- --- --- --- --- --- --- BBC FDE EBD D9B B78 856 --- FFF ---

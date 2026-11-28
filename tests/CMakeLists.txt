@@ -43,6 +43,13 @@ if(TARGET ssf2t_sound AND EXISTS ${SSF2T_TEST_ROM})
 		COMMAND state_rollback --rom ${SSF2T_TEST_ROM} --script ${CMAKE_SOURCE_DIR}/tests/controls/versus_1.txt
 			--frames 3000 --depth 8 --every 1 --cycle-timing-fine)
 	set_tests_properties(integration.state_rollback_cycle_timing_fine.versus_1 PROPERTIES LABELS integration TIMEOUT 1800)
+	# the reduced frame delay (game/frame_delay.h): each changing picture a frame sooner
+	add_test(NAME integration.frame_delay_reduced.versus_moves_3
+		COMMAND ${CMAKE_COMMAND} "-DEMULATOR=${SSF2T_TEST_EMULATOR}" -DPLAIN=$<TARGET_FILE:ssf2t_game_headless_sequencer>
+			-DROM=${SSF2T_TEST_ROM} -DSCRIPT=${CMAKE_SOURCE_DIR}/tests/controls/versus_moves_3.txt -DFRAMES=6000
+			-DFROM=2400 -DPERCENT=90 -DOUT=${CMAKE_CURRENT_BINARY_DIR}/frame_delay_reduced
+			-P ${CMAKE_CURRENT_SOURCE_DIR}/integration/frame_delay.cmake)
+	set_tests_properties(integration.frame_delay_reduced.versus_moves_3 PROPERTIES LABELS integration TIMEOUT 1800)
 endif()
 
 # integration: two netplay peers of the game over UDP on this machine, on good and bad networks, against the game run

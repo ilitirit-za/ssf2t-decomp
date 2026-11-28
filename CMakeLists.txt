@@ -131,6 +131,10 @@ if(SDL2_FOUND AND TARGET ssf2t_sound)
 		ports/sdl2/settings.cpp
 		ports/sdl2/training.cpp
 		ports/sdl2/colours.cpp
+		ports/sdl2/colour_editor.cpp
+		ports/sdl2/character_art.cpp
+		ports/sdl2/palette_choice.cpp
+		ports/sdl2/select_colours.cpp
 		ports/sdl2/training_aids.cpp
 		ports/sdl2/moves.cpp)
 	# the display's Vulkan backend where the build finds Vulkan and a shader compiler (ports/sdl2/display_vulkan.cpp,

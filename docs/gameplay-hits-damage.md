@@ -12,10 +12,10 @@ Every player has a **strength level** from 0 to 31 that scales both the damage t
 
 - **A human player is always 16.**
 - **The computer's** follows the game's difficulty (its strength level is the difficulty divided by 8). The
-  difficulty rises during a fight: every guarded hit and every throw, by either player, raises it, as do the
-  computer's special moves and the passing time (it also falls back now and then, and is kept within limits set by
-  the difficulty setting and the progress through the ladder). So a computer opponent tends to hit harder and take
-  less as the fight goes on.
+  difficulty rises during a fight: every guarded hit and every throw, by either player, raises it, as do the human
+  player's special moves and the passing time (it also falls back after rounds and fights, and in this version never
+  goes below a floor set by the difficulty setting). So a computer opponent tends to hit harder and take less as the
+  fight goes on. The [computer opponent](gameplay-computer-opponent.md) document has the full rules.
 - **In a two-player game**, the player behind in rounds gets a random bonus of 0 to 8 for the next round, most often
   3 to 5: a small comeback rule.
 

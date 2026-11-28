@@ -15,6 +15,7 @@
  *    and at the split's line for the rest (the other way round when the screen is flipped).
  */
 #include "game.h"
+#include "game/frame_delay.h"
 
 /* 0x0018E6-0x00197C: three entry points over one shared body (overlay_band_tile_fill), a tile map strip:
    this one with tile 0x41. 'cell_attributes' the attribute word written to the cells (the original's D1). 'scratch'
@@ -236,6 +237,27 @@ void irq6_handler(void)
 	cycles(152);
 }
 
+/* A port's reduced frame delay (game/frame_delay.h): the scroll registers' values (the layers', the row scroll's,
+   the stars', the split's shift on Dee Jay's stage) taken from the cameras as the frame left them, before frame_service writes them, rather than the ones
+   kept at the vblank before; frame_service then keeps the same values again. No cycles are charged: the game's
+   timing is the same. */
+static void scroll_values_from_cameras(void)
+{
+	scroll1_x = layer1_cam_x - 0x40u;
+	scroll2_x = layer2_cam_x - 0x40u;
+	scroll3_x = layer3_cam_x - 0x40u;
+	scroll1_y = 0x100u - layer1_cam_y;
+	scroll2_y = 0x300u - layer2_cam_y;
+	scroll3_y = 0x700u - layer3_cam_y;
+	cps_rowscroll_offs = 0x300u - rowscroll_cam_y;
+	scroll2_shift_1 = scroll2_shift;    /* (Dee Jay's split: its shift's chain one step shorter, as the scroll's) */
+	const bool flipped = (int8_t)flip_screen_xor < 0;
+	star1_x = flipped ? (uint16_t)((star1_x_base ^ 0x1E0u) + 0x20u) : star1_x_base;
+	star2_x = flipped ? (uint16_t)((star2_x_base ^ 0x1E0u) + 0x20u) : star2_x_base;
+	star1_y = flipped ? (uint16_t)(star1_y_base ^ 0x100u) : star1_y_base;
+	star2_y = flipped ? (uint16_t)(star2_y_base ^ 0x100u) : star2_y_base;
+}
+
 /* The vblank's frame service: the layers' bases (and, when the graphics mode changes, the scrolls of layers
    2 and 3 from their cameras), the object and video control registers (the screen flip), the coin
    outputs, the panel's and players' inputs, the scroll registers (frame_video_regs_dispatch), the palette
@@ -244,6 +266,8 @@ void irq6_handler(void)
    off every sleeping task's count (a task whose count runs out made ready, state 4). */
 void frame_service(void)
 {
+	if (game_frame_delay_reduced)
+		scroll_values_from_cameras();
 	uint32_t work_long = 0, fill_scratch = 0;
 	uint8_t panel_sample = 0;
 	uint16_t work = 0, panel_bits = 0;

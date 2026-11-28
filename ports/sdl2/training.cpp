@@ -3,7 +3,7 @@
  *    Description: Training Mode in the window
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    17-11-2026
+ *    Modified:    28-11-2026
  *
  *    license:BSD-3-Clause
  *    A session starts at the character choice: both players' Start buttons are worked unseen, with the picture
@@ -42,9 +42,6 @@
  *      Damage, Inputs, Frame data, Boxes   the readouts over the match (training_aids.cpp)
  *      States            three slots of the whole game (game/state.h), saved and loaded from the panel, or with
  *                        Shortcuts on, in a match, by Select and a punch (save) or a kick (load)
- *      Colours           a side's colour set (colours.h) for the character and colour it plays now: a palette's
- *                        colour by red, green and blue, shown at once over the paused picture (the colour edited
- *                        blinking), the game's own put back, and the character's file saved
  *      Back to character select   the play scene entered again: both choose again
  *      Exit to title     the board started again
  *    A match won (with infinite health off, or by the clock) does not go on to the game's continue screen: the session
@@ -60,10 +57,8 @@
 #include "frontend.h"
 #include "settings.h"
 
-#include "colours.h"
 #include "game/life_bar.h"
 #include "game/music.h"
-#include "game/video.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -126,8 +121,6 @@ static bool round_one_kept, match_decided;    /* (the match's first round's stat
 static bool round_one_loading;                /* (the first round's state asked back: its lives to set after) */
 static int music, cornered, guard_style;
 static uint16_t game_music;    /* (the music the game chose for the round, before the hook's answer) */
-static int edit_side, edit_palette, edit_entry, edit_red, edit_green, edit_blue;    /* (the COLOURS tab) */
-static bool colours_saved_ok = true, colours_dirty;
 static int state_request, state_request_slot;    /* (1 save, 2 load: the window does it between frames) */
 static aids_choices aids;
 
@@ -702,7 +695,7 @@ enum
 };
 enum
 {
-	DO_RESUME, DO_SELECT, DO_EXIT, DO_SAVE, DO_LOAD, DO_GAME_COLOUR, DO_SAVE_COLOURS
+	DO_RESUME, DO_SELECT, DO_EXIT, DO_SAVE, DO_LOAD
 };
 typedef struct
 {
@@ -740,11 +733,6 @@ static const char *const music_words[STAGES + 2] = { "The stage's", "Ryu", "E. H
 	"Akuma" };
 static const char *const cornered_words[2] = { "Player 2 cornered", "Player 1 cornered" };
 static const char *const guard_style_words[GUARD_STYLES] = { "Auto", "Standing", "Crouching", "Random" };
-static const char *const side_words[2] = { "Player 1", "Player 2" };
-static const char *const number_words[16] = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13",
-	"14", "15" };
-static const char *const entry_words[16] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14",
-	"15", "16" };
 
 static panel_tab tabs[] = {
 	{ "BASIC", {
@@ -785,15 +773,6 @@ static panel_tab tabs[] = {
 		{ "Save state", ROW_ACTION, NULL, 0, NULL, DO_SAVE, "The whole game as it is now, into the slot" },
 		{ "Load state", ROW_ACTION, NULL, 0, NULL, DO_LOAD, "The slot's game put back" },
 		{ "Shortcuts", ROW_VALUE, &state_shortcuts, 2, NULL, 0, "In a match: Select + a punch saves, Select + a kick loads" } }, 4 },
-	{ "COLOURS", {
-		{ "Player", ROW_VALUE, &edit_side, 2, side_words, 0, NULL },
-		{ "Palette", ROW_VALUE, &edit_palette, COLOURS_PALETTES, entry_words, 0, NULL },
-		{ "Colour", ROW_VALUE, &edit_entry, COLOURS_ENTRIES, entry_words, 0, NULL },
-		{ "Red", ROW_VALUE, &edit_red, 16, number_words, 0, NULL },
-		{ "Green", ROW_VALUE, &edit_green, 16, number_words, 0, NULL },
-		{ "Blue", ROW_VALUE, &edit_blue, 16, number_words, 0, NULL },
-		{ "Game's colour", ROW_ACTION, NULL, 0, NULL, DO_GAME_COLOUR, NULL },
-		{ "Save colours", ROW_ACTION, NULL, 0, NULL, DO_SAVE_COLOURS, NULL } }, 8 },
 };
 #define TABS ((int)(sizeof(tabs) / sizeof(tabs[0])))
 #define TAB_RECORDING 3
@@ -926,100 +905,6 @@ static void reversal_summary(int trigger, char *text, size_t size)
 		snprintf(text, size, "%s: %s", mode_words[choice->mode], page_list[last].name);
 }
 
-/* ---- the COLOURS tab ---- */
-
-#define TAB_COLOURS 7
-
-static const panel_row *chosen_row(void);
-#define MARK_PERIOD 400    /* ms the colour edited blinks over */
-
-static bool colours_slot(int *character, int *colour)
-{
-	return colours_side_slot(edit_side, character, colour);
-}
-
-/* The colour edited (the set's, else the game's) into the red, green and blue rows */
-static void colours_pick(void)
-{
-	int character, colour;
-	uint16_t rgb;
-
-	if (!colours_slot(&character, &colour))
-		return;
-	rgb = colours_get(character, colour, edit_palette, edit_entry);
-	if (rgb == COLOURS_KEEP)
-		rgb = (uint16_t)(colours_game(character, colour, edit_palette, edit_entry) & 0x0FFF);
-	edit_red = (rgb >> 8) & 0xF;
-	edit_green = (rgb >> 4) & 0xF;
-	edit_blue = rgb & 0xF;
-}
-
-/* The rows' red, green and blue into the set (the game's own colour again: the set's entry let go) */
-static void colours_put(void)
-{
-	int character, colour;
-	const uint16_t rgb = (uint16_t)(edit_red << 8 | edit_green << 4 | edit_blue);
-
-	if (!colours_slot(&character, &colour))
-		return;
-	colours_set(character, colour, edit_palette, edit_entry,
-		rgb == (colours_game(character, colour, edit_palette, edit_entry) & 0x0FFF) ? COLOURS_KEEP : rgb);
-	colours_dirty = true;
-}
-
-static void colours_refresh(void)
-{
-	const bool on = tab == TAB_COLOURS && page < 0 && (SDL_GetTicks() / MARK_PERIOD) % 2 == 0;
-
-	colours_mark(tab == TAB_COLOURS ? edit_side : -1, edit_palette, edit_entry, on);
-	video_recolour();
-}
-
-static const char *colours_hint(void)
-{
-	static const char *const how[COLOURS_INDICES] = { "LP", "MP", "HP", "LK", "MK", "HK", "Start", "held", "old",
-		"old, 2nd", "computer", "computer, 2nd" };
-	static char hint[96];
-	int character, colour;
-
-	if (!colours_slot(&character, &colour))
-		return "No fighter on that side";
-	if (chosen_row()->action == DO_SAVE_COLOURS && chosen_row()->kind == ROW_ACTION)
-		snprintf(hint, sizeof(hint), "palettes/%s.txt in the assets' folder%s", colours_character_name(character),
-			colours_saved_ok ? (colours_dirty ? " (changed)" : "") : ": it cannot be written");
-	else
-		snprintf(hint, sizeof(hint), "%s, colour %d (%s): the one blinking", character < STAGES ? stage_names[character]
-			: "Akuma", colour, how[colour]);
-	return hint;
-}
-
-/* The palette's sixteen colours under the rows, the one edited framed */
-static void colours_swatches(int left, int width, int y, int scale, int line)
-{
-	int character, colour;
-	const int cell = width / (COLOURS_ENTRIES + 2);
-
-	if (!colours_slot(&character, &colour))
-		return;
-	for (int entry = 0; entry < COLOURS_ENTRIES; entry++)
-	{
-		uint16_t rgb = colours_get(character, colour, edit_palette, entry);
-		const SDL_Rect frame = { left + (entry + 1) * cell, y - 2 * scale, cell - scale, line - 2 * scale };
-		const SDL_Rect inside = { frame.x + 2 * scale, frame.y + 2 * scale, frame.w - 4 * scale, frame.h - 4 * scale };
-		static const SDL_Color white = { 255, 255, 255, 255 }, dark = { 40, 40, 40, 255 };
-		SDL_Color shown;
-
-		if (rgb == COLOURS_KEEP)
-			rgb = (uint16_t)(colours_game(character, colour, edit_palette, entry) & 0x0FFF);
-		shown.r = (Uint8)(((rgb >> 8) & 0xF) * 0x11);
-		shown.g = (Uint8)(((rgb >> 4) & 0xF) * 0x11);
-		shown.b = (Uint8)((rgb & 0xF) * 0x11);
-		shown.a = 255;
-		display_fill(frame, entry == edit_entry ? white : dark);
-		display_fill(inside, shown);
-	}
-}
-
 static void hook_recording_slot(void)
 {
 	/* the recording tab's Slot row works the aids' own slot (eight) */
@@ -1082,10 +967,6 @@ static void step(int delta)
 		return;
 	*at->value = (*at->value + delta + at->count) % at->count;
 	sync_choices();
-	if (at->value == &edit_side || at->value == &edit_palette || at->value == &edit_entry)
-		colours_pick();
-	else if (at->value == &edit_red || at->value == &edit_green || at->value == &edit_blue)
-		colours_put();
 	if (at->value == &music && matching() && (music || game_music))
 		post_sound(music ? music_id(music) : game_music);
 }
@@ -1124,29 +1005,6 @@ static void choose(void)
 		restart_wanted = true;
 		leaving = true;
 		break;
-	case DO_GAME_COLOUR:
-	{
-		int character, colour;
-
-		if (colours_slot(&character, &colour))
-		{
-			colours_set(character, colour, edit_palette, edit_entry, COLOURS_KEEP);
-			colours_dirty = true;
-			colours_pick();
-		}
-		break;
-	}
-	case DO_SAVE_COLOURS:
-	{
-		int character, colour;
-
-		if (colours_slot(&character, &colour))
-		{
-			colours_saved_ok = colours_save(character);
-			colours_dirty = !colours_saved_ok;
-		}
-		break;
-	}
 	case DO_SAVE:
 	case DO_LOAD:
 		state_request = at->action == DO_SAVE ? 1 : 2;
@@ -1303,10 +1161,8 @@ static void draw(void)
 			letters_draw_at(&frontend_font, shown, left + width * 58 / 100, y, scale, colour);
 		}
 	}
-	if (tab == TAB_COLOURS && page < 0)
-		colours_swatches(left, width, top + TAB_ROWS_MOST * line, scale, line);
 	{
-		const char *hint = page >= 0 ? page_hint() : tab == TAB_COLOURS ? colours_hint() : chosen_row()->hint;
+		const char *hint = page >= 0 ? page_hint() : chosen_row()->hint;
 
 		letters_draw(&frontend_font, hint ? hint : "", top + (TAB_ROWS_MOST + 1) * line, scale, dim, out_width);
 		letters_draw(&frontend_font, page >= 0 ? "Enter or Left / Right: on or off, Escape: back"
@@ -1326,12 +1182,10 @@ bool training_panel_run(void)
 		move_row(1);
 	leaving = quitting = false;
 	controls_menu_reset();    /* (the Start that opened the panel is still down) */
-	colours_pick();
 	while (!leaving && !quitting)
 	{
 		SDL_Event event;
 
-		colours_refresh();
 		draw();
 		if (SDL_WaitEventTimeout(&event, 16))
 			do
@@ -1345,8 +1199,6 @@ bool training_panel_run(void)
 		if (!leaving && !quitting)
 			menu_actions();
 	}
-	colours_mark(-1, 0, 0, false);
-	video_recolour();
 	/* (the Start that closed the panel is still down: it must not open it again) */
 	last_p1 |= PAD_START;
 	return !quitting;

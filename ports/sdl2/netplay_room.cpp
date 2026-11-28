@@ -28,6 +28,7 @@
 
 #include "board_io.h"
 #include "colours.h"
+#include "palette_choice.h"
 #include "controls.h"
 #include "frontend.h"
 #include "match_rules.h"
@@ -82,11 +83,13 @@ const SDL_Color white = { 255, 255, 255, 255 }, normal = { 200, 200, 200, 255 },
 	dim = { 120, 120, 120, 255 }, good = { 120, 230, 120, 255 }, warn = { 255, 200, 80, 255 },
 	bad = { 255, 110, 90, 255 };
 
-// The frames' own state beside the game's (saved and loaded with it, in its checksum): the online match's rules, and
-// the room's result of the match. Zeroed whole first (padding too: it is in the checksum)
+// The frames' own state beside the game's (saved and loaded with it, in its checksum): the online match's rules, the
+// players' custom colour steps on the select screen, and the room's result of the match. Zeroed whole first (padding
+// too: it is in the checksum)
 struct match_state
 {
 	match_rules_state rules;
+	palette_choice_state palettes;
 	uint8_t decided;          // a player at two rounds in the result's frame
 	uint8_t winner;           // the side with two rounds (2: both, a draw)
 	uint8_t spare[2];
@@ -266,6 +269,7 @@ void room_run::before_frame(game_inputs &inputs)
 			state.decided_frame = game.frame;
 		}
 	}
+	palette_choice_frame(&state.palettes, &inputs);
 	match_rules_frame(&state.rules, &inputs);
 	modes_versus_joins(&inputs.in2);
 	// (the test aid's fight: player 2's life at its last point now and then, so that rounds end quickly)
@@ -601,7 +605,7 @@ bool room_run::start_room()
 		}
 		// (the game's options for every match: the host's, as a direct match has them)
 		config.options = uint32_t(port_settings.turbo) | uint32_t(port_settings.difficulty) << 4
-			| uint32_t(port_settings.arcade_timing != 0) << 8;
+			| uint32_t(port_settings.arcade_timing != 0) << 8 | uint32_t(port_settings.reduced_frame_delay != 0) << 9;
 		room = netplay::rooms::room::host(*mux, config, found.candidates);
 		wait_members = aids.wait_members;
 		held = true;
@@ -1014,6 +1018,7 @@ void room_run::play(const netplay::rooms::match_info &match)
 {
 	pending_play.reset();
 	const std::vector<uint8_t> &first = start_state(match.setup.options);
+	colours_choice_state(&state.palettes);
 	game.load(first);
 	hash_before_frame = false;
 	netplay::settings setup = match.setup;
@@ -1108,7 +1113,7 @@ void room_run::play(const netplay::rooms::match_info &match)
 			continue;
 		}
 		// (each side in its player's colours: the opponent's from the session, else as the host passed them on)
-		colours_side_local(match.side);
+		colours_side_local(match.side, 0);
 		colours_side_from(1 - match.side, session->peer_attachment() ? session->peer_attachment()
 			: room->attachment_of(match.players[1 - match.side]));
 		const uint16_t pad = aids.test_fight ? test_pad(match.side) : controls_pad(0);
@@ -1160,6 +1165,7 @@ void room_run::watch(const netplay::rooms::match_info &match)
 {
 	pending_watch.reset();
 	const std::vector<uint8_t> &first = start_state(match.setup.options);
+	colours_choice_state(&state.palettes);
 	game.load(first);
 	auto watching = std::make_unique<netplay::spectator_session>(match.setup, game);
 	room->attach(watching.get());

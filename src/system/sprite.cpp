@@ -15,6 +15,7 @@
  *    position long of a "header" holds x in its high word and y in its low.
  */
 #include "game.h"
+#include "game/frame_delay.h"
 
 namespace
 {
@@ -589,6 +590,24 @@ void sprite::pass_copies(uint32_t &origin_y, uint32_t &attributes, uint32_t &til
 	sprite::pass_tail(work);
 }
 
+/* A port's reduced frame delay (game/frame_delay.h), at the end of the frame's work: the object RAM bank just
+   written handed to the video now, for this vblank's latch, rather than by the vblank interrupt after it (the flip
+   no longer pending, so that a second pass in the same frame flips and hands over its own; the texts' refill and the
+   bank seen are left to the game's own steps, at their own moments); with it the row scroll's buffer filled this
+   frame (the CPS-A's other base, cps_other_base) and the palette written this frame (the palette base's write, which
+   has the CPS-B copy it; frame_service writes the same values again), as the scroll registers are (frame_video.cpp).
+   No cycles are charged: the game's timing is the same. */
+static void early_bank_to_video(void)
+{
+	if (!game_frame_delay_reduced)
+		return;
+	io_write16(IO_8040E0, objram_bank);
+	objram_flip_pending = 0u;
+	io_write16(IO_804108, cps_other_base);
+	io_write16(IO_804170, cps_palette_ctrl);
+	io_write16(IO_80410A, gfx_base_mode_prev ? 0x9240u : cps_palette_base);
+}
+
 /* The end of the sprite pass: flips the object RAM banks (object_bank_flip). With the frame tick running,
    it first takes the bank as seen, and when the pass was not marked done it then latches the bank to the
    video (0x8040E0), clears the pending flip and refills the object RAM (obj_ram_refill, whose result it
@@ -607,6 +626,7 @@ uint32_t sprite::pass_tail(uint32_t columns)
 			sprite_pass_done = 0u;
 			cycles(26);
 			object_bank_flip();
+			early_bank_to_video();
 			return columns;
 		}
 		cycles(18);
@@ -620,6 +640,7 @@ uint32_t sprite::pass_tail(uint32_t columns)
 	sprite_pass_done = 0u;
 	cycles(26);
 	object_bank_flip();
+	early_bank_to_video();
 	return columns;
 }
 

@@ -30,6 +30,7 @@
 #include "game/music.h"
 #include "game/blink.h"
 #include "game/ladder.h"
+#include "game/frame_delay.h"
 #include "game/life_bar.h"
 #include "host/tasks.h"
 
@@ -46,6 +47,7 @@ void (*program_frame_done)(void);
 void (*program_raster_line)(int line);
 game_reversal_request game_reversal_hook;    /* (game/reversal.h: a port's, NULL but in Training Mode) */
 game_input_filter game_input_hook;           /* (game/input_hook.h: likewise) */
+int game_frame_delay_reduced;                /* (game/frame_delay.h: a port's choice, 0 the original's) */
 game_music_choice game_music_hook;           /* (game/music.h: likewise) */
 game_blink_filter game_blink_hook;           /* (game/blink.h: the window's menus') */
 game_ladder_choice game_ladder_hook;         /* (game/ladder.h: the window's Arcade order) */

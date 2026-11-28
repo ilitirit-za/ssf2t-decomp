@@ -92,6 +92,8 @@ typedef struct
 	int random_ladder; /* Arcade order: the first eight opponents at random (game/ladder.h), not the game's orders */
 	int arcade_timing; /* the 68000's own time (game/program.h's cycle timing): the board's pace, which the Turbo
 	                      speeds and the slowdown come from; 0 frame timing */
+	int reduced_frame_delay; /* Frame delay: Reduced, a frame's picture a frame sooner (game/frame_delay.h); 0 the
+	                            original's */
 	char netplay_address[128];    /* the last address joined ("host:port") */
 	int netplay_port;             /* the port hosted on */
 	int netplay_delay;            /* frames of input delay, 0-8 */

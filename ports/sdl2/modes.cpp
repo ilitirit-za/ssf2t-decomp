@@ -4,7 +4,7 @@
  *                 the title screen's menu
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    16-11-2026
+ *    Modified:    28-11-2026
  *
  *    license:BSD-3-Clause
  *    A PC takes no coins, so the board is always on free play: the coinage setting the service menu calls Free
@@ -27,6 +27,7 @@
  *                      their Start, so the two stay in and choose again after every match
  *      Training Mode   training.c
  *      Online          a match against a player elsewhere (netplay_menu.c, rollback netplay)
+ *      Colour Editor   the characters' colour sets (colour_editor.cpp)
  *      Options         the options screen
  *    A mode lasts until nobody is in play again (the game over, or a training session's Exit to title).
  */
@@ -53,17 +54,18 @@
 
 enum
 {
-	MENU_ARCADE, MENU_VERSUS, MENU_TRAINING, MENU_ONLINE, MENU_OPTIONS, MENU_ROWS
+	MENU_ARCADE, MENU_VERSUS, MENU_TRAINING, MENU_ONLINE, MENU_COLOURS, MENU_OPTIONS, MENU_ROWS
 };
 
 static game_mode mode = MODE_NONE;
 static game_mode wanted = MODES;      /* --mode's, chosen as soon as the menu is up */
+static bool wanted_colours;           /* --mode colours: the colour editor, as soon as the menu is up */
 static int row;
 static bool joining;                  /* the mode's Start presses, until its players are in */
 static int join_frames;
 static bool was_in_play;              /* somebody was in play since the mode began */
 static uint16_t last_menu_pad;        /* the menu's controls last frame, for their edges */
-static bool options_wanted, online_wanted, enter_key;
+static bool options_wanted, online_wanted, colours_wanted, enter_key;
 static bool disabled;
 
 /* ---- the board's controls by player ---- */
@@ -172,6 +174,8 @@ static void choose(void)
 		options_wanted = true;
 	else if (row == MENU_ONLINE)
 		online_wanted = true;
+	else if (row == MENU_COLOURS)
+		colours_wanted = true;
 	else
 		begin(row == MENU_ARCADE ? MODE_ARCADE : row == MENU_VERSUS ? MODE_VERSUS : MODE_TRAINING);
 }
@@ -186,6 +190,13 @@ static void menu_frame(void)
 	last_menu_pad = pad;
 	pad_write(0, 0);
 	pad_write(1, 0);
+	if (wanted_colours)
+	{
+		wanted_colours = false;
+		row = MENU_COLOURS;
+		choose();
+		return;
+	}
 	if (wanted != MODES)
 	{
 		row = wanted == MODE_ARCADE ? MENU_ARCADE : wanted == MODE_VERSUS ? MENU_VERSUS : MENU_TRAINING;
@@ -358,6 +369,14 @@ bool modes_take_online(void)
 	return taken;
 }
 
+bool modes_take_colour_editor(void)
+{
+	const bool taken = colours_wanted;
+
+	colours_wanted = false;
+	return taken;
+}
+
 bool modes_take_restart(void)
 {
 	return mode == MODE_TRAINING && training_take_restart();
@@ -375,6 +394,11 @@ void modes_restarted(void)
 void modes_choose(game_mode chosen)
 {
 	wanted = chosen;
+}
+
+void modes_choose_colour_editor(void)
+{
+	wanted_colours = true;
 }
 
 game_mode modes_parse(const char *name)
@@ -406,7 +430,8 @@ void modes_enable(bool on)
 
 void modes_draw(void)
 {
-	static const char *const names[MENU_ROWS] = { "ARCADE MODE", "VS MODE", "TRAINING MODE", "ONLINE", "OPTIONS" };
+	static const char *const names[MENU_ROWS] = { "ARCADE MODE", "VS MODE", "TRAINING MODE", "ONLINE", "COLOUR EDITOR",
+		"OPTIONS" };
 	static const SDL_Color normal = { 220, 220, 220, 255 }, chosen = { 255, 210, 40, 255 };
 	int out_width = 0, out_height = 0, scale, line, top;
 

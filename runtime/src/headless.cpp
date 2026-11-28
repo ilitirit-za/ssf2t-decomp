@@ -7,7 +7,7 @@
  *    Modified:    07-11-2026
  *
  *    license:BSD-3-Clause
- *    A development tool. Usage: ssf2t_game_headless [--frames N] [--script FILE] [--hashes FILE]
+ *    A development tool. Usage: ssf2t_game_headless [--frames N] [--script FILE] [--hashes FILE] [--reduced-frame-delay]
  *                               [--sound-hashes FILE] [--video-hashes FILE]
  *                               [--dump FRAME ... --dump-dir DIR] [--cycle-timing] [--rom FOLDER | --assets FOLDER]
  *    --cycle-timing runs the program with its own time (game/program.h);
@@ -24,6 +24,7 @@
 #include "game/assets.h"
 #include "game/data.h"
 #include "game/frame.h"
+#include "game/frame_delay.h"
 #include "game/program.h"
 #include "game/video.h"
 #ifdef SSF2T_SOUND_BOARD
@@ -146,13 +147,15 @@ int main(int argc, char **argv)
 			rom = argv[++index];
 		else if (argument == "--assets" && has_value)
 			assets = argv[++index];
+		else if (argument == "--reduced-frame-delay")
+			game_frame_delay_reduced = 1;    /* (game/frame_delay.h) */
 		else if (argument == "--cycle-timing")
 			program_cycle_timing(1);
 		else if (argument == "--cycle-timing-fine")
 			program_cycle_timing(2);
 		else
 		{
-			std::cerr << "Usage: ssf2t_game_headless [--frames N] [--script FILE] [--hashes FILE] [--sound-hashes FILE] [--video-hashes FILE] [--dump FRAME ... --dump-dir DIR]"
+			std::cerr << "Usage: ssf2t_game_headless [--frames N] [--script FILE] [--hashes FILE] [--sound-hashes FILE] [--video-hashes FILE] [--dump FRAME ... --dump-dir DIR] [--reduced-frame-delay]"
 				" [--cycle-timing | --cycle-timing-fine] [--rom FOLDER | --assets FOLDER]\n";
 			return 1;
 		}
