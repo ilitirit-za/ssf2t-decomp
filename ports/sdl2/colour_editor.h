@@ -1,8 +1,8 @@
 /**
  *    Name:        colour_editor.h
- *    Description: the colour editor, from the title menu: a character and one of its colours chosen, its palettes'
- *                 colours changed over the character drawn large in any frame of its animations, and kept as its
- *                 colour set (colours.h)
+ *    Description: the colour editor, from the title menu: a character and one of its colours (or a custom colour of
+ *                 the player's own) chosen, its palettes' colours changed over the character drawn large in any frame
+ *                 of its animations, and kept as its colour set (colours.h); custom colours made, named and removed
  *    Version:     0.1.0
  *    Created:     28-11-2026
  *    Modified:    28-11-2026

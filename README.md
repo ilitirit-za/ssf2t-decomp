@@ -46,12 +46,18 @@ Escape or F1 opens the options (display, sound, controls, game settings).
 - **Colour Editor:** any character's colours (each of its twelve: the six buttons, Start, held, old and computer)
   changed over the character drawn large, in any frame of its animations, from the game's data: pick a colour from
   the palettes or by clicking the character, set its red, green and blue, compare with the game's, undo and redo.
-  Saved as `palettes/<character>.txt` in the assets, drawn over the game's and sent to the other players in netplay.
+  Custom colours of your own too, as many as you like for each character (New copies the colours shown, Rename
+  names them). Saved in the assets' `palettes` folder, drawn over the game's and sent to the other players in
+  netplay.
+- **Custom colours on the select screen:** hold Select and press Left or Right while choosing a character to step
+  through its custom colours (or none: the button's colours, as ever); a panel shows the colour and the character
+  in it. Each player's choice is remembered for each character, and used whichever button chooses it. The
+  computer's characters keep the game's colours. Works online too.
   The mouse works all of it; on the keyboard Tab moves between its parts (the arrows work the one framed), Page
   Up/Down change the character, Home/End the colour, Space plays the animation, `[` `]` step its frames and `,` `.`
   the animations, N finds a frame using the chosen colour, C compares, B changes the backdrop, R/G/U raise red, green
   and blue (with Shift lower them), Delete puts the game's colour back, Ctrl+Z/Y undo and redo, Ctrl+C/V copy and
-  paste a colour, Ctrl+S saves. A controller works it too (Heavy Punch and Heavy Kick move between the parts).
+  paste a colour, Insert makes a custom colour and F2 names it, Ctrl+S saves. A controller works it too (Heavy Punch and Heavy Kick move between the parts).
 - **Arcade order:** the game's prepared orders of opponents, or a random one.
 - **Netplay:** rollback netplay, direct (`--host PORT` / `--join HOST:PORT`) or in rooms of up to eight players with
   invite codes and no server (winner stays, the others spectate). See [docs/netplay-rooms.md](docs/netplay-rooms.md).

@@ -7,7 +7,8 @@
  *
  *    license:BSD-3-Clause
  *    The screen is laid out on a page of 1280 x 720 scaled to the picture: the characters down the left; the
- *    character's colours (the buttons it is chosen with) across the top; the character drawn large below them, with
+ *    character's colours (the buttons it is chosen with) across the top, and its custom colours' row under them (the
+ *    one shown, New: a copy of the colours shown, Rename, Delete); the character drawn large below them, with
  *    its animation's controls under it; on the right the five palettes of sixteen, the colour chosen (the game's and
  *    the set's side by side), its red, green and blue as sixteen steps each, and the editor's buttons.
  *    The character is drawn as runs of rectangles, a run a row of pixels of one colour, so a change shows at once
@@ -31,8 +32,10 @@
 #include <SDL.h>
 
 #include <algorithm>
+#include <string>
 #include <vector>
 
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -65,7 +68,7 @@ const SDL_Color backgrounds[3] = { { 40, 40, 48, 255 }, { 150, 150, 160, 255 }, 
 
 enum focus_kind
 {
-	FOCUS_CHARACTERS, FOCUS_COLOURS, FOCUS_SWATCHES, FOCUS_SLIDERS, FOCUS_POSE, FOCUS_BUTTONS, FOCUSES
+	FOCUS_CHARACTERS, FOCUS_COLOURS, FOCUS_CUSTOMS, FOCUS_SWATCHES, FOCUS_SLIDERS, FOCUS_POSE, FOCUS_BUTTONS, FOCUSES
 };
 
 enum action_kind
@@ -81,6 +84,18 @@ const char *const action_names[DO_ACTIONS] = { "Revert", "Reset", "Undo", "Redo"
 const char *const pose_names[DO_ACTIONS] = { "", "", "", "", "", "", "", "", "<<", "<", "Pause", ">", ">>", "Find",
 	"Compare" };
 #define BUTTON_ACTIONS 8    /* DO_GAME_COLOUR to DO_BACK: the right side's; the rest under the character */
+
+/* the custom colours' row: the one shown (the previous, the next), and a new one, its name, its removal */
+enum custom_part
+{
+	CUSTOM_PREV, CUSTOM_NAME, CUSTOM_NEXT, CUSTOM_NEW, CUSTOM_RENAME, CUSTOM_DELETE, CUSTOM_PARTS
+};
+const char *const custom_names[CUSTOM_PARTS] = { "<", "", ">", "New", "Rename", "Delete" };
+
+enum ask_kind
+{
+	ASK_LEAVE, ASK_DELETE
+};
 
 struct edit
 {
@@ -104,8 +119,11 @@ int background;
 char status[160];
 Uint32 status_ms;
 bool leaving, quitting;
-bool asking;              /* leaving with changes: Save, Discard or Cancel */
-int answer;
+bool asking;              /* leaving with changes: Save, Discard or Cancel; or a custom colour's removal */
+int answer, ask_kind;
+bool naming;              /* a custom colour's name being typed */
+std::string name_typed;
+int custom_shown, custom_part = CUSTOM_NAME;
 bool dragging;            /* a slider held down by the mouse */
 int hover_palette = -1, hover_entry = -1;
 
@@ -148,14 +166,20 @@ SDL_Rect colour_button(int index)
 	/* (the six buttons' narrower than the rest, whose names are longer) */
 	return index < 6 ? page_rect(248 + index * 64, 72, 62, 32) : page_rect(632 + (index - 6) * 104, 72, 102, 32);
 }
-SDL_Rect preview_rect(void) { return page_rect(248, 116, 480, 480); }
-SDL_Rect swatch_rect(int row, int column) { return page_rect(776 + column * 30, 116 + row * 36, 28, 28); }
-SDL_Rect compare_rect(int which) { return page_rect(752 + which * 124, 346, 116, 44); }
-SDL_Rect slider_cell(int which, int value) { return page_rect(800 + value * 24, 404 + which * 36, 24, 28); }
+SDL_Rect custom_rect(int part)
+{
+	static const int lefts[CUSTOM_PARTS] = { 340, 380, 712, 752, 880, 1008 },
+		widths[CUSTOM_PARTS] = { 36, 328, 36, 120, 120, 120 };
+	return page_rect(lefts[part], 114, widths[part], 32);
+}
+SDL_Rect preview_rect(void) { return page_rect(248, 156, 480, 440); }
+SDL_Rect swatch_rect(int row, int column) { return page_rect(776 + column * 30, 156 + row * 36, 28, 28); }
+SDL_Rect compare_rect(int which) { return page_rect(752 + which * 124, 380, 116, 40); }
+SDL_Rect slider_cell(int which, int value) { return page_rect(800 + value * 24, 432 + which * 34, 24, 28); }
 SDL_Rect action_rect(int action)
 {
 	if (action < BUTTON_ACTIONS)
-		return page_rect(752 + (action % 4) * 128, 528 + (action / 4) * 40, 120, 32);
+		return page_rect(752 + (action % 4) * 128, 544 + (action / 4) * 38, 120, 32);
 	static const int lefts[] = { 248, 296, 344, 424, 472, 520, 596 }, widths[] = { 44, 44, 76, 44, 44, 72, 132 };
 	const int at = action - DO_ANIM_PREV;
 	return page_rect(lefts[at], 606, widths[at], 32);
@@ -239,9 +263,15 @@ void choose_entry(int row, int index)
 
 /* ---- the character and its animations ---- */
 
+bool editing_custom(void)
+{
+	return colour >= COLOURS_INDICES;
+}
+
 bool old_art(void)
 {
-	return (colour == 8 || colour == 9) && character < 16;
+	const int base = colours_slot_base(character, colour);
+	return (base == 8 || base == 9) && character < 16;
 }
 
 const std::vector<std::vector<art_frame>> &animations(void)
@@ -434,25 +464,26 @@ void find_colour(void)
 void choose_character(int which)
 {
 	character = (which + COLOURS_CHARACTERS) % COLOURS_CHARACTERS;
-	if (colours_rows(character, colour) <= 0)
+	custom_shown = 0;
+	if (editing_custom() || colours_rows(character, colour) <= 0)
 		colour = 0;
 	animation = frame = 0;
 	start_frame();
 	choose_entry(std::min(palette, std::max(0, rows_of() - 1)), entry);
 }
 
-void choose_colour(int which)
+/* A colour index to edit (one the character has: past those it has not, by 'step') */
+void choose_colour(int which, int step = 1)
 {
 	const bool was_old = old_art();
-	for (int tries = 0; tries < COLOURS_INDICES; tries++)
+	for (int tries = 0; tries < COLOURS_INDICES; tries++, which += step)
 	{
-		const int index = (which + COLOURS_INDICES) % COLOURS_INDICES;
+		const int index = (which % COLOURS_INDICES + COLOURS_INDICES) % COLOURS_INDICES;
 		if (colours_rows(character, index) > 0)
 		{
 			colour = index;
 			break;
 		}
-		which += which < colour ? -1 : 1;
 	}
 	if (was_old != old_art())
 	{
@@ -460,6 +491,108 @@ void choose_colour(int which)
 		start_frame();
 	}
 	choose_entry(std::min(palette, std::max(0, rows_of() - 1)), entry);
+}
+
+/* The next or the previous colour index (from a custom colour: the first or the last) */
+void step_colour(int step)
+{
+	choose_colour(editing_custom() ? (step > 0 ? 0 : COLOURS_INDICES - 1) : colour + step, step);
+}
+
+/* A custom colour of the character's to edit (the one shown in the row) */
+void choose_custom(int index)
+{
+	const int count = colours_custom_count(character);
+	if (!count)
+	{
+		say("No custom colours yet: New makes one of the colours shown");
+		return;
+	}
+	const bool was_old = old_art();
+	custom_shown = (index % count + count) % count;
+	colour = COLOURS_INDICES + custom_shown;
+	if (was_old != old_art())
+	{
+		animation = frame = 0;
+		start_frame();
+	}
+	choose_entry(std::min(palette, std::max(0, rows_of() - 1)), entry);
+}
+
+/* The undo steps of the character's custom colours let go (their places in the list move as they change) */
+void forget_custom_steps(void)
+{
+	for (std::vector<edit> *steps : { &undos, &redos })
+		steps->erase(std::remove_if(steps->begin(), steps->end(), [](const edit &step) {
+			return step.character == character && step.colour >= COLOURS_INDICES;
+		}), steps->end());
+}
+
+void start_naming(void)
+{
+	if (!editing_custom())
+	{
+		say("Choose a custom colour first (New makes one)");
+		return;
+	}
+	naming = true;
+	name_typed = colours_custom_name(character, colour - COLOURS_INDICES);
+	SDL_StartTextInput();
+}
+
+void finish_naming(bool keep)
+{
+	if (keep)
+	{
+		const int index = colours_custom_rename(character, colour - COLOURS_INDICES, name_typed.c_str());
+		if (index < 0)
+		{
+			say("That name cannot be used: another has it, or it has other than letters, digits, spaces, - and _");
+			return;
+		}
+		forget_custom_steps();
+		dirty[character] = true;
+		choose_custom(index);
+	}
+	naming = false;
+	SDL_StopTextInput();
+}
+
+void custom_act(int part)
+{
+	switch (part)
+	{
+	case CUSTOM_PREV: choose_custom(custom_shown - 1); break;
+	case CUSTOM_NAME: choose_custom(custom_shown); break;
+	case CUSTOM_NEXT: choose_custom(custom_shown + 1); break;
+	case CUSTOM_NEW:
+	{
+		const int index = colours_custom_add(character, colour);
+		if (index < 0)
+			return;
+		forget_custom_steps();
+		dirty[character] = true;
+		choose_custom(index);
+		char line[96];
+		snprintf(line, sizeof(line), "%s: a copy of the colours shown (Rename names it)",
+			colours_custom_name(character, index));
+		say(line);
+		break;
+	}
+	case CUSTOM_RENAME: start_naming(); break;
+	case CUSTOM_DELETE:
+		if (!editing_custom())
+			say("Choose a custom colour first");
+		else
+		{
+			asking = true;
+			ask_kind = ASK_DELETE;
+			answer = 1;
+		}
+		break;
+	default:
+		break;
+	}
 }
 
 void set_channel(int which, int value)
@@ -488,7 +621,12 @@ void undo(bool back)
 	if (character != step.character)
 		choose_character(step.character);
 	if (colour != step.colour)
-		choose_colour(step.colour);
+	{
+		if (step.colour >= COLOURS_INDICES)
+			choose_custom(step.colour - COLOURS_INDICES);
+		else
+			choose_colour(step.colour);
+	}
 	put_colour(step.palette, step.entry, back ? step.before : step.after, false);
 	choose_entry(step.palette, step.entry);
 	to.push_back(step);
@@ -544,6 +682,7 @@ void ask_to_leave(void)
 	if (any_dirty())
 	{
 		asking = true;
+		ask_kind = ASK_LEAVE;
 		answer = 0;
 	}
 	else
@@ -613,13 +752,21 @@ void direction(int dx, int dy)
 		break;
 	case FOCUS_COLOURS:
 		if (dx)
-			choose_colour(colour + dx);
+			step_colour(dx);
 		else if (dy > 0)
+			focus = FOCUS_CUSTOMS;
+		break;
+	case FOCUS_CUSTOMS:
+		if (dx)
+			custom_part = (custom_part + dx + CUSTOM_PARTS) % CUSTOM_PARTS;
+		else if (dy < 0)
+			focus = FOCUS_COLOURS;
+		else
 			focus = FOCUS_SWATCHES;
 		break;
 	case FOCUS_SWATCHES:
 		if (dy < 0 && palette == 0)
-			focus = FOCUS_COLOURS;
+			focus = FOCUS_CUSTOMS;
 		else if (dy > 0 && palette >= rows_of() - 1)
 			focus = FOCUS_SLIDERS;
 		else
@@ -662,6 +809,8 @@ void choose_here(void)
 		act(button);
 	else if (focus == FOCUS_POSE)
 		act(pose_button);
+	else if (focus == FOCUS_CUSTOMS)
+		custom_act(custom_part);
 	else if (focus == FOCUS_CHARACTERS || focus == FOCUS_COLOURS)
 		focus = FOCUS_SWATCHES;
 }
@@ -674,9 +823,28 @@ void go_back(void)
 		ask_to_leave();
 }
 
+int answers(void)
+{
+	return ask_kind == ASK_DELETE ? 2 : 3;
+}
+
 void answer_question(int which)
 {
 	asking = false;
+	if (ask_kind == ASK_DELETE)
+	{
+		if (which == 0)
+		{
+			colours_custom_remove(character, colour - COLOURS_INDICES);
+			forget_custom_steps();
+			dirty[character] = true;
+			colour = 0;
+			custom_shown = 0;
+			choose_entry(std::min(palette, std::max(0, rows_of() - 1)), entry);
+			say("The custom colour is gone (its file with Save)");
+		}
+		return;
+	}
 	if (which == 0)
 	{
 		save_all();
@@ -690,7 +858,7 @@ void answer_question(int which)
 	}
 }
 
-SDL_Rect question_button(int which) { return page_rect(440 + which * 140, 384, 120, 36); }
+SDL_Rect question_button(int which) { return page_rect((answers() == 2 ? 510 : 440) + which * 140, 384, 120, 36); }
 
 void key_down(const SDL_KeyboardEvent *key)
 {
@@ -705,13 +873,23 @@ void key_down(const SDL_KeyboardEvent *key)
 	if (asking)
 	{
 		if (code == SDLK_LEFT || (code == SDLK_TAB && shift))
-			answer = (answer + 2) % 3;
+			answer = (answer + answers() - 1) % answers();
 		else if (code == SDLK_RIGHT || code == SDLK_TAB)
-			answer = (answer + 1) % 3;
+			answer = (answer + 1) % answers();
 		else if (code == SDLK_RETURN || code == SDLK_KP_ENTER || code == SDLK_SPACE)
 			answer_question(answer);
 		else if (code == SDLK_ESCAPE)
 			asking = false;
+		return;
+	}
+	if (naming)
+	{
+		if (code == SDLK_BACKSPACE && !name_typed.empty())
+			name_typed.pop_back();
+		else if (code == SDLK_RETURN || code == SDLK_KP_ENTER)
+			finish_naming(true);
+		else if (code == SDLK_ESCAPE)
+			finish_naming(false);
 		return;
 	}
 	if (ctrl)
@@ -743,8 +921,10 @@ void key_down(const SDL_KeyboardEvent *key)
 		break;
 	case SDLK_PAGEUP: choose_character(character - 1); break;
 	case SDLK_PAGEDOWN: choose_character(character + 1); break;
-	case SDLK_HOME: choose_colour(colour - 1); break;
-	case SDLK_END: choose_colour(colour + 1); break;
+	case SDLK_HOME: step_colour(-1); break;
+	case SDLK_END: step_colour(1); break;
+	case SDLK_INSERT: custom_act(CUSTOM_NEW); break;
+	case SDLK_F2: custom_act(CUSTOM_RENAME); break;
 	case SDLK_SPACE: if (!key->repeat) act(DO_PLAY); break;
 	case SDLK_LEFTBRACKET: act(DO_FRAME_PREV); break;
 	case SDLK_RIGHTBRACKET: act(DO_FRAME_NEXT); break;
@@ -765,12 +945,14 @@ void menu_actions(void)
 {
 	const unsigned actions = controls_menu_actions();
 
+	if (naming)
+		return;
 	if (asking)
 	{
 		if (actions & MENU_LEFT)
-			answer = (answer + 2) % 3;
+			answer = (answer + answers() - 1) % answers();
 		if (actions & MENU_RIGHT)
-			answer = (answer + 1) % 3;
+			answer = (answer + 1) % answers();
 		if (actions & MENU_CHOOSE)
 			answer_question(answer);
 		else if (actions & MENU_BACK)
@@ -847,11 +1029,26 @@ void mouse_down(int x, int y)
 {
 	if (asking)
 	{
-		for (int which = 0; which < 3; which++)
+		for (int which = 0; which < answers(); which++)
 			if (inside(question_button(which), x, y))
 				answer_question(which);
 		return;
 	}
+	if (naming)
+	{
+		for (int which = 0; which < 2; which++)
+			if (inside(page_rect(510 + which * 140, 384, 120, 36), x, y))
+				finish_naming(which == 0);
+		return;
+	}
+	for (int part = 0; part < CUSTOM_PARTS; part++)
+		if (inside(custom_rect(part), x, y))
+		{
+			focus = FOCUS_CUSTOMS;
+			custom_part = part;
+			custom_act(part);
+			return;
+		}
 	for (int index = 0; index < COLOURS_CHARACTERS; index++)
 		if (inside(character_row(index), x, y))
 		{
@@ -943,7 +1140,7 @@ void mouse_wheel(int x, int y, int amount)
 		act(amount > 0 ? DO_FRAME_PREV : DO_FRAME_NEXT);
 	else
 		for (int which = 0; which < 3; which++)
-			if (inside(page_rect(752, 404 + which * 36, 504, 28), x, y))
+			if (inside(page_rect(752, 432 + which * 34, 504, 28), x, y))
 				set_channel(which, channel_value(which) + (amount > 0 ? 1 : -1));
 }
 
@@ -959,6 +1156,13 @@ void handle(const SDL_Event *event)
 		break;
 	case SDL_KEYDOWN:
 		key_down(&event->key);
+		break;
+	case SDL_TEXTINPUT:
+		if (naming)
+			for (const char *at = event->text.text; *at; at++)
+				if (name_typed.size() < COLOURS_NAME_MOST && (isalnum((unsigned char)*at) || *at == ' ' || *at == '-'
+					|| *at == '_'))
+					name_typed += *at;
 		break;
 	case SDL_MOUSEBUTTONDOWN:
 		if (event->button.button == SDL_BUTTON_LEFT)
@@ -1079,7 +1283,47 @@ void draw_colours(void)
 			row_size(0, COLOURS_INDICES, colour_names, colour_button));
 	}
 	if (focus == FOCUS_COLOURS)
-		frame_round(colour_button(colour), line_width(), focus_frame);
+		frame_round(colour_button(editing_custom() ? 0 : colour), line_width(), focus_frame);
+}
+
+void draw_customs(void)
+{
+	const int count = colours_custom_count(character);
+	char line[64];
+
+	text_box(230, 114, 110, 32, "Custom", editing_custom() ? chosen : dim, true);
+	if (count)
+		snprintf(line, sizeof(line), "%s (%d of %d)", colours_custom_name(character, std::min(custom_shown, count - 1)),
+			std::min(custom_shown, count - 1) + 1, count);
+	else
+		snprintf(line, sizeof(line), "None yet: New copies the colours shown");
+	for (int part = 0; part < CUSTOM_PARTS; part++)
+	{
+		const bool hot = (focus == FOCUS_CUSTOMS && custom_part == part) || (part == CUSTOM_NAME && editing_custom());
+		const bool usable = (part != CUSTOM_RENAME && part != CUSTOM_DELETE) || editing_custom();
+		draw_button(custom_rect(part), part == CUSTOM_NAME ? line : custom_names[part], hot,
+			usable && (count || part == CUSTOM_NEW || part == CUSTOM_NAME),
+			part == CUSTOM_NAME ? 0 : row_size(CUSTOM_NEW, CUSTOM_PARTS, custom_names, custom_rect));
+	}
+	if (focus == FOCUS_CUSTOMS)
+		frame_round(custom_rect(custom_part), line_width(), focus_frame);
+}
+
+void draw_naming(void)
+{
+	const SDL_Rect whole = { 0, 0, out_width, out_height };
+	const SDL_Color shade = { 0, 0, 0, 170 }, field = { 12, 12, 18, 255 };
+	static const char *const answers_shown[2] = { "OK", "Cancel" };
+
+	display_fill(whole, shade);
+	display_fill(page_rect(400, 270, 480, 170), panel);
+	text_in(page_rect(400, 282, 480, 24), "The custom colour's name", white);
+	display_fill(page_rect(430, 318, 420, 36), field);
+	const std::string shown = name_typed + ((SDL_GetTicks() / 400) % 2 ? "_" : " ");
+	text_box(430, 318, 420, 36, shown.c_str(), chosen);
+	text_in(page_rect(410, 356, 460, 22), "Letters, digits, space, - and _", dim);
+	for (int which = 0; which < 2; which++)
+		draw_button(page_rect(510 + which * 140, 384, 120, 36), answers_shown[which], false, true);
 }
 
 void draw_preview(void)
@@ -1116,7 +1360,7 @@ void draw_preview(void)
 		}
 	}
 	if (comparing)
-		text_in(page_rect(248, 120, 480, 24), "The game's colours (Compare)", white);
+		text_in(page_rect(248, 160, 480, 24), "The game's colours (Compare)", white);
 	if (animations().empty())
 		text_in(place, "No frames", dim);
 
@@ -1144,7 +1388,7 @@ void draw_swatches(void)
 	{
 		char label[4];
 		snprintf(label, sizeof(label), "%d", row + 1);
-		text_box(748, 116 + row * 36, 24, 28, label, row < rows ? (row == palette ? chosen : normal) : dim, true);
+		text_box(748, 156 + row * 36, 24, 28, label, row < rows ? (row == palette ? chosen : normal) : dim, true);
 		for (int index = 0; index < COLOURS_ENTRIES; index++)
 		{
 			const SDL_Rect swatch = swatch_rect(row, index);
@@ -1178,7 +1422,7 @@ void draw_swatches(void)
 	}
 	if (rows > 0)
 		frame_round(swatch_rect(palette, entry), line_width(), focus == FOCUS_SWATCHES ? focus_frame : white);
-	text_box(744, 294, 512, 20, "A bar under a colour: in this frame. A white corner: changed.", dim);
+	text_box(744, 332, 512, 18, "A bar under a colour: in this frame. A white corner: changed.", dim);
 }
 
 void draw_chosen(void)
@@ -1188,20 +1432,20 @@ void draw_chosen(void)
 		return;
 	snprintf(line, sizeof(line), "Palette %d, colour %d%s", palette + 1, entry,
 		entry == 15 ? " (never drawn)" : used[palette][entry] ? "" : " (not in this frame)");
-	text_box(744, 316, 512, 24, line, normal);
+	text_box(744, 352, 512, 24, line, normal);
 	const uint16_t game = game_rgb(palette, entry), set = shown_rgb(palette, entry);
 	display_fill(compare_rect(0), colour_of(rgb_of(game)));
 	display_fill(compare_rect(1), colour_of(rgb_of(set)));
 	snprintf(line, sizeof(line), "Game's %03X", game);
-	text_box(1004, 346, 252, 22, line, dim);
+	text_box(1004, 380, 252, 20, line, dim);
 	snprintf(line, sizeof(line), "Yours  %03X", set);
-	text_box(1004, 368, 252, 22, line, set != game ? chosen : dim);
+	text_box(1004, 400, 252, 20, line, set != game ? chosen : dim);
 
 	static const char *const channel_names[3] = { "R", "G", "B" };
 	for (int which = 0; which < 3; which++)
 	{
 		const int value = channel_value(which), shift = 8 - 4 * which;
-		text_box(752, 404 + which * 36, 40, 28, channel_names[which],
+		text_box(752, 432 + which * 34, 40, 28, channel_names[which],
 			focus == FOCUS_SLIDERS && channel == which ? chosen : normal, true);
 		for (int step = 0; step < 16; step++)
 		{
@@ -1213,7 +1457,7 @@ void draw_chosen(void)
 		frame_round(slider_cell(which, value), line_width(), focus == FOCUS_SLIDERS && channel == which
 			? focus_frame : white);
 		snprintf(line, sizeof(line), "%2d", value);
-		text_box(1196, 404 + which * 36, 60, 28, line, normal, true);
+		text_box(1196, 432 + which * 34, 60, 28, line, normal, true);
 	}
 }
 
@@ -1238,6 +1482,7 @@ const char *hint(void)
 	{
 	case FOCUS_CHARACTERS: return "Up and down choose the character (Page Up, Page Down anywhere); Tab moves on";
 	case FOCUS_COLOURS: return "Left and right choose the colour (Home, End anywhere); Tab moves on";
+	case FOCUS_CUSTOMS: return "Custom colours: chosen on the select screen with Select + Left/Right (Insert new, F2 name)";
 	case FOCUS_SWATCHES: return "Arrows choose a colour, Enter changes it; click the character to pick one";
 	case FOCUS_SLIDERS: return "Up and down choose red, green or blue, left and right change it; R G U (Shift: less)";
 	case FOCUS_POSE: return "Space plays, [ ] step the frames, , . the animations, N finds the colour, C compares";
@@ -1249,14 +1494,22 @@ void draw_question(void)
 {
 	const SDL_Rect whole = { 0, 0, out_width, out_height };
 	const SDL_Color shade = { 0, 0, 0, 170 };
-	static const char *const answers[3] = { "Save", "Discard", "Cancel" };
+	static const char *const leave_answers[3] = { "Save", "Discard", "Cancel" }, *const delete_answers[2] = {
+		"Delete", "Cancel" };
+	char line[96];
 
 	display_fill(whole, shade);
 	display_fill(page_rect(400, 300, 480, 140), panel);
-	text_in(page_rect(400, 320, 480, 24), "Save the changed colours before leaving?", white);
-	for (int which = 0; which < 3; which++)
+	if (ask_kind == ASK_DELETE)
+		snprintf(line, sizeof(line), "Delete the custom colour %s?", colours_custom_name(character,
+			colour - COLOURS_INDICES));
+	else
+		snprintf(line, sizeof(line), "Save the changed colours before leaving?");
+	text_in(page_rect(400, 320, 480, 24), line, white);
+	for (int which = 0; which < answers(); which++)
 	{
-		draw_button(question_button(which), answers[which], which == answer, true);
+		draw_button(question_button(which), (ask_kind == ASK_DELETE ? delete_answers : leave_answers)[which],
+			which == answer, true);
 		if (which == answer)
 			frame_round(question_button(which), line_width(), focus_frame);
 	}
@@ -1273,22 +1526,29 @@ void draw(void)
 		text_scale, white);
 	{
 		char line[160];
-		snprintf(line, sizeof(line), "%s, %s", character_names[character], colour_words[colour]);
+		if (editing_custom())
+			snprintf(line, sizeof(line), "%s, custom colour %s", character_names[character],
+				colours_custom_name(character, colour - COLOURS_INDICES));
+		else
+			snprintf(line, sizeof(line), "%s, %s", character_names[character], colour_words[colour]);
 		const int width = letters_width(&frontend_font, line, text_scale);
 		const SDL_Rect right = page_rect(1256, 26, 0, 0);
 		letters_draw_at(&frontend_font, line, right.x - width, right.y, text_scale, chosen);
 	}
 	draw_characters();
 	draw_colours();
+	draw_customs();
 	draw_preview();
 	draw_swatches();
 	draw_chosen();
 	draw_buttons();
 	if (status[0] && SDL_GetTicks() - status_ms < STATUS_MS)
-		text_box(744, 608, 512, 26, status, chosen);
+		text_box(744, 618, 512, 26, status, chosen);
 	text_box(16, 682, 1248, 28, hint(), dim);
 	if (asking)
 		draw_question();
+	if (naming)
+		draw_naming();
 	frontend_present_menu();
 }
 

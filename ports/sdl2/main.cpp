@@ -47,6 +47,8 @@
  */
 #include "colour_editor.h"
 #include "colours.h"
+#include "palette_choice.h"
+#include "select_colours.h"
 #include "controls.h"
 #include "frontend.h"
 #include "board_io.h"
@@ -225,6 +227,11 @@ static void draw_banner(void)
 static void show_frame(void)
 {
 	frontend_draw_game();
+	{
+		int out_width = 0, out_height = 0;
+		display_output_size(&out_width, &out_height);
+		select_colours_draw(picture_place(out_width, out_height));
+	}
 	modes_draw();
 	if (netplay_ping[0] && frontend_font.sheet)
 	{
@@ -595,6 +602,30 @@ static bool run_training_panel(void)
 	return going_on;
 }
 
+static bool plain_run;
+static palette_choice_state local_choice;    /* (the select screen's custom colours, offline: folded at once) */
+
+/* The players' custom colour choices on the select screen (palette_choice.h), on the board's inputs as the modes
+   left them: each step taken into the player's choice at once (colours.h, which writes palettes/chosen.txt) */
+static void choose_palettes(void)
+{
+	game_inputs inputs = { cps2_board.in0, cps2_board.in1, cps2_board.in2 };
+
+	if (script || plain_run)
+		return;
+	if (palette_choice_frame(&local_choice, &inputs))
+		for (int side = 0; side < 2; side++)
+			for (int character = 0; character < PALETTE_CHOICE_CHARACTERS; character++)
+				if (local_choice.steps[side][character])
+				{
+					colours_choose_steps(side, character, local_choice.steps[side][character]);
+					local_choice.steps[side][character] = 0;
+				}
+	cps2_board.in0 = inputs.in0;
+	cps2_board.in1 = inputs.in1;
+	cps2_board.in2 = inputs.in2;
+}
+
 /* The controls (or the script's inputs) into the board, and the modes' work on them: for the frame about to run */
 static void read_inputs(uint64_t frame)
 {
@@ -616,6 +647,7 @@ static void read_inputs(uint64_t frame)
 		controls_apply();
 	display_mark_input();
 	modes_frame();
+	choose_palettes();
 }
 
 static void on_frame_done(void)
@@ -686,7 +718,6 @@ static void on_frame_done(void)
 
 /* The board as the window starts it, and again for a restart (the EEPROM's cells kept, or the ones given) */
 /* The 68000's timing as the settings have it (the Game page's Timing; --plain: frame timing, the checkers') */
-static bool plain_run;
 
 static void apply_timing(void)
 {
@@ -826,12 +857,22 @@ static void run_netplay(const netplay_request *request)
 	const int turbo = (int)(session->options() & 0xF), difficulty = (int)(session->options() >> 4 & 0xF);
 	program_cycle_timing((session->options() >> 8 & 1u) ? 2 : 0);    /* (the host's timing, as its speed) */
 	/* (the match's own rules: the next match at once with the same characters, or the choice again when asked) */
-	static match_rules_state rules;
-	match_rules_start(&rules);
-	game.port_state = &rules;
-	game.port_state_size = sizeof(rules);
+	/* (and the players' custom colour choices on the select screen, by their steps alone: palette_choice.h) */
+	static struct
+	{
+		match_rules_state rules;
+		palette_choice_state palettes;
+	} port;
+	static match_rules_state &rules = port.rules;
+	memset(&port, 0, sizeof(port));
+	match_rules_start(&port.rules);
+	palette_choice_start(&port.palettes);
+	colours_choice_state(&port.palettes);
+	game.port_state = &port;
+	game.port_state_size = sizeof(port);
 	game.before_frame = [turbo, difficulty](game_inputs &inputs) {
 		modes_apply_game_settings(turbo, difficulty);
+		palette_choice_frame(&port.palettes, &inputs);
 		match_rules_frame(&rules, &inputs);
 		modes_versus_joins(&inputs.in2);
 	};
@@ -912,7 +953,7 @@ static void run_netplay(const netplay_request *request)
 				snprintf(netplay_ping, sizeof(netplay_ping), "--ms");
 		}
 		/* (each side in its player's colours: the other's as its sets come) */
-		colours_side_local(setup.local_player);
+		colours_side_local(setup.local_player, 0);
 		colours_side_from(1 - setup.local_player, session->peer_attachment());
 		const uint16_t pad = controls_pad(0);
 		const uint8_t input[2] = { (uint8_t)pad, (uint8_t)(pad >> 8) };
@@ -936,8 +977,9 @@ static void run_netplay(const netplay_request *request)
 			stats.current, stats.confirmed, stats.rollbacks, stats.frames_rolled_back, stats.stalls, stats.round_trip_ms);
 	}
 	session->leave();
-	colours_side_local(0);
-	colours_side_local(1);
+	colours_side_local(0, 0);
+	colours_side_local(1, 1);
+	colours_choice_state(&local_choice);
 	netplay_ping[0] = '\0';
 	netplay_rules = NULL;
 	modes_enable(true);
@@ -972,8 +1014,9 @@ void frontend_online_power_on(uint32_t options)
 
 void frontend_online_end(void)
 {
-	colours_side_local(0);
-	colours_side_local(1);
+	colours_side_local(0, 0);
+	colours_side_local(1, 1);
+	colours_choice_state(&local_choice);
 	netplay_ping[0] = '\0';
 	netplay_banner[0] = '\0';
 	netplay_rules = NULL;
@@ -1252,7 +1295,10 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	if (!plain_run)
+	{
 		colours_load(assets_used);    /* (the colour sets: --plain's picture is the board's own) */
+		colours_choice_state(&local_choice);
+	}
 	if (game_assets_tables().tables)
 		fprintf(stderr, "Tables: %u read from the assets' tables folder, %u bytes of the program changed\n",
 			(unsigned)game_assets_tables().tables, (unsigned)game_assets_tables().changed);
