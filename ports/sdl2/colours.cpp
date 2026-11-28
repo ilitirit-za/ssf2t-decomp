@@ -44,6 +44,7 @@ namespace
 #define PORTRAIT_ENTRIES  64
 #define PORTRAIT_SIDE_0   0x400        /* player 1's portrait palettes in the board's palette (from 0x900800) */
 #define PORTRAIT_SIDE_1   0x500        /* player 2's (from 0x900A00) */
+#define PORTRAIT_ROWS     8            /* the portrait's four, then the beaten portrait's (the same but its wounds) */
 #define PORTRAIT_NEAR     6            /* a portrait colour follows a fighter's within this (squared, in steps) */
 #define ENCODED_VERSION   2         /* (1: the buttons' sets alone) */
 #define ENCODED_MOST      16384
@@ -149,11 +150,13 @@ int custom_index(const player_colours &of, int character, const std::string &nam
 }
 
 /* The custom colour a side is drawn in: its saved choice moved by the select screen's steps (none for the
-   computer) */
+   computer's side: neither human nor in play) */
 const custom_colour *side_custom(int side, int character)
 {
 	const player_colours &of = *side_colours[side];
-	if (!valid_character(character) || !ram8(RAM_PLAYER(side) + PLAYER_HUMAN))
+	/* (a player's side: human, or still in play, as the loser is on the winner's screen, the game's now) */
+	if (!valid_character(character)
+		|| (!ram8(RAM_PLAYER(side) + PLAYER_HUMAN) && !(ram8(RAM_PLAYERS_IN_PLAY) & (1 << side))))
 		return nullptr;
 	const int count = int(of.customs[character].size());
 	if (!count)
@@ -195,16 +198,24 @@ bool varies(const uint16_t values[PORTRAIT_COLOURS])
 	return spread / PORTRAIT_COLOURS > 0.5;
 }
 
-/* Which of the fighter's colours each portrait colour follows, for a colour index (-1 none): the portraits are drawn
-   in their own palettes, whose colours are not the fighter's one for one, so it is read from the game's own colours.
-   A portrait colour that changes over the colour indices (the clothes) follows a fighter colour that changes too, one
-   that does not (the skin) one that does not; of those, the one nearest it in this colour index, and nearest it by
-   the same difference in the others; and only one within PORTRAIT_NEAR of it */
-const int8_t *portrait_map(int character, int colour)
+/* Which of the fighter's colours each portrait colour follows, for a colour index: the fighter colour and the colour
+   index whose colours it follows ('from' -1: none). The portraits are drawn in their own palettes, whose colours are
+   not the fighter's one for one, so it is read from the game's own colours:
+   - a portrait colour that changes over the colour indices (the clothes) follows a fighter colour that changes too:
+     the one nearest it in this colour index, and nearest it by the same difference in the others;
+   - one that does not change (the skin, the hair) follows the nearest fighter colour that does not change either;
+   and only one within PORTRAIT_NEAR of it. (A portrait the game draws the same for every colour, as Ken's, shares its
+   clothes' colours with the eyes and the teeth: its clothes keep the game's colours, as the game's own do.) */
+struct portrait_link
 {
-	static int8_t maps[16][PORTRAIT_COLOURS][PORTRAIT_ENTRIES];
+	int8_t from, colour;
+};
+
+const portrait_link *portrait_map(int character, int colour)
+{
+	static portrait_link maps[16][PORTRAIT_COLOURS][PORTRAIT_ENTRIES];
 	static bool made[16][PORTRAIT_COLOURS];
-	int8_t *map = maps[character][colour];
+	portrait_link *map = maps[character][colour];
 
 	if (made[character][colour])
 		return map;
@@ -227,77 +238,107 @@ const int8_t *portrait_map(int character, int colour)
 			values[index] = fighter[index][entry];
 		fighter_varies[entry] = varies(values);
 	}
+	auto distance = [](uint16_t a, uint16_t b) {
+		int near = 0;
+		for (int which = 0; which < 3; which++)
+			near += (channel(a, which) - channel(b, which)) * (channel(a, which) - channel(b, which));
+		return near;
+	};
 	for (int entry = 0; entry < PORTRAIT_ENTRIES; entry++)
 	{
 		uint16_t values[PORTRAIT_COLOURS];
 		for (int index = 0; index < PORTRAIT_COLOURS; index++)
 			values[index] = portrait[index][entry];
-		const bool entry_varies = varies(values);
-		double best = 1e9;
-		int best_near = 0;
-		map[entry] = -1;
-		for (int from = 0; from < SET_ENTRIES; from++)
+		map[entry] = { -1, int8_t(colour) };
+		if (varies(values))
 		{
-			if (from % COLOURS_ENTRIES == 15 || fighter_varies[from] != entry_varies)
-				continue;
-			int near = 0;
-			double mean[3] = { 0, 0, 0 }, spread = 0;
-			for (int which = 0; which < 3; which++)
+			double best = 1e9;
+			int best_near = 0;
+			for (int from = 0; from < SET_ENTRIES; from++)
 			{
-				const int step = channel(portrait[colour][entry], which) - channel(fighter[colour][from], which);
-				near += step * step;
-				for (int index = 0; index < PORTRAIT_COLOURS; index++)
-					mean[which] += channel(portrait[index][entry], which) - channel(fighter[index][from], which);
-				mean[which] /= PORTRAIT_COLOURS;
-				for (int index = 0; index < PORTRAIT_COLOURS; index++)
+				if (from % COLOURS_ENTRIES == 15 || !fighter_varies[from])
+					continue;
+				const int near = distance(portrait[colour][entry], fighter[colour][from]);
+				double mean[3] = { 0, 0, 0 }, spread = 0;
+				for (int which = 0; which < 3; which++)
 				{
-					const double off = channel(portrait[index][entry], which) - channel(fighter[index][from], which)
-						- mean[which];
-					spread += off * off;
+					for (int index = 0; index < PORTRAIT_COLOURS; index++)
+						mean[which] += channel(portrait[index][entry], which) - channel(fighter[index][from], which);
+					mean[which] /= PORTRAIT_COLOURS;
+					for (int index = 0; index < PORTRAIT_COLOURS; index++)
+					{
+						const double off = channel(portrait[index][entry], which) - channel(fighter[index][from], which)
+							- mean[which];
+						spread += off * off;
+					}
+				}
+				const double score = near + 0.3 * spread / PORTRAIT_COLOURS;
+				if (score < best)
+				{
+					best = score;
+					best_near = near;
+					map[entry].from = int8_t(from);
 				}
 			}
-			const double score = near + 0.3 * spread / PORTRAIT_COLOURS;
-			if (score < best)
-			{
-				best = score;
-				best_near = near;
-				map[entry] = int8_t(from);
-			}
+			if (best_near > PORTRAIT_NEAR)
+				map[entry].from = -1;
+			continue;
 		}
-		if (best_near > PORTRAIT_NEAR)
-			map[entry] = -1;
+		int best = PORTRAIT_NEAR + 1;
+		for (int from = 0; from < SET_ENTRIES; from++)
+			if (from % COLOURS_ENTRIES != 15 && !fighter_varies[from])
+			{
+				const int near = distance(portrait[colour][entry], fighter[colour][from]);
+				if (near < best)
+				{
+					best = near;
+					map[entry] = { int8_t(from), int8_t(colour) };
+				}
+			}
 	}
 	return map;
 }
 
-/* A side's large portrait (the select screen's, the versus screen's, the winner's) in its colours: each portrait colour
-   that follows a fighter colour moved as that one is ('full': the fighter's colours as drawn), where the portrait's
-   palettes are in place (as the fighter's rows are found) */
+/* A side's large portrait (the select screen's, the versus screen's, the winner's and the beaten one's) in its
+   colours: each portrait colour that follows a fighter colour moved as that one is ('full': the fighter's colours as
+   drawn), where the portrait's palettes are in place (as the fighter's rows are found; the beaten portrait's rows,
+   after the portrait's four, are its rows but for the wounds' colours, which do not match and are kept) */
 void recolour_portrait(uint16_t *palette, int side, int character, int colour, const uint16_t record[SET_ENTRIES],
 	const uint16_t full[SET_ENTRIES])
 {
 	if (character >= 16 || colour >= PORTRAIT_COLOURS)
 		return;
-	const int8_t *map = portrait_map(character, colour);
+	const portrait_link *map = portrait_map(character, colour);
+	uint16_t reference[PORTRAIT_COLOURS][SET_ENTRIES];
+	bool referenced[PORTRAIT_COLOURS] = {};
 	uint16_t *words = palette + (side ? PORTRAIT_SIDE_1 : PORTRAIT_SIDE_0);
-	for (int row = 0; row < PORTRAIT_ENTRIES / COLOURS_ENTRIES; row++)
+	for (int row = 0; row < PORTRAIT_ROWS; row++)
 	{
 		uint16_t *at = words + row * COLOURS_ENTRIES;
+		const int first = (row % (PORTRAIT_ENTRIES / COLOURS_ENTRIES)) * COLOURS_ENTRIES;
 		int matching = 0;
 		for (int entry = 0; entry < COLOURS_ENTRIES; entry++)
-			matching += (at[entry] & 0x0FFF) == portrait_colour(character, colour, row * COLOURS_ENTRIES + entry);
+			matching += (at[entry] & 0x0FFF) == portrait_colour(character, colour, first + entry);
 		if (matching < ROW_PRESENT)
 			continue;
 		for (int entry = 0; entry < COLOURS_ENTRIES; entry++)
 		{
-			const int index = row * COLOURS_ENTRIES + entry, from = map[index];
+			const int index = first + entry, from = map[index].from, by = map[index].colour;
 			const uint16_t game = portrait_colour(character, colour, index);
 			if (from < 0 || (at[entry] & 0x0FFF) != game || full[from] == (record[from] & 0x0FFF))
 				continue;
+			/* (moved by the difference from the fighter colour it follows, in the colour index it follows) */
+			if (!referenced[by])
+			{
+				referenced[by] = true;
+				if (!record_of(character, by, reference[by]))
+					memset(reference[by], 0, sizeof(reference[by]));
+			}
 			uint16_t rgb = 0;
 			for (int which = 0; which < 3; which++)
 			{
-				const int value = channel(game, which) + channel(full[from], which) - channel(record[from], which);
+				const int value = channel(game, which) + channel(full[from], which)
+					- channel(uint16_t(reference[by][from] & 0x0FFF), which);
 				rgb = uint16_t(rgb | std::clamp(value, 0, 15) << (8 - 4 * which));
 			}
 			at[entry] = uint16_t((at[entry] & 0xF000) | rgb);
@@ -305,7 +346,61 @@ void recolour_portrait(uint16_t *palette, int side, int character, int colour, c
 	}
 }
 
-/* game/video.h: each side's colours over the record's where the record is still in the palette */
+/* The colours a side's player wants for the character and colour index: its custom colour whole (the base's own
+   colours where it keeps them), else the button's set (COLOURS_KEEP where it keeps the game's); false neither */
+bool wanted_colours(int side, int character, int colour, uint16_t wanted[SET_ENTRIES])
+{
+	uint16_t base[SET_ENTRIES];
+	const custom_colour *custom = side_custom(side, character);
+	if (custom && record_of(character, custom->base, base))
+	{
+		for (int at = 0; at < SET_ENTRIES; at++)
+			wanted[at] = custom->set.rgb[at] != COLOURS_KEEP ? custom->set.rgb[at] : uint16_t(base[at] & 0x0FFF);
+		return true;
+	}
+	const auto found = side_colours[side]->book.find(key(character, colour));
+	if (found == side_colours[side]->book.end())
+		return false;
+	memcpy(wanted, found->second.rgb, sizeof(uint16_t) * SET_ENTRIES);
+	return true;
+}
+
+/* Whose portrait a side's portrait palettes hold (its four rows), false none: the side's character and colour index
+   where they are there, else any's (the winner's screen shows the loser after its record is the computer's) */
+bool portrait_shown(const uint16_t *palette, int side, int *character, int *colour)
+{
+	const uint16_t *words = palette + (side ? PORTRAIT_SIDE_1 : PORTRAIT_SIDE_0);
+	auto holds = [words](int who, int index) {
+		for (int row = 0; row < PORTRAIT_ENTRIES / COLOURS_ENTRIES; row++)
+		{
+			int matching = 0;
+			for (int entry = 0; entry < COLOURS_ENTRIES; entry++)
+				matching += (words[row * COLOURS_ENTRIES + entry] & 0x0FFF)
+					== portrait_colour(who, index, row * COLOURS_ENTRIES + entry);
+			if (matching < ROW_PRESENT)
+				return false;
+		}
+		return true;
+	};
+	int own, index;
+	if (colours_side_slot(side, &own, &index) && own < 16 && index < PORTRAIT_COLOURS && holds(own, index))
+	{
+		*character = own;
+		*colour = index;
+		return true;
+	}
+	for (int who = 0; who < 16; who++)
+		for (index = 0; index < PORTRAIT_COLOURS; index++)
+			if (holds(who, index))
+			{
+				*character = who;
+				*colour = index;
+				return true;
+			}
+	return false;
+}
+
+/* game/video.h: each side's colours over the record's where the record is still in the palette, and its portrait's */
 void filter(uint16_t *palette)
 {
 	for (int side = 0; side < 2; side++)
@@ -313,20 +408,20 @@ void filter(uint16_t *palette)
 		int character, colour;
 		uint16_t record[SET_ENTRIES], wanted[SET_ENTRIES];
 
-		if (!colours_side_slot(side, &character, &colour) || !record_of(character, colour, record))
-			continue;
-		/* (a custom colour whole, the base's own colours where it keeps them; else the button's set) */
-		if (!colours_side_custom_rgb(side, wanted))
+		/* the portrait (whoever's it is) */
+		if (portrait_shown(palette, side, &character, &colour) && record_of(character, colour, record)
+			&& wanted_colours(side, character, colour, wanted))
 		{
-			const auto found = side_colours[side]->book.find(key(character, colour));
-			if (found == side_colours[side]->book.end())
-				continue;
-			memcpy(wanted, found->second.rgb, sizeof(wanted));
+			uint16_t full[SET_ENTRIES];
+			for (int at = 0; at < SET_ENTRIES; at++)
+				full[at] = wanted[at] != COLOURS_KEEP ? uint16_t(wanted[at] & 0x0FFF) : uint16_t(record[at] & 0x0FFF);
+			recolour_portrait(palette, side, character, colour, record, full);
 		}
-		uint16_t full[SET_ENTRIES];
-		for (int at = 0; at < SET_ENTRIES; at++)
-			full[at] = wanted[at] != COLOURS_KEEP ? uint16_t(wanted[at] & 0x0FFF) : uint16_t(record[at] & 0x0FFF);
-		recolour_portrait(palette, side, character, colour, record, full);
+
+		/* the fighter */
+		if (!colours_side_slot(side, &character, &colour) || !record_of(character, colour, record)
+			|| !wanted_colours(side, character, colour, wanted))
+			continue;
 		uint16_t *words = palette + (side ? SIDE_PALETTE_1 : SIDE_PALETTE_0);
 		for (int row = 0; row < COLOURS_PALETTES; row++)
 		{
@@ -911,12 +1006,8 @@ bool colours_side_custom_rgb(int side, uint16_t rgb[SET_ENTRIES])
 	if (side < 0 || side > 1)
 		return false;
 	colours_side_slot(side, &character, &colour);
-	const custom_colour *custom = side_custom(side, character);
-	if (!custom || !record_of(character, custom->base, base))
-		return false;
-	for (int at = 0; at < SET_ENTRIES; at++)
-		rgb[at] = custom->set.rgb[at] != COLOURS_KEEP ? custom->set.rgb[at] : uint16_t(base[at] & 0x0FFF);
-	return true;
+	return side_custom(side, character) && record_of(character, colour, base) && wanted_colours(side, character, colour,
+		rgb);
 }
 
 int colours_side_custom_count(int side, int character)
