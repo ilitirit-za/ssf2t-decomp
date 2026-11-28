@@ -1,0 +1,6 @@
+# A credit and player 1's start once the boot is done (boot_pending FF83B1 clears near frame 950): the
+# character select and its music
+1300 press coin1 8
+1400 press start1 8
+1700 press lp1 4
+2600 end

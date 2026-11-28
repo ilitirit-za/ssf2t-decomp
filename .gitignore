@@ -1,0 +1,5 @@
+build/
+build-*/
+assets/
+rom/
+__pycache__/

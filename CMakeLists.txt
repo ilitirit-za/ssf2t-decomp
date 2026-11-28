@@ -1,0 +1,192 @@
+# Name:        CMakeLists.txt
+# Description: Super Street Fighter II Turbo, decompiled: the game, the board's runtime, the window and netplay
+# Version:     0.1.0
+# Created:     07-11-2026
+# Modified:    07-11-2026
+cmake_minimum_required(VERSION 3.20)
+project(ssf2t C CXX)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+# the executables in build/bin
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/build/bin)
+foreach(config ${CMAKE_CONFIGURATION_TYPES})
+	string(TOUPPER ${config} config)
+	set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${config} ${CMAKE_SOURCE_DIR}/build/bin)
+endforeach()
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+	set(CMAKE_BUILD_TYPE Release)
+endif()
+
+# The program, its runtime and the window are C++17
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# The CPS2 board's model, the ROM set's reader and its cipher, the control scripts
+add_library(ssf2t_runtime STATIC
+	runtime/src/machine.cpp
+	runtime/src/rom_set.cpp
+	runtime/src/assets.cpp
+	runtime/src/table_files.cpp
+	runtime/src/crypt.cpp
+	runtime/src/inflate.cpp
+	runtime/src/script.cpp
+	runtime/src/video.cpp
+)
+target_include_directories(ssf2t_runtime PUBLIC runtime/include PRIVATE runtime/src)
+if(NOT MSVC)
+	target_compile_options(ssf2t_runtime PRIVATE -Wall -Wextra)
+endif()
+
+# The netplay library (netplay/): the rollback engine and its interfaces (a game, a transport, a session), the
+# spectator's engine, the wire protocol, UDP and an in-memory network for tests (with simulated NATs), and the
+# serverless rooms: invite codes, router port mapping (PCP, NAT-PMP, UPnP-IGD), STUN, the transport that shares the
+# game's socket between the room, STUN and the session, and the room itself; nothing of the game, nothing of SDL
+add_library(ssf2t_netplay STATIC netplay/src/input_queue.cpp netplay/src/protocol.cpp netplay/src/rollback_session.cpp
+	netplay/src/spectator_session.cpp netplay/src/memory_transport.cpp netplay/src/udp_transport.cpp
+	netplay/src/mux_transport.cpp netplay/src/nat_simulation.cpp netplay/src/endpoint.cpp netplay/src/siphash.cpp
+	netplay/src/invite_code.cpp netplay/src/sockets.cpp netplay/src/port_mapping.cpp netplay/src/stun.cpp
+	netplay/src/discovery.cpp netplay/src/room_protocol.cpp netplay/src/room.cpp netplay/src/attachment.cpp)
+target_include_directories(ssf2t_netplay PUBLIC netplay/include)
+set_target_properties(ssf2t_netplay PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+find_package(Threads REQUIRED)
+target_link_libraries(ssf2t_netplay PUBLIC Threads::Threads)
+if(WIN32)
+	target_link_libraries(ssf2t_netplay PUBLIC ws2_32 iphlpapi)
+endif()
+if(NOT MSVC)
+	target_compile_options(ssf2t_netplay PRIVATE -Wall -Wextra)
+endif()
+set(SSF2T_UNIT_TEST_LIBRARIES ssf2t_netplay ssf2t_runtime)
+
+# The decompiled 68000 program (src/) on the board's runtime
+file(GLOB_RECURSE SSF2T_GAME_SOURCES CONFIGURE_DEPENDS src/*.cpp)
+list(FILTER SSF2T_GAME_SOURCES EXCLUDE REGEX "/src/sound/")    # (the sound program: its own library, below)
+if(SSF2T_GAME_SOURCES)
+	add_library(ssf2t_game STATIC ${SSF2T_GAME_SOURCES}
+		runtime/src/game_program.cpp
+		runtime/src/kernel.cpp
+		runtime/src/tasks.cpp)
+	target_include_directories(ssf2t_game PUBLIC src runtime/include)
+	if(MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+		# (the Windows x64 tasks' switch: MASM for MSVC; GCC and Clang take it from runtime/src/tasks.cpp)
+		enable_language(ASM_MASM)
+		target_sources(ssf2t_game PRIVATE runtime/src/tasks_win64.asm)
+	endif()
+	target_link_libraries(ssf2t_game PUBLIC ssf2t_runtime)
+	if(MSVC)
+		target_compile_options(ssf2t_game PRIVATE /bigobj)
+	else()
+		# (the C reads the work RAM's values through pointers of their width: no strict aliasing)
+		target_compile_options(ssf2t_game PRIVATE -fno-strict-aliasing -Wno-unused-variable -Wno-unused-but-set-variable)
+	endif()
+	# The decompiled sound program (src/sound/) on the game's own sound boards (runtime/include/csound.h): the timed board (runtime/src/sound_board.cpp) and the
+	# sequencer (runtime/src/sound_sequencer.cpp: a tick at a time, no Z80); sound/board.h chooses
+	file(GLOB SSF2T_SOUND_SOURCES CONFIGURE_DEPENDS src/sound/*.cpp)
+	if(SSF2T_SOUND_SOURCES)
+		add_library(ssf2t_sound STATIC ${SSF2T_SOUND_SOURCES} runtime/src/sound_board.cpp
+			runtime/src/sound_sequencer.cpp runtime/src/sound_select.cpp
+			runtime/src/game_state.cpp runtime/src/game_runner.cpp)    # (save states and frame-at-a-time running: rollback)
+		# the game as the netplay library's netplay::game
+		add_library(ssf2t_netplay_game STATIC runtime/src/netplay_game.cpp)
+		target_link_libraries(ssf2t_netplay_game PUBLIC ssf2t_sound ssf2t_netplay)
+		target_include_directories(ssf2t_sound PUBLIC src runtime/include)
+		target_link_libraries(ssf2t_sound PUBLIC ssf2t_game)
+		set_target_properties(ssf2t_sound PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+		if(NOT MSVC)
+			target_compile_options(ssf2t_sound PRIVATE -fno-strict-aliasing -Wno-unused-variable
+				-Wno-unused-but-set-variable -Wno-unused-parameter)
+		endif()
+		# development checkers: the program with the decompiled sound program on the timed board, its state hashes
+		# a frame ...
+		add_executable(ssf2t_game_headless_sound runtime/src/headless.cpp)
+		target_link_libraries(ssf2t_game_headless_sound PRIVATE ssf2t_sound ssf2t_game)
+		target_compile_definitions(ssf2t_game_headless_sound PRIVATE SSF2T_SOUND_BOARD=SOUND_TIMED_BOARD)
+		# ... and on the sequencer
+		add_executable(ssf2t_game_headless_sequencer runtime/src/headless.cpp)
+		target_link_libraries(ssf2t_game_headless_sequencer PRIVATE ssf2t_sound ssf2t_game)
+		target_compile_definitions(ssf2t_game_headless_sequencer PRIVATE SSF2T_SOUND_BOARD=SOUND_SEQUENCER)
+	endif()
+endif()
+
+# The asset extractor (game/assets.h): the game's data from the player's ROM set into the files the game runs from
+add_executable(ssf2t_extract runtime/src/extract.cpp)
+target_link_libraries(ssf2t_extract PRIVATE ssf2t_runtime)
+
+# The game in a window (ports/sdl2): the decompiled program, its own picture (runtime/src/video.cpp) and the
+# decompiled sound program. SDL2 from the system; the options screen's letters (Kenney Mini, CC0) beside the
+# executable
+find_package(SDL2 CONFIG QUIET)
+if(SDL2_FOUND AND TARGET ssf2t_sound)
+	add_executable(ssf2t WIN32
+		ports/sdl2/main.cpp
+		ports/sdl2/controls.cpp
+		ports/sdl2/display.cpp
+		ports/sdl2/letters.cpp
+		ports/sdl2/match_rules.cpp
+		ports/sdl2/modes.cpp
+		ports/sdl2/netplay_menu.cpp
+		ports/sdl2/netplay_room.cpp
+		ports/sdl2/options.cpp
+		ports/sdl2/settings.cpp
+		ports/sdl2/training.cpp
+		ports/sdl2/colours.cpp
+		ports/sdl2/training_aids.cpp
+		ports/sdl2/moves.cpp)
+	# the display's Vulkan backend where the build finds Vulkan and a shader compiler (ports/sdl2/display_vulkan.cpp,
+	# its shaders compiled to SPIR-V into the build), SDL's renderer alone otherwise
+	find_package(Vulkan QUIET)
+	find_program(SSF2T_GLSLC glslc)
+	if(Vulkan_FOUND AND SSF2T_GLSLC)
+		set(shader_outputs "")
+		foreach(shader game.vert game.frag overlay.vert overlay.frag)
+			add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/shaders/${shader}.inc
+				COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/shaders
+				COMMAND ${SSF2T_GLSLC} -mfmt=c ${CMAKE_SOURCE_DIR}/ports/sdl2/shaders/${shader}
+					-o ${CMAKE_BINARY_DIR}/shaders/${shader}.inc
+				DEPENDS ${CMAKE_SOURCE_DIR}/ports/sdl2/shaders/${shader} VERBATIM)
+			list(APPEND shader_outputs ${CMAKE_BINARY_DIR}/shaders/${shader}.inc)
+		endforeach()
+		target_sources(ssf2t PRIVATE ports/sdl2/display_vulkan.cpp ${shader_outputs})
+		if(NOT MSVC)
+			# (Vulkan's structures initialised as { sType }, the rest zero: valid, and -Wextra would list every one)
+			set_source_files_properties(ports/sdl2/display_vulkan.cpp PROPERTIES COMPILE_OPTIONS
+				-Wno-missing-field-initializers)
+		endif()
+		target_include_directories(ssf2t PRIVATE ${CMAKE_BINARY_DIR}/shaders)
+		target_link_libraries(ssf2t PRIVATE Vulkan::Vulkan)
+	else()
+		target_sources(ssf2t PRIVATE ports/sdl2/display_vulkan_none.cpp)
+	endif()
+	set(SSF2T_SDL2 SDL2::SDL2)
+	if(WIN32 AND NOT MSVC AND TARGET SDL2::SDL2-static)
+		# (MinGW: SDL linked in, so the executable needs nothing beside it but font.bmp and icons.bmp)
+		set(SSF2T_SDL2 SDL2::SDL2-static)
+	endif()
+	if(TARGET SDL2::SDL2main)
+		list(APPEND SSF2T_SDL2 SDL2::SDL2main)
+	endif()
+	# The sound is the decompiled sound program (src/sound), on the board the settings choose (the sequencer or the
+	# timed board); the picture is the game's own (runtime/src/video.cpp)
+	target_link_libraries(ssf2t PRIVATE ssf2t_netplay_game ssf2t_sound ssf2t_game ${SSF2T_SDL2})
+	target_compile_definitions(ssf2t PRIVATE SSF2T_SOUND_BOARDS)
+	set_target_properties(ssf2t PROPERTIES LINKER_LANGUAGE CXX)
+	if(NOT MSVC)
+		target_compile_options(ssf2t PRIVATE -Wall -Wextra)
+	endif()
+	add_custom_command(TARGET ssf2t POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/ports/sdl2/font/font.bmp
+			${CMAKE_SOURCE_DIR}/ports/sdl2/icons/icons.bmp $<TARGET_FILE_DIR:ssf2t>)
+elseif(NOT SDL2_FOUND)
+	message(STATUS "No SDL2: no window (ssf2t)")
+endif()
+
+
+
+# The tests (tests/): unit tests that need nothing but themselves, and integration tests that run the game (they need
+# the ROM set in rom/, or SSF2T_TEST_ROM); ctest --test-dir build/... runs them
+option(SSF2T_TESTS "Build the tests" ON)
+if(SSF2T_TESTS)
+	enable_testing()
+	add_subdirectory(tests)
+endif()

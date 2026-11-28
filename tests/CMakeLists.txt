@@ -1,0 +1,136 @@
+# The tests: tests/unit (no game, no ROM set) and tests/integration (the game on the ROM set: SSF2T_TEST_ROM, rom/ by
+# default). Each unit test file is an executable of its own and a CTest test; tests/framework/check.h is their
+# framework.
+set(SSF2T_TEST_ROM "${CMAKE_SOURCE_DIR}/rom" CACHE PATH "The ROM set the integration tests run the game on")
+# (a cross build's tests run under its emulator, Wine for cmake/mingw-w64.cmake: the scripts below are told it)
+set(SSF2T_TEST_EMULATOR "${CMAKE_CROSSCOMPILING_EMULATOR}")
+
+file(GLOB SSF2T_UNIT_TESTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/unit/*_test.cpp)
+foreach(source ${SSF2T_UNIT_TESTS})
+	get_filename_component(name ${source} NAME_WE)
+	add_executable(${name} ${source})
+	target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/framework)
+	target_link_libraries(${name} PRIVATE ${SSF2T_UNIT_TEST_LIBRARIES})
+	add_test(NAME unit.${name} COMMAND ${name})
+	set_tests_properties(unit.${name} PROPERTIES LABELS unit)
+endforeach()
+
+# integration: save states under rollback, against the same script played without them (needs the sound program)
+if(TARGET ssf2t_sound AND EXISTS ${SSF2T_TEST_ROM})
+	add_executable(state_rollback integration/state_rollback.cpp)
+	target_link_libraries(state_rollback PRIVATE ssf2t_sound ssf2t_game)
+	foreach(script coin_start cpu_fight_2 versus_1)
+		# every frame rolled back 8 frames and played again: each frame must end as it did
+		add_test(NAME integration.state_rollback.${script}
+			COMMAND state_rollback --rom ${SSF2T_TEST_ROM} --script ${CMAKE_SOURCE_DIR}/tests/controls/${script}.txt
+				--frames 3000 --depth 8 --every 1)
+		# and the run with rollbacks is the run without them (ssf2t_game_headless_sequencer's hashes)
+		add_test(NAME integration.state_rollback_matches_plain.${script}
+			COMMAND ${CMAKE_COMMAND} "-DEMULATOR=${SSF2T_TEST_EMULATOR}" -DROLLBACK=$<TARGET_FILE:state_rollback>
+				-DPLAIN=$<TARGET_FILE:ssf2t_game_headless_sequencer> -DROM=${SSF2T_TEST_ROM}
+				-DSCRIPT=${CMAKE_SOURCE_DIR}/tests/controls/${script}.txt -DFRAMES=3000
+				-DOUT=${CMAKE_CURRENT_BINARY_DIR}/state_rollback_${script}
+				-P ${CMAKE_CURRENT_SOURCE_DIR}/integration/compare_hashes.cmake)
+		set_tests_properties(integration.state_rollback.${script} integration.state_rollback_matches_plain.${script}
+			PROPERTIES LABELS integration TIMEOUT 1800)
+	endforeach()
+	# and with the 68000's own time (game/program.h's cycle timing), whose clock the states keep too
+	add_test(NAME integration.state_rollback_cycle_timing.versus_1
+		COMMAND state_rollback --rom ${SSF2T_TEST_ROM} --script ${CMAKE_SOURCE_DIR}/tests/controls/versus_1.txt
+			--frames 3000 --depth 8 --every 1 --cycle-timing)
+	set_tests_properties(integration.state_rollback_cycle_timing.versus_1 PROPERTIES LABELS integration TIMEOUT 1800)
+	add_test(NAME integration.state_rollback_cycle_timing_fine.versus_1
+		COMMAND state_rollback --rom ${SSF2T_TEST_ROM} --script ${CMAKE_SOURCE_DIR}/tests/controls/versus_1.txt
+			--frames 3000 --depth 8 --every 1 --cycle-timing-fine)
+	set_tests_properties(integration.state_rollback_cycle_timing_fine.versus_1 PROPERTIES LABELS integration TIMEOUT 1800)
+endif()
+
+# integration: two netplay peers of the game over UDP on this machine, on good and bad networks, against the game run
+# alone on the same inputs
+if(TARGET ssf2t_netplay_game AND EXISTS ${SSF2T_TEST_ROM})
+	add_executable(netplay_peer integration/netplay_peer.cpp)
+	target_link_libraries(netplay_peer PRIVATE ssf2t_netplay_game)
+	set(port 47100)
+	foreach(network "clean;0;0;0;0;2" "latency;60;20;0;0;1" "lossy;40;30;0.15;0.05;2")
+		list(GET network 0 name)
+		list(GET network 1 latency)
+		list(GET network 2 jitter)
+		list(GET network 3 loss)
+		list(GET network 4 duplicate)
+		list(GET network 5 delay)
+		math(EXPR other "${port} + 1")
+		add_test(NAME integration.netplay_two_peers.${name}
+			COMMAND ${CMAKE_COMMAND} "-DEMULATOR=${SSF2T_TEST_EMULATOR}" -DPEER=$<TARGET_FILE:netplay_peer>
+				-DROM=${SSF2T_TEST_ROM}
+				-DSCRIPT=${CMAKE_SOURCE_DIR}/tests/controls/versus_1.txt -DFRAMES=3000 -DDELAY=${delay}
+				-DLATENCY=${latency} -DJITTER=${jitter} -DLOSS=${loss} -DDUPLICATE=${duplicate} -DPORT0=${port}
+				-DPORT1=${other} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/netplay_${name}
+				-P ${CMAKE_CURRENT_SOURCE_DIR}/integration/netplay_two_peers.cmake)
+		set_tests_properties(integration.netplay_two_peers.${name} PROPERTIES LABELS integration TIMEOUT 900)
+		math(EXPR port "${port} + 2")
+	endforeach()
+	# and a room (netplay_room_peer): a host, two members and a spectator in winner-stays matches, every match as each
+	# player and spectator saw it against the game run alone
+	add_executable(netplay_room_peer integration/netplay_room_peer.cpp)
+	target_link_libraries(netplay_room_peer PRIVATE ssf2t_netplay_game)
+	add_test(NAME integration.netplay_room
+		COMMAND ${CMAKE_COMMAND} "-DEMULATOR=${SSF2T_TEST_EMULATOR}" -DPEER=$<TARGET_FILE:netplay_room_peer>
+			-DREFERENCE=$<TARGET_FILE:netplay_peer> -DROM=${SSF2T_TEST_ROM}
+			-DSCRIPT=${CMAKE_SOURCE_DIR}/tests/controls/versus_1.txt -DFRAMES=900 -DDELAY=2 -DROUNDS=3 -DPORT=47300
+			-DOUT=${CMAKE_CURRENT_BINARY_DIR}/netplay_room -P ${CMAKE_CURRENT_SOURCE_DIR}/integration/netplay_room.cmake)
+	set_tests_properties(integration.netplay_room PROPERTIES LABELS integration TIMEOUT 900)
+endif()
+
+# integration: an online match's own rules (ports/sdl2/match_rules.cpp) over matches one after another, under rollbacks
+if(TARGET ssf2t_netplay_game AND EXISTS ${SSF2T_TEST_ROM})
+	add_executable(match_rules integration/match_rules.cpp ${CMAKE_SOURCE_DIR}/ports/sdl2/match_rules.cpp)
+	target_link_libraries(match_rules PRIVATE ssf2t_netplay_game)
+	add_test(NAME integration.match_rules COMMAND ${SSF2T_TEST_EMULATOR} $<TARGET_FILE:match_rules> --rom ${SSF2T_TEST_ROM})
+	set_tests_properties(integration.match_rules PROPERTIES LABELS integration TIMEOUT 600)
+endif()
+
+# the window's menus from a game controller (a virtual one of SDL's): no ROM set needed
+if(TARGET ssf2t)
+	add_executable(menu_controls port/menu_controls.cpp ${CMAKE_SOURCE_DIR}/ports/sdl2/controls.cpp
+		${CMAKE_SOURCE_DIR}/ports/sdl2/settings.cpp)
+	target_include_directories(menu_controls PRIVATE ${CMAKE_SOURCE_DIR}/ports/sdl2)
+	target_link_libraries(menu_controls PRIVATE ssf2t_runtime ${SSF2T_SDL2})
+	add_test(NAME unit.menu_controls COMMAND ${SSF2T_TEST_EMULATOR} $<TARGET_FILE:menu_controls>)
+	set_tests_properties(unit.menu_controls PROPERTIES LABELS unit ENVIRONMENT "SDL_VIDEODRIVER=offscreen")
+	add_executable(gamepad_choice port/gamepad_choice.cpp ${CMAKE_SOURCE_DIR}/ports/sdl2/controls.cpp
+		${CMAKE_SOURCE_DIR}/ports/sdl2/settings.cpp)
+	target_include_directories(gamepad_choice PRIVATE ${CMAKE_SOURCE_DIR}/ports/sdl2)
+	target_link_libraries(gamepad_choice PRIVATE ssf2t_runtime ${SSF2T_SDL2})
+	add_test(NAME unit.gamepad_choice COMMAND ${SSF2T_TEST_EMULATOR} $<TARGET_FILE:gamepad_choice>)
+	set_tests_properties(unit.gamepad_choice PROPERTIES LABELS unit ENVIRONMENT "SDL_VIDEODRIVER=offscreen")
+endif()
+
+# integration: the game run from the assets extracted from the set (game/assets.h), against it run from the set
+if(UNIX AND TARGET ssf2t_game_headless_sequencer AND EXISTS ${SSF2T_TEST_ROM})
+	add_test(NAME integration.assets
+		COMMAND ${CMAKE_SOURCE_DIR}/tools/verify_assets.sh ${CMAKE_SOURCE_DIR}/tests/controls/coin_start.txt
+		WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+	set_tests_properties(integration.assets PROPERTIES LABELS integration TIMEOUT 600 ENVIRONMENT "ROM=${SSF2T_TEST_ROM}")
+endif()
+
+# integration: the window's two display backends, the same pixels (Vulkan with no surface; skipped where it cannot open)
+if(TARGET ssf2t AND EXISTS ${SSF2T_TEST_ROM})
+	add_test(NAME integration.display_backends
+		COMMAND ${CMAKE_COMMAND} -DWINDOW=$<TARGET_FILE:ssf2t> -DROM=${SSF2T_TEST_ROM}
+			-DOUT=${CMAKE_CURRENT_BINARY_DIR}/display_backends -P ${CMAKE_CURRENT_SOURCE_DIR}/integration/display_backends.cmake)
+	set_tests_properties(integration.display_backends PROPERTIES LABELS integration TIMEOUT 600)
+endif()
+
+# integration: two windows in a netplay match (offscreen), the same picture on both
+if(TARGET ssf2t AND TARGET ssf2t_netplay_game AND EXISTS ${SSF2T_TEST_ROM})
+	add_test(NAME integration.window_netplay
+		COMMAND ${CMAKE_COMMAND} "-DEMULATOR=${SSF2T_TEST_EMULATOR}" -DWINDOW=$<TARGET_FILE:ssf2t> -DROM=${SSF2T_TEST_ROM} -DPORT=47200
+			-DOUT=${CMAKE_CURRENT_BINARY_DIR}/window_netplay -P ${CMAKE_CURRENT_SOURCE_DIR}/integration/window_netplay.cmake)
+	set_tests_properties(integration.window_netplay PROPERTIES LABELS integration TIMEOUT 300)
+	# and three windows in a room (a host, a player who joins by the invite code, a spectator): one match, the same
+	# picture on all three, the winner from the game
+	add_test(NAME integration.window_room
+		COMMAND ${CMAKE_COMMAND} "-DEMULATOR=${SSF2T_TEST_EMULATOR}" -DWINDOW=$<TARGET_FILE:ssf2t> -DROM=${SSF2T_TEST_ROM} -DPORT=47210
+			-DOUT=${CMAKE_CURRENT_BINARY_DIR}/window_room -P ${CMAKE_CURRENT_SOURCE_DIR}/integration/window_room.cmake)
+	set_tests_properties(integration.window_room PROPERTIES LABELS integration TIMEOUT 450)
+endif()

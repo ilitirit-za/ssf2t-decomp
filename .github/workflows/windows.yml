@@ -1,0 +1,16 @@
+# Windows: the game, its tools and the tests built with MSVC (the x64 tasks' switch in MASM), and the unit tests run.
+# The integration tests need the ROM set, which no public runner has: run them on a Windows machine with it in rom/
+# (ctest --test-dir build -L integration), or under Wine from Linux (cmake/mingw-w64.cmake).
+name: windows
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  build-and-unit-tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build
+      - name: Build
+        run: cmake --build build --config Release -j 4
+      - name: Unit tests
+        run: ctest --test-dir build -C Release -L unit --output-on-failure

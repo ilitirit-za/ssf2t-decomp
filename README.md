@@ -1,0 +1,89 @@
+# Super Street Fighter II Turbo
+
+Capcom's *Super Street Fighter II Turbo* (CPS2 arcade board, World version 940223), decompiled into C++: the game's
+68000 program and its Z80 sound program, running on a model of the CPS2 board, in an SDL2 window, with rollback
+netplay. It plays exactly as the arcade board does: the same frames, the same pictures, the same sound.
+
+**No game data is included.** You need your own copy of the game: MAME's `ssf2t` ROM set and the QSound chip's
+`dl-1425.bin` (MAME's `qsound.zip` or `qsound_hle.zip`).
+
+## Building
+
+Needs CMake 3.20+, a C++20 compiler (GCC, Clang or MSVC) and SDL2. With Vulkan and `glslc` found, the window also
+gets its Vulkan display backend; without them it uses SDL's renderer.
+
+```bash
+cmake -S . -B build
+cmake --build build -j
+```
+
+The executables are in `build/bin`: `ssf2t` (the game), `ssf2t_extract` (the asset extractor) and the headless
+runners used by the tests.
+
+Windows: build with MSVC as above (see `.github/workflows/windows.yml`), or cross-compile from Linux with MinGW
+(`cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake`).
+
+## Running
+
+```bash
+build/bin/ssf2t_extract path/to/ssf2t.zip assets    # once: the game's data out of your ROM set
+build/bin/ssf2t --assets assets
+```
+
+`ssf2t_extract` checks the set (every file by its hashes), deciphers the program and writes the game's data into the
+folder, which the game then runs from; the ROM set is not needed afterwards. With no assets, a set in a `rom/` folder
+beside the game is extracted at its first start. `--rom FOLDER` runs straight from a set.
+
+Escape or F1 opens the options (display, sound, controls, game settings).
+
+## What the window adds
+
+- **Modes:** Arcade Mode, VS Mode, Training Mode and Online from a title menu, always on free play; the game's own
+  Turbo and Difficulty settings; the boot screens skipped.
+- **Training Mode:** infinite health and meter, stage and music choice, the dummy (stand, crouch, jump, walk, record
+  and replay eight slots, guard modes and styles, reversals on hit, guard and wake-up), position resets, the readouts
+  (damage, inputs, frame data, the game's own boxes), save states with shortcuts, and a colour editor.
+- **Colour sets:** a character's colours changed in Training Mode (`palettes/<character>.txt` in the assets), drawn
+  over the game's and sent to the other players in netplay.
+- **Arcade order:** the game's prepared orders of opponents, or a random one.
+- **Netplay:** rollback netplay, direct (`--host PORT` / `--join HOST:PORT`) or in rooms of up to eight players with
+  invite codes and no server (winner stays, the others spectate). See [docs/netplay-rooms.md](docs/netplay-rooms.md).
+- **Editable tables:** `python3 tools/extract_tables.py assets` writes the program's data tables into
+  `assets/tables/` as C arrays; the game reads them back, so a value changed there changes the game. Netplay peers
+  whose tables differ do not connect.
+
+## Gameplay documents
+
+How the game works, read from its logic:
+
+- [Special moves](docs/gameplay-special-moves.md): how inputs become special moves, cancels, reversals, Turbo and
+  slowdown.
+- [Hits and damage](docs/gameplay-hits-damage.md): damage, stun, guarding, knockdowns, dizzies and throws.
+- [The arcade ladder](docs/gameplay-arcade-ladder.md): how Arcade Mode picks its opponents, and Akuma.
+- [Bugs and quirks](docs/gameplay-bugs-quirks.md): the original game's bugs and oddities.
+
+## Layout
+
+| Folder | What |
+|---|---|
+| `src/` | The decompiled game: the 68000 program (characters, players, objects, scenes, system) and `src/sound/`, the Z80 sound program |
+| `runtime/` | The CPS2 board's model, the ROM set's reader and cipher, the asset loader, the task kernel, save states, the picture and the sound boards |
+| `ports/sdl2/` | The window: display, controls, menus, Training Mode, netplay screens |
+| `netplay/` | The netplay library: rollback engine, spectators, rooms, NAT traversal (no game or SDL code) |
+| `tests/` | Unit tests, and integration tests that need the ROM set |
+| `tools/` | The table extractor and the assets check |
+| `docs/` | The documents above |
+
+## Tests
+
+```bash
+ctest --test-dir build -L unit                       # no ROM set needed
+cmake -S . -B build -DSSF2T_TEST_ROM=path/to/rom     # the integration tests need the set (rom/ by default)
+ctest --test-dir build -L integration
+```
+
+## Licence
+
+The code is under the BSD 3-Clause licence (`LICENSE`). Parts follow MAME's BSD-licensed sources; see
+`THIRD_PARTY.md`. *Super Street Fighter II Turbo* is Capcom's; this project is not affiliated with or endorsed by
+Capcom, and contains none of the game's data.

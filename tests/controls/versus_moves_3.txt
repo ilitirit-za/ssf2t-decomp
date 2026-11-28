@@ -1,0 +1,7022 @@
+# made-up play (seed and options: 303 20000 --players 2 --pick 3 --motions)
+1300 press coin1 8
+1320 press coin2 8
+1400 press start1 8
+1480 press start2 8
+1520 press right1 4
+1520 press left2 4
+1540 press right1 4
+1540 press left2 4
+1560 press right1 4
+1560 press left2 4
+1760 press lp1 4
+1770 press lp2 4
+2360 hold right1
+2360 hold right2
+2363 release right1
+2363 hold down1
+2363 hold right1
+2366 release down1
+2366 release right1
+2366 hold down1
+2369 release down1
+2369 hold down1
+2369 hold left1
+2372 release down1
+2372 release left1
+2372 hold left1
+2375 press mk1 4
+2378 release right2
+2378 hold right2
+2383 press lp2 2
+2393 release left1
+2393 hold left1
+2393 hold down1
+2396 press mk1 2
+2399 release right2
+2399 hold right2
+2399 hold up2
+2400 press lk2 4
+2401 release left1
+2401 release down1
+2401 hold right1
+2425 release right1
+2425 hold left1
+2425 hold down1
+2425 press mp1 2
+2436 release right2
+2436 release up2
+2436 hold left2
+2436 press lk2 4
+2441 release left1
+2441 release down1
+2441 hold down1
+2444 release down1
+2444 hold down1
+2444 hold left1
+2446 release left2
+2446 hold up2
+2447 release down1
+2447 release left1
+2447 hold left1
+2447 press mk2 2
+2450 press hk1 4
+2469 release up2
+2469 hold left2
+2469 hold up2
+2476 release left1
+2476 hold up1
+2477 press hk1 2
+2499 release up1
+2499 hold left1
+2499 release left2
+2499 release up2
+2499 hold right2
+2499 hold up2
+2503 press hk2 4
+2506 release right2
+2506 release up2
+2506 hold left2
+2509 release left1
+2509 hold right1
+2509 hold up1
+2509 release left2
+2509 hold down2
+2509 hold left2
+2512 release down2
+2512 release left2
+2512 hold down2
+2513 press mp1 2
+2515 release down2
+2515 hold down2
+2515 hold right2
+2518 release down2
+2518 release right2
+2518 hold right2
+2521 press mk2 4
+2526 release right1
+2526 release up1
+2526 hold left1
+2537 release right2
+2537 hold right2
+2540 release right2
+2540 hold down2
+2543 release down2
+2543 hold down2
+2543 hold right2
+2546 press mk2 4
+2552 release left1
+2552 hold down1
+2562 release down1
+2563 press mp1 4
+2566 release down2
+2566 release right2
+2566 hold right2
+2566 hold down2
+2569 hold left1
+2569 hold up1
+2571 press lk2 4
+2576 release left1
+2576 release up1
+2576 hold right1
+2579 release right1
+2579 hold down1
+2579 release right2
+2579 release down2
+2579 hold left2
+2579 hold down2
+2582 release down1
+2582 hold down1
+2582 hold right1
+2585 press hp1 2
+2588 press lp1 2
+2591 press hp1 2
+2594 press lp1 2
+2597 press hp1 2
+2597 release down1
+2597 release right1
+2597 hold left1
+2599 release left2
+2599 release down2
+2599 hold right2
+2600 press hp1 2
+2600 release left1
+2600 hold down1
+2600 hold left1
+2603 release down1
+2603 release left1
+2603 hold down1
+2603 press hp2 8
+2606 release down1
+2606 hold down1
+2606 hold right1
+2609 release down1
+2609 release right1
+2609 hold right1
+2612 press mk1 4
+2614 release right2
+2615 press lk2 4
+2635 release right1
+2635 press start1 4
+2640 press lk1 4
+2658 hold right2
+2658 hold up2
+2659 hold left1
+2659 hold down1
+2660 press mp2 4
+2662 press mk1 8
+2670 release right2
+2670 release up2
+2670 hold up2
+2681 release up2
+2681 hold up2
+2685 release left1
+2685 release down1
+2685 hold right1
+2685 hold up1
+2685 press hp1 8
+2689 release up2
+2689 hold right2
+2689 hold up2
+2694 press mk2 2
+2700 release right1
+2700 release up1
+2700 hold right1
+2700 hold down1
+2721 release right1
+2721 release down1
+2721 hold right1
+2721 hold up1
+2721 release right2
+2721 release up2
+2721 hold left2
+2724 release left2
+2724 hold down2
+2727 release down2
+2727 hold down2
+2727 hold left2
+2730 press hk2 4
+2740 release down2
+2740 release left2
+2740 hold down2
+2743 release right1
+2743 release up1
+2743 hold left1
+2746 release left1
+2746 hold down1
+2746 hold left1
+2749 release down1
+2749 release left1
+2749 hold down1
+2752 release down1
+2752 hold down1
+2752 hold right1
+2755 release down1
+2755 release right1
+2755 hold right1
+2758 press hp1 4
+2776 release right1
+2781 press hk1 2
+2799 hold left1
+2799 hold down1
+2800 press lp1 4
+2800 release down2
+2800 hold up2
+2803 press hp2 4
+2822 release left1
+2822 release down1
+2822 hold left1
+2822 press mp1 8
+2829 release up2
+2829 hold left2
+2829 hold up2
+2830 press mk2 4
+2845 release left1
+2845 hold right1
+2845 hold down1
+2854 release left2
+2854 release up2
+2854 hold right2
+2854 hold down2
+2857 press lp2 2
+2878 release right1
+2878 release down1
+2878 hold right1
+2878 hold down1
+2878 press start1 4
+2882 press lk1 2
+2891 release right2
+2891 release down2
+2891 hold down2
+2894 release down2
+2894 hold down2
+2894 hold right2
+2897 release down2
+2897 release right2
+2897 hold right2
+2899 release right1
+2899 release down1
+2899 hold right1
+2899 hold down1
+2900 press mk2 4
+2919 release right1
+2919 release down1
+2919 hold right1
+2921 press mp1 4
+2926 release right2
+2926 hold down2
+2941 release down2
+2941 hold right2
+2954 release right1
+2954 hold left1
+2972 release right2
+2972 hold right2
+2972 hold up2
+2993 release left1
+2993 hold down1
+2996 release down1
+2996 hold down1
+2996 hold right1
+2998 release right2
+2998 release up2
+2998 hold right2
+2999 release down1
+2999 release right1
+2999 hold right1
+3001 release right2
+3001 hold down2
+3001 hold right2
+3002 press lp1 2
+3004 release down2
+3004 release right2
+3004 hold down2
+3005 press mp1 2
+3007 release down2
+3007 hold down2
+3007 hold left2
+3008 press mp1 2
+3010 release down2
+3010 release left2
+3010 hold left2
+3011 press hp1 2
+3013 release left2
+3013 hold up2
+3013 hold left2
+3014 press hp1 2
+3016 release up2
+3016 release left2
+3016 hold up2
+3017 press mp1 2
+3019 press lp2 2
+3022 release right1
+3022 hold right1
+3022 press lp2 2
+3025 release right1
+3025 hold down1
+3025 hold right1
+3025 press hp2 2
+3028 release down1
+3028 release right1
+3028 hold down1
+3028 press lp2 2
+3031 release down1
+3031 hold down1
+3031 hold left1
+3031 press hp2 2
+3034 release down1
+3034 release left1
+3034 hold left1
+3034 press hp2 2
+3037 press mp1 2
+3040 press hp1 2
+3043 press mp1 2
+3046 press lp1 2
+3046 release up2
+3046 hold down2
+3049 press hp1 2
+3049 release down2
+3049 hold down2
+3049 hold left2
+3052 press hp1 2
+3052 release down2
+3052 release left2
+3052 hold left2
+3055 release left1
+3055 hold right1
+3055 press lk2 4
+3068 release left2
+3068 hold down2
+3077 release down2
+3077 hold right2
+3077 hold down2
+3079 press lp2 2
+3106 release right2
+3106 release down2
+3106 hold left2
+3115 release right1
+3115 hold left1
+3118 press lp1 4
+3120 release left2
+3120 hold left2
+3120 hold up2
+3123 press hk2 8
+3130 release left1
+3130 hold right1
+3130 press mk1 2
+3138 release left2
+3138 release up2
+3138 hold right2
+3149 release right1
+3149 hold right1
+3152 release right1
+3152 hold down1
+3152 hold right1
+3155 release down1
+3155 release right1
+3155 hold down1
+3158 release down1
+3158 hold down1
+3158 hold left1
+3161 release down1
+3161 release left1
+3161 hold left1
+3164 press mk1 4
+3183 release left1
+3183 hold left1
+3183 hold down1
+3198 release right2
+3198 hold left2
+3201 press lp2 4
+3211 release left1
+3211 release down1
+3211 hold left1
+3213 press mk1 4
+3216 release left2
+3216 hold right2
+3216 hold down2
+3237 release left1
+3237 hold right1
+3237 hold down1
+3238 press mk1 8
+3252 release right2
+3252 release down2
+3252 hold left2
+3255 release left2
+3255 hold down2
+3255 hold left2
+3258 release down2
+3258 release left2
+3258 hold down2
+3261 release down2
+3261 hold down2
+3261 hold right2
+3264 release down2
+3264 release right2
+3264 hold right2
+3265 release right1
+3265 release down1
+3265 hold left1
+3265 hold down1
+3265 press hp1 4
+3267 press lp2 2
+3270 press hp2 2
+3273 press lp2 2
+3276 press lp2 2
+3279 press mp2 2
+3280 release right2
+3280 hold right2
+3282 press lp2 2
+3283 release right2
+3283 hold down2
+3283 hold right2
+3286 release down2
+3286 release right2
+3286 hold down2
+3289 release down2
+3289 hold down2
+3289 hold left2
+3292 release down2
+3292 release left2
+3292 hold left2
+3295 press lp2 2
+3296 release left1
+3296 release down1
+3296 hold left1
+3296 hold down1
+3297 press mk1 8
+3298 press lp2 2
+3301 press lp2 2
+3304 press hp2 2
+3306 release left2
+3306 hold down2
+3307 press mp2 2
+3310 press mp2 2
+3315 release left1
+3315 release down1
+3315 hold down1
+3318 release down1
+3318 hold down1
+3318 hold left1
+3321 release down1
+3321 release left1
+3321 hold left1
+3322 release down2
+3322 hold left2
+3322 hold down2
+3324 press lp1 4
+3326 press hk2 2
+3338 release left1
+3338 hold right1
+3352 release left2
+3352 release down2
+3352 hold left2
+3357 press lp2 8
+3364 release left2
+3364 hold right2
+3367 release right2
+3367 hold down2
+3367 hold right2
+3370 release down2
+3370 release right2
+3370 hold down2
+3373 release down2
+3373 hold down2
+3373 hold left2
+3376 release right1
+3376 hold down1
+3376 release down2
+3376 release left2
+3376 hold left2
+3379 release left2
+3379 hold up2
+3379 hold left2
+3382 release up2
+3382 release left2
+3382 hold up2
+3385 press mp2 4
+3400 release down1
+3400 hold left1
+3402 release up2
+3402 hold right2
+3402 hold down2
+3410 release left1
+3410 hold left1
+3413 release left1
+3413 hold down1
+3413 hold left1
+3416 release down1
+3416 release left1
+3416 hold down1
+3419 release down1
+3419 hold down1
+3419 hold right1
+3422 release down1
+3422 release right1
+3422 hold right1
+3425 release right1
+3425 hold up1
+3425 hold right1
+3426 release right2
+3426 release down2
+3426 hold right2
+3428 release up1
+3428 release right1
+3428 hold up1
+3429 release right2
+3429 hold down2
+3429 hold right2
+3431 press mp1 4
+3432 release down2
+3432 release right2
+3432 hold down2
+3435 release down2
+3435 hold down2
+3435 hold left2
+3438 release down2
+3438 release left2
+3438 hold left2
+3441 press lp2 4
+3442 release up1
+3442 hold left1
+3442 hold down1
+3447 press hp1 4
+3462 release left2
+3462 hold up2
+3464 press mp2 8
+3465 release left1
+3465 release down1
+3465 hold down1
+3468 release down1
+3468 hold down1
+3468 hold right1
+3471 release down1
+3471 release right1
+3471 hold right1
+3474 press lp1 4
+3494 release right1
+3496 release up2
+3496 hold down2
+3507 hold left1
+3510 release left1
+3510 hold down1
+3510 hold left1
+3513 release down1
+3513 release left1
+3513 hold down1
+3516 release down1
+3516 hold down1
+3516 hold right1
+3519 release down1
+3519 release right1
+3519 hold right1
+3522 release right1
+3522 hold up1
+3522 hold right1
+3525 release up1
+3525 release right1
+3525 hold up1
+3528 press lp1 2
+3531 press lp1 2
+3534 press mp1 2
+3534 release down2
+3534 hold right2
+3534 hold up2
+3537 press hp1 2
+3538 press lp2 2
+3540 press mp1 2
+3543 press lp1 2
+3550 release up1
+3550 hold down1
+3552 press mp1 4
+3570 release right2
+3570 release up2
+3570 hold left2
+3570 hold down2
+3582 release down1
+3582 hold down1
+3589 release down1
+3589 hold right1
+3589 hold up1
+3597 release left2
+3597 release down2
+3597 hold down2
+3598 release right1
+3598 release up1
+3598 hold left1
+3598 hold down1
+3600 press hk1 2
+3604 release left1
+3604 release down1
+3604 hold down1
+3607 release down1
+3607 hold down1
+3607 hold right1
+3610 release down1
+3610 release right1
+3610 hold right1
+3613 press mp1 4
+3623 release down2
+3623 hold left2
+3623 hold up2
+3633 release left2
+3633 release up2
+3633 hold up2
+3636 press lp2 2
+3641 release right1
+3641 hold up1
+3646 press mk1 8
+3647 release up2
+3647 hold right2
+3650 release right2
+3650 hold down2
+3653 release down2
+3653 hold down2
+3653 hold right2
+3656 press hp2 4
+3671 release down2
+3671 release right2
+3671 hold right2
+3674 release right2
+3674 hold down2
+3677 release down2
+3677 hold down2
+3677 hold right2
+3679 release up1
+3679 hold down1
+3680 press lk2 4
+3683 press lk1 2
+3698 release down2
+3698 release right2
+3702 press hk2 8
+3707 release down1
+3707 hold left1
+3723 hold down2
+3731 release left1
+3754 hold down1
+3757 release down1
+3757 hold down1
+3757 hold right1
+3757 release down2
+3757 hold down2
+3760 release down1
+3760 release right1
+3760 hold right1
+3760 release down2
+3760 hold down2
+3760 hold left2
+3763 press mp1 4
+3763 release down2
+3763 release left2
+3763 hold left2
+3766 press mp2 2
+3769 press mp2 2
+3772 press hp2 2
+3775 press mp2 2
+3778 press hp2 2
+3781 press hp2 2
+3783 release right1
+3783 hold left1
+3783 press hk1 8
+3788 release left2
+3788 hold left2
+3788 hold down2
+3807 release left1
+3807 hold left1
+3822 release left2
+3822 release down2
+3822 hold right2
+3825 release right2
+3825 hold down2
+3825 hold right2
+3828 release down2
+3828 release right2
+3828 hold down2
+3831 release down2
+3831 hold down2
+3831 hold left2
+3834 release down2
+3834 release left2
+3834 hold left2
+3837 release left1
+3837 hold down1
+3837 release left2
+3837 hold up2
+3837 hold left2
+3840 release down1
+3840 hold down1
+3840 hold left1
+3840 release up2
+3840 release left2
+3840 hold up2
+3843 release down1
+3843 release left1
+3843 hold left1
+3843 press mp2 4
+3846 press hp1 4
+3863 release up2
+3863 hold down2
+3866 release down2
+3866 hold down2
+3866 hold right2
+3867 release left1
+3867 hold right1
+3869 release down2
+3869 release right2
+3869 hold right2
+3872 press lp1 2
+3872 press lp2 4
+3884 release right2
+3884 hold left2
+3885 release right1
+3885 press lk2 4
+3907 release left2
+3907 hold left2
+3907 hold down2
+3909 press mk2 8
+3923 hold left1
+3923 hold down1
+3925 press hk1 8
+3937 release left1
+3937 release down1
+3937 hold right1
+3940 release right1
+3940 hold down1
+3940 hold right1
+3940 release left2
+3940 release down2
+3940 hold left2
+3943 release down1
+3943 release right1
+3943 hold down1
+3944 press lk2 2
+3946 release down1
+3946 hold down1
+3946 hold left1
+3949 release down1
+3949 release left1
+3949 hold left1
+3952 press hp1 2
+3955 press hp1 2
+3956 release left2
+3958 press hp1 2
+3961 press lp1 2
+3964 press lp1 2
+3967 press lp1 2
+3969 release left1
+3969 hold left1
+3980 hold left2
+3983 release left2
+3983 hold down2
+3983 hold left2
+3986 release down2
+3986 release left2
+3986 hold down2
+3989 release down2
+3989 hold down2
+3989 hold right2
+3992 release down2
+3992 release right2
+3992 hold right2
+3995 release right2
+3995 hold up2
+3995 hold right2
+3998 release up2
+3998 release right2
+3998 hold up2
+4001 press hp2 4
+4004 release left1
+4004 hold right1
+4015 release up2
+4015 hold right2
+4015 hold up2
+4020 press hk2 4
+4025 release right1
+4025 hold left1
+4029 press hp1 8
+4043 release left1
+4045 release right2
+4045 release up2
+4045 hold left2
+4048 release left2
+4048 hold down2
+4048 hold left2
+4051 release down2
+4051 release left2
+4051 hold down2
+4054 release down2
+4054 hold down2
+4054 hold right2
+4057 release down2
+4057 release right2
+4057 hold right2
+4060 hold left1
+4060 press hp2 4
+4063 release left1
+4063 hold down1
+4063 hold left1
+4066 release down1
+4066 release left1
+4066 hold down1
+4069 release down1
+4069 hold down1
+4069 hold right1
+4072 release down1
+4072 release right1
+4072 hold right1
+4074 release right2
+4074 hold right2
+4074 press mp2 2
+4075 press lk1 4
+4087 release right2
+4087 hold right2
+4087 press hp2 4
+4096 release right1
+4096 hold down1
+4096 press start1 4
+4119 release down1
+4119 hold left1
+4119 press start1 4
+4122 press hp1 4
+4126 release right2
+4126 hold up2
+4136 release left1
+4136 hold down1
+4139 release up2
+4142 press hp2 2
+4151 release down1
+4151 hold left1
+4154 release left1
+4154 hold down1
+4154 hold left1
+4157 release down1
+4157 release left1
+4157 hold down1
+4160 release down1
+4160 hold down1
+4160 hold right1
+4163 release down1
+4163 release right1
+4163 hold right1
+4166 release right1
+4166 hold up1
+4166 hold right1
+4169 release up1
+4169 release right1
+4169 hold up1
+4172 press mp1 4
+4178 hold right2
+4178 hold up2
+4179 press lk2 4
+4192 release up1
+4192 hold left1
+4195 release left1
+4195 hold down1
+4195 hold left1
+4198 release down1
+4198 release left1
+4198 hold down1
+4201 release down1
+4201 hold down1
+4201 hold right1
+4204 release down1
+4204 release right1
+4204 hold right1
+4204 release right2
+4204 release up2
+4204 hold right2
+4204 hold down2
+4207 press mp1 4
+4208 press mp2 4
+4218 release right2
+4218 release down2
+4218 hold right2
+4218 press start2 4
+4220 press mp2 4
+4232 release right1
+4232 hold left1
+4235 release left1
+4235 hold down1
+4235 hold left1
+4238 release down1
+4238 release left1
+4238 hold down1
+4240 release right2
+4240 hold left2
+4241 release down1
+4241 hold down1
+4241 hold right1
+4243 press lp2 4
+4244 release down1
+4244 release right1
+4244 hold right1
+4247 release right1
+4247 hold up1
+4247 hold right1
+4250 release up1
+4250 release right1
+4250 hold up1
+4253 press mk1 4
+4267 release up1
+4267 hold left1
+4270 press hk1 8
+4277 release left2
+4277 hold left2
+4278 press mp2 4
+4285 release left2
+4285 hold right2
+4285 hold up2
+4289 press mp2 8
+4293 release right2
+4293 release up2
+4293 hold left2
+4303 release left2
+4303 hold left2
+4304 release left1
+4304 hold right1
+4306 release left2
+4306 hold down2
+4306 hold left2
+4307 release right1
+4307 hold down1
+4309 release down2
+4309 release left2
+4309 hold down2
+4310 release down1
+4310 hold down1
+4310 hold right1
+4312 release down2
+4312 hold down2
+4312 hold right2
+4313 press lp1 2
+4315 release down2
+4315 release right2
+4315 hold right2
+4316 press lp1 2
+4318 release right2
+4318 hold up2
+4318 hold right2
+4319 press hp1 2
+4321 release up2
+4321 release right2
+4321 hold up2
+4322 press mp1 2
+4324 press hp2 4
+4325 press lp1 2
+4328 press lp1 2
+4341 release down1
+4341 release right1
+4341 hold right1
+4344 release right1
+4344 hold down1
+4344 hold right1
+4344 release up2
+4344 hold down2
+4347 release down1
+4347 release right1
+4347 hold down1
+4347 release down2
+4347 hold down2
+4347 hold right2
+4350 release down1
+4350 hold down1
+4350 hold left1
+4350 release down2
+4350 release right2
+4350 hold right2
+4353 release down1
+4353 release left1
+4353 hold left1
+4353 press lp2 2
+4356 release left1
+4356 hold up1
+4356 hold left1
+4356 press mp2 2
+4359 release up1
+4359 release left1
+4359 hold up1
+4359 press hp2 2
+4362 press hk1 4
+4362 press mp2 2
+4364 release right2
+4364 hold down2
+4365 press lp2 2
+4367 release down2
+4367 hold down2
+4367 hold left2
+4368 press mp2 2
+4370 release down2
+4370 release left2
+4370 hold left2
+4373 press mp2 4
+4378 release up1
+4378 hold right1
+4396 release left2
+4396 hold right2
+4396 hold down2
+4400 release right1
+4400 hold down1
+4422 release right2
+4422 release down2
+4422 hold up2
+4422 press mp2 4
+4444 release up2
+4460 release down1
+4460 hold up1
+4463 press lp1 4
+4481 hold up2
+4484 release up1
+4484 hold left1
+4496 release left1
+4496 hold up1
+4497 press hk1 8
+4511 release up2
+4511 hold left2
+4511 hold up2
+4521 release up1
+4521 hold right1
+4522 press lp1 8
+4526 release left2
+4526 release up2
+4526 hold left2
+4531 release right1
+4531 hold left1
+4531 hold down1
+4531 press start1 4
+4533 press mp1 4
+4546 release left1
+4546 release down1
+4546 hold left1
+4551 press mp1 2
+4578 release left1
+4578 hold down1
+4579 press mk1 4
+4586 release left2
+4586 hold right2
+4589 press mp2 4
+4590 release down1
+4590 hold right1
+4590 hold down1
+4590 press start1 4
+4594 press hk1 4
+4612 release right2
+4612 hold left2
+4612 hold down2
+4617 release right1
+4617 release down1
+4617 hold left1
+4648 release left2
+4648 release down2
+4649 release left1
+4649 press mp1 4
+4658 hold left1
+4658 press mk1 2
+4671 hold down2
+4680 release left1
+4680 hold right1
+4680 hold down1
+4683 press mk1 2
+4699 release down2
+4699 hold left2
+4702 release left2
+4702 hold down2
+4703 release right1
+4703 release down1
+4703 hold left1
+4703 hold down1
+4705 release down2
+4705 hold down2
+4705 hold left2
+4708 press lp2 4
+4729 release down2
+4729 release left2
+4729 hold right2
+4740 release left1
+4740 release down1
+4740 hold right1
+4740 hold down1
+4776 release right1
+4776 release down1
+4776 hold left1
+4780 press hp1 8
+4789 release right2
+4789 hold left2
+4792 press hk2 4
+4807 release left1
+4807 hold left1
+4807 hold up1
+4817 release left1
+4817 release up1
+4817 hold down1
+4819 release left2
+4819 hold left2
+4822 release left2
+4822 hold down2
+4822 hold left2
+4823 release down1
+4823 hold right1
+4823 press start1 4
+4825 press lp1 2
+4825 release down2
+4825 release left2
+4825 hold down2
+4828 release down2
+4828 hold down2
+4828 hold right2
+4831 release down2
+4831 release right2
+4831 hold right2
+4834 press hp2 4
+4844 release right2
+4860 release right1
+4866 hold down2
+4867 hold right1
+4867 hold up1
+4869 release down2
+4869 hold down2
+4869 hold right2
+4872 release down2
+4872 release right2
+4872 hold right2
+4875 press lp2 2
+4878 press mp2 2
+4881 press mp2 2
+4884 press lp2 2
+4885 release right2
+4885 hold left2
+4887 press lp2 2
+4889 press hk2 4
+4890 press mp2 2
+4900 release right1
+4900 release up1
+4900 hold left1
+4910 release left2
+4910 hold left2
+4911 press mk2 2
+4927 release left2
+4927 hold left2
+4927 hold up2
+4944 release left2
+4944 release up2
+4944 hold down2
+4957 release down2
+4957 hold up2
+4960 release left1
+4960 hold right1
+4963 press hp1 4
+4982 release right1
+4982 hold right1
+4985 release right1
+4985 hold down1
+4985 hold right1
+4988 release down1
+4988 release right1
+4988 hold down1
+4991 release down1
+4991 hold down1
+4991 hold left1
+4994 release down1
+4994 release left1
+4994 hold left1
+4996 release up2
+4996 hold up2
+4997 release left1
+4997 hold up1
+4997 hold left1
+5000 release up1
+5000 release left1
+5000 hold up1
+5003 press mp1 4
+5027 release up1
+5027 hold left1
+5028 press mk1 4
+5032 release up2
+5032 hold left2
+5032 hold down2
+5036 release left1
+5036 hold down1
+5048 release left2
+5048 release down2
+5048 hold left2
+5065 release down1
+5065 hold right1
+5065 hold down1
+5065 press hp1 4
+5073 release right1
+5073 release down1
+5073 hold left1
+5073 press mk1 4
+5078 release left2
+5093 release left1
+5093 hold left1
+5093 hold up1
+5094 hold right2
+5094 press hp2 8
+5107 release left1
+5107 release up1
+5107 hold left1
+5113 release right2
+5113 hold right2
+5113 hold up2
+5122 release left1
+5122 press start1 4
+5125 press lp1 2
+5142 release right2
+5142 release up2
+5142 hold left2
+5142 hold up2
+5146 press hp2 2
+5147 hold right1
+5147 press start1 4
+5149 press hk1 4
+5150 release left2
+5150 release up2
+5150 hold left2
+5150 hold down2
+5161 release right1
+5161 hold down1
+5162 release left2
+5162 release down2
+5162 hold down2
+5164 release down1
+5164 hold down1
+5164 hold right1
+5167 release down1
+5167 release right1
+5167 hold right1
+5170 press lp1 4
+5188 release right1
+5188 hold right1
+5191 release right1
+5191 hold down1
+5191 hold right1
+5194 release down1
+5194 release right1
+5194 hold down1
+5197 release down1
+5197 hold down1
+5197 hold left1
+5200 release down1
+5200 release left1
+5200 hold left1
+5203 press hk1 4
+5222 release down2
+5222 hold up2
+5224 release left1
+5225 press hp2 4
+5235 release up2
+5235 hold right2
+5235 hold down2
+5236 hold down1
+5239 press mk2 4
+5244 release right2
+5244 release down2
+5244 hold right2
+5247 release right2
+5247 hold down2
+5247 hold right2
+5250 release down2
+5250 release right2
+5250 hold down2
+5253 release down2
+5253 hold down2
+5253 hold left2
+5256 release down2
+5256 release left2
+5256 hold left2
+5259 release left2
+5259 hold up2
+5259 hold left2
+5262 release up2
+5262 release left2
+5262 hold up2
+5265 press lp2 2
+5268 press hp2 2
+5271 press lp2 2
+5274 press hp2 2
+5277 press lp2 2
+5280 press mp2 2
+5290 release up2
+5290 hold down2
+5291 press lp2 4
+5296 release down1
+5296 hold up1
+5299 press mp1 4
+5316 release down2
+5323 release up1
+5323 hold down1
+5323 hold down2
+5328 press hp2 4
+5346 release down2
+5346 hold left2
+5346 hold down2
+5347 press lk2 4
+5350 release down1
+5350 hold up1
+5360 release left2
+5360 release down2
+5360 hold right2
+5360 hold up2
+5389 release up1
+5389 hold up1
+5394 press hk1 8
+5397 release right2
+5397 release up2
+5397 hold right2
+5400 release right2
+5400 hold down2
+5400 hold right2
+5403 release down2
+5403 release right2
+5403 hold down2
+5406 release down2
+5406 hold down2
+5406 hold left2
+5409 release down2
+5409 release left2
+5409 hold left2
+5412 release left2
+5412 hold up2
+5412 hold left2
+5415 release up2
+5415 release left2
+5415 hold up2
+5418 press lk2 4
+5428 release up1
+5428 hold down1
+5432 release up2
+5432 hold left2
+5432 hold down2
+5435 press mk2 8
+5443 release down1
+5443 hold left1
+5443 hold down1
+5444 press hk1 8
+5445 release left2
+5445 release down2
+5445 hold right2
+5445 hold down2
+5450 press mp2 2
+5452 release right2
+5452 release down2
+5452 hold right2
+5464 release right2
+5464 hold right2
+5464 hold down2
+5465 press hk2 2
+5468 release left1
+5468 release down1
+5468 hold down1
+5490 release right2
+5490 release down2
+5490 hold right2
+5490 hold up2
+5491 press mp2 4
+5502 release right2
+5502 release up2
+5502 hold right2
+5502 press mp2 8
+5512 release right2
+5512 hold up2
+5512 press start2 4
+5516 press hk2 2
+5528 release down1
+5528 hold up1
+5531 press hk1 4
+5531 release up2
+5531 hold down2
+5534 press mk2 2
+5541 release up1
+5541 hold left1
+5541 hold down1
+5556 release down2
+5556 hold left2
+5559 release left2
+5559 hold down2
+5559 hold left2
+5562 release down2
+5562 release left2
+5562 hold down2
+5565 release left1
+5565 release down1
+5565 hold down1
+5565 release down2
+5565 hold down2
+5565 hold right2
+5568 release down1
+5568 hold down1
+5568 hold right1
+5568 release down2
+5568 release right2
+5568 hold right2
+5571 release down1
+5571 release right1
+5571 hold right1
+5571 press mk2 4
+5574 press hk1 4
+5591 release right2
+5591 hold left2
+5594 release left2
+5594 hold down2
+5597 release down2
+5597 hold down2
+5597 hold left2
+5600 press mp2 4
+5602 release right1
+5602 hold up1
+5612 release down2
+5612 release left2
+5612 hold right2
+5612 hold up2
+5614 press hk2 4
+5629 release up1
+5629 hold left1
+5629 hold down1
+5634 press hk1 8
+5649 release right2
+5649 release up2
+5649 hold down2
+5652 press hp2 4
+5658 release left1
+5658 release down1
+5658 hold right1
+5658 hold up1
+5661 press lk1 4
+5683 release down2
+5683 hold left2
+5686 release left2
+5686 hold down2
+5686 hold left2
+5687 release right1
+5687 release up1
+5687 hold up1
+5689 release down2
+5689 release left2
+5689 hold down2
+5692 release down2
+5692 hold down2
+5692 hold right2
+5695 release down2
+5695 release right2
+5695 hold right2
+5698 press hk2 4
+5706 release up1
+5706 hold left1
+5709 release left1
+5709 hold down1
+5712 release down1
+5712 hold down1
+5712 hold left1
+5715 press lp1 4
+5727 release right2
+5727 hold up2
+5735 release down1
+5735 release left1
+5735 hold right1
+5746 release up2
+5746 hold down2
+5765 release right1
+5765 hold right1
+5768 release right1
+5768 hold down1
+5771 release down1
+5771 hold down1
+5771 hold right1
+5774 press hp1 2
+5777 press mp1 2
+5780 press hp1 2
+5783 press mp1 2
+5786 press hp1 2
+5789 press mp1 2
+5798 release down1
+5798 release right1
+5798 hold left1
+5798 hold up1
+5802 press hk1 4
+5806 release down2
+5806 hold up2
+5809 press lp2 4
+5818 release left1
+5818 release up1
+5818 hold right1
+5818 hold down1
+5818 press lk1 2
+5825 release up2
+5825 hold right2
+5829 release right1
+5829 release down1
+5829 hold down1
+5829 press lp2 8
+5836 release right2
+5836 hold right2
+5836 hold down2
+5839 press lp2 2
+5864 release down1
+5864 hold left1
+5867 release left1
+5867 hold down1
+5867 release right2
+5867 release down2
+5867 hold right2
+5867 hold up2
+5867 press lk2 8
+5870 release down1
+5870 hold down1
+5870 hold left1
+5873 press hk1 4
+5878 release right2
+5878 release up2
+5878 hold right2
+5878 hold up2
+5882 press lk2 8
+5890 release right2
+5890 release up2
+5890 hold down2
+5902 release down1
+5902 release left1
+5902 hold right1
+5905 release right1
+5905 hold down1
+5908 release down1
+5908 hold down1
+5908 hold right1
+5911 press mp1 4
+5929 release down1
+5929 release right1
+5934 press mp1 2
+5950 release down2
+5950 hold up2
+5951 hold down1
+5953 press mp2 4
+5954 release down1
+5954 hold down1
+5954 hold right1
+5957 release down1
+5957 release right1
+5957 hold right1
+5960 press hp1 4
+5974 release up2
+5974 hold right2
+5979 press mk2 2
+5988 release right1
+5993 press lk1 2
+6009 hold up1
+6009 press mp1 4
+6011 release right2
+6015 release up1
+6015 hold down1
+6017 hold down2
+6042 release down2
+6045 press mp2 8
+6060 hold right2
+6060 hold down2
+6075 release down1
+6075 hold up1
+6076 release right2
+6076 release down2
+6076 hold right2
+6078 press hp1 4
+6079 release right2
+6079 hold down2
+6079 hold right2
+6082 release down2
+6082 release right2
+6082 hold down2
+6085 release down2
+6085 hold down2
+6085 hold left2
+6088 release down2
+6088 release left2
+6088 hold left2
+6091 release up1
+6091 hold left1
+6091 press lk2 4
+6094 release left1
+6094 hold down1
+6094 hold left1
+6097 release down1
+6097 release left1
+6097 hold down1
+6100 release down1
+6100 hold down1
+6100 hold right1
+6103 release down1
+6103 release right1
+6103 hold right1
+6106 release right1
+6106 hold up1
+6106 hold right1
+6109 release up1
+6109 release right1
+6109 hold up1
+6112 press hp1 4
+6119 release left2
+6119 hold right2
+6119 hold down2
+6132 release up1
+6132 hold left1
+6132 hold down1
+6134 press lk1 8
+6150 release right2
+6150 release down2
+6150 hold down2
+6153 release down2
+6153 hold down2
+6153 hold right2
+6156 release down2
+6156 release right2
+6156 hold right2
+6159 press lp2 4
+6166 release left1
+6166 release down1
+6166 hold right1
+6166 hold down1
+6166 press start1 4
+6169 press lp1 8
+6172 release right2
+6172 hold right2
+6175 release right2
+6175 hold down2
+6178 release down2
+6178 hold down2
+6178 hold right2
+6181 press mp2 2
+6184 press lp2 2
+6186 release right1
+6186 release down1
+6186 hold down1
+6187 press hp2 2
+6189 release down1
+6189 hold down1
+6189 hold right1
+6190 press hp2 2
+6192 release down1
+6192 release right1
+6192 hold right1
+6193 press mp2 2
+6194 release down2
+6194 release right2
+6194 hold left2
+6195 press mk1 4
+6196 press hp2 2
+6222 release right1
+6222 hold left1
+6222 hold up1
+6227 press mk1 4
+6242 release left1
+6242 release up1
+6242 hold down1
+6245 press mp1 8
+6251 release down1
+6251 hold left1
+6254 release left2
+6254 hold right2
+6257 press hk2 4
+6267 release right2
+6267 hold left2
+6267 hold down2
+6268 press mk2 2
+6275 release left2
+6275 release down2
+6275 hold right2
+6275 hold down2
+6295 release right2
+6295 release down2
+6295 hold right2
+6298 release right2
+6298 hold down2
+6298 hold right2
+6301 release down2
+6301 release right2
+6301 hold down2
+6304 release down2
+6304 hold down2
+6304 hold left2
+6307 release down2
+6307 release left2
+6307 hold left2
+6310 press lp2 4
+6311 release left1
+6311 hold right1
+6314 press mp1 4
+6325 release right1
+6325 hold right1
+6325 hold down1
+6330 press hk1 8
+6339 release left2
+6339 hold down2
+6363 release right1
+6363 release down1
+6363 hold left1
+6392 release left1
+6392 hold up1
+6392 press hk1 4
+6399 release down2
+6399 hold up2
+6400 release up1
+6400 hold left1
+6402 press hp2 4
+6403 release left1
+6403 hold down1
+6403 hold left1
+6406 release down1
+6406 release left1
+6406 hold down1
+6409 release down1
+6409 hold down1
+6409 hold right1
+6412 release down1
+6412 release right1
+6412 hold right1
+6413 release up2
+6415 press lk1 4
+6423 hold left2
+6423 hold down2
+6423 press hk2 4
+6441 release right1
+6441 hold left1
+6441 press start1 4
+6445 release left2
+6445 release down2
+6445 hold down2
+6446 press mk1 8
+6449 release left1
+6449 hold left1
+6452 release left1
+6452 hold down1
+6452 hold left1
+6455 release down1
+6455 release left1
+6455 hold down1
+6458 release down1
+6458 hold down1
+6458 hold right1
+6461 release down1
+6461 release right1
+6461 hold right1
+6464 release right1
+6464 hold up1
+6464 hold right1
+6467 release up1
+6467 release right1
+6467 hold up1
+6470 press hp1 4
+6489 release up1
+6489 hold right1
+6492 release right1
+6492 hold down1
+6495 release down1
+6495 hold down1
+6495 hold right1
+6498 press lp1 2
+6501 press lp1 2
+6504 press hp1 2
+6505 release down2
+6505 hold up2
+6507 press lp1 2
+6508 press hp2 4
+6510 press mp1 2
+6513 press mp1 2
+6519 release down1
+6519 release right1
+6519 hold up1
+6520 press mk1 8
+6527 release up1
+6527 hold left1
+6531 release up2
+6531 hold right2
+6531 hold up2
+6535 release left1
+6535 hold left1
+6535 hold up1
+6543 release right2
+6543 release up2
+6543 hold left2
+6546 press mk2 8
+6551 release left1
+6551 release up1
+6551 hold up1
+6554 press mp1 8
+6556 release left2
+6556 hold up2
+6574 release up1
+6574 hold left1
+6592 release up2
+6592 hold right2
+6592 hold up2
+6592 press mp2 8
+6604 release left1
+6604 hold left1
+6604 hold up1
+6604 press hk1 4
+6612 release left1
+6612 release up1
+6612 press mp1 8
+6619 release right2
+6619 release up2
+6619 hold up2
+6643 release up2
+6643 hold left2
+6643 hold down2
+6647 hold right1
+6647 hold up1
+6651 press hk1 8
+6660 release right1
+6660 release up1
+6660 hold left1
+6663 release left1
+6663 hold down1
+6663 hold left1
+6665 release left2
+6665 release down2
+6665 hold right2
+6665 hold down2
+6665 press lk2 4
+6666 release down1
+6666 release left1
+6666 hold down1
+6669 release down1
+6669 hold down1
+6669 hold right1
+6672 release down1
+6672 release right1
+6672 hold right1
+6675 release right1
+6675 hold up1
+6675 hold right1
+6678 release up1
+6678 release right1
+6678 hold up1
+6681 press mk1 4
+6695 release right2
+6695 release down2
+6695 hold down2
+6698 release down2
+6698 hold down2
+6698 hold left2
+6701 release down2
+6701 release left2
+6701 hold left2
+6704 press hk2 4
+6710 release up1
+6710 hold left1
+6713 release left1
+6713 hold down1
+6713 hold left1
+6716 release down1
+6716 release left1
+6716 hold down1
+6717 release left2
+6717 hold up2
+6718 press lp2 4
+6719 release down1
+6719 hold down1
+6719 hold right1
+6722 release down1
+6722 release right1
+6722 hold right1
+6725 press mp1 2
+6728 press hp1 2
+6731 press mp1 2
+6734 press mp1 2
+6737 press lp1 2
+6740 press lp1 2
+6752 release right1
+6752 hold left1
+6756 release up2
+6756 hold right2
+6756 hold down2
+6761 release left1
+6761 hold right1
+6764 release right1
+6764 hold down1
+6764 hold right1
+6767 release down1
+6767 release right1
+6767 hold down1
+6770 release down1
+6770 hold down1
+6770 hold left1
+6773 release down1
+6773 release left1
+6773 hold left1
+6776 release left1
+6776 hold up1
+6776 hold left1
+6776 release right2
+6776 release down2
+6776 hold right2
+6776 hold down2
+6779 release up1
+6779 release left1
+6779 hold up1
+6782 press lp1 4
+6795 release up1
+6795 hold right1
+6795 hold up1
+6795 press lk1 2
+6811 release right2
+6811 release down2
+6811 hold left2
+6826 release right1
+6826 release up1
+6826 hold up1
+6835 release up1
+6853 hold right1
+6856 release right1
+6856 hold down1
+6859 release down1
+6859 hold down1
+6859 hold right1
+6862 press lk1 4
+6871 release left2
+6871 hold right2
+6874 press mk2 4
+6883 release down1
+6883 release right1
+6883 hold left1
+6897 release right2
+6897 hold right2
+6897 hold down2
+6903 release right2
+6903 release down2
+6903 hold down2
+6906 release left1
+6906 hold left1
+6942 release down2
+6942 hold right2
+6953 release right2
+6953 hold left2
+6956 release left2
+6956 hold down2
+6956 hold left2
+6959 release down2
+6959 release left2
+6959 hold down2
+6962 release down2
+6962 hold down2
+6962 hold right2
+6965 release down2
+6965 release right2
+6965 hold right2
+6966 release left1
+6966 hold right1
+6968 press mp2 4
+6969 press mp1 4
+6985 release right1
+6985 hold right1
+6985 hold up1
+6985 press lk1 4
+6992 release right2
+6992 hold left2
+6992 hold up2
+6995 press mp2 4
+7015 release right1
+7015 release up1
+7015 hold down1
+7023 release left2
+7023 release up2
+7023 hold left2
+7023 hold up2
+7049 release left2
+7049 release up2
+7049 hold right2
+7049 hold up2
+7049 press lk2 8
+7049 press start2 4
+7075 release down1
+7075 hold up1
+7078 press hk1 4
+7078 release right2
+7078 release up2
+7083 press hk2 4
+7095 release up1
+7095 press mk1 2
+7129 press mp1 8
+7132 hold left2
+7135 release left2
+7135 hold down2
+7135 hold left2
+7138 release down2
+7138 release left2
+7138 hold down2
+7141 release down2
+7141 hold down2
+7141 hold right2
+7144 release down2
+7144 release right2
+7144 hold right2
+7147 press hk2 4
+7158 release right2
+7158 hold right2
+7158 hold down2
+7159 press mk2 4
+7162 hold up1
+7166 press hp1 8
+7182 release up1
+7182 hold left1
+7187 press mp1 2
+7190 release right2
+7190 release down2
+7190 hold left2
+7193 release left2
+7193 hold down2
+7193 hold left2
+7196 release down2
+7196 release left2
+7196 hold down2
+7199 release down2
+7199 hold down2
+7199 hold right2
+7202 release down2
+7202 release right2
+7202 hold right2
+7205 press hp2 2
+7208 press hp2 2
+7211 press mp2 2
+7214 press hp2 2
+7217 press mp2 2
+7219 release left1
+7219 hold down1
+7219 press mk1 2
+7219 release right2
+7219 hold down2
+7220 press mp2 2
+7230 release down1
+7230 hold left1
+7230 hold down1
+7255 release down2
+7255 hold right2
+7255 hold up2
+7255 press lk2 8
+7259 release left1
+7259 release down1
+7259 hold left1
+7259 hold down1
+7259 press hk1 8
+7266 release right2
+7266 release up2
+7266 hold up2
+7274 release left1
+7274 release down1
+7274 hold right1
+7279 press mp1 8
+7283 release right1
+7289 hold left1
+7292 release left1
+7292 hold down1
+7292 hold left1
+7295 release down1
+7295 release left1
+7295 hold down1
+7298 release down1
+7298 hold down1
+7298 hold right1
+7299 release up2
+7299 hold right2
+7301 release down1
+7301 release right1
+7301 hold right1
+7302 release right2
+7302 hold down2
+7302 hold right2
+7304 press hp1 4
+7305 release down2
+7305 release right2
+7305 hold down2
+7308 release down2
+7308 hold down2
+7308 hold left2
+7311 release down2
+7311 release left2
+7311 hold left2
+7314 press mp2 2
+7317 release right1
+7317 hold right1
+7317 press lp2 2
+7320 release right1
+7320 hold down1
+7320 hold right1
+7320 press hp2 2
+7323 release down1
+7323 release right1
+7323 hold down1
+7323 press lp2 2
+7326 release down1
+7326 hold down1
+7326 hold left1
+7326 press lp2 2
+7326 release left2
+7328 press mk2 4
+7329 release down1
+7329 release left1
+7329 hold left1
+7329 press mp2 2
+7332 press mp1 4
+7344 hold down2
+7345 release left1
+7345 hold left1
+7345 hold down1
+7346 press mp1 2
+7347 release down2
+7347 hold down2
+7347 hold right2
+7350 release down2
+7350 release right2
+7350 hold right2
+7353 press mk2 4
+7359 release left1
+7359 release down1
+7359 hold left1
+7359 hold up1
+7361 press lk1 8
+7367 release left1
+7367 release up1
+7367 hold left1
+7367 hold down1
+7373 release right2
+7373 hold right2
+7376 release right2
+7376 hold down2
+7376 hold right2
+7379 release down2
+7379 release right2
+7379 hold down2
+7382 release down2
+7382 hold down2
+7382 hold left2
+7385 release down2
+7385 release left2
+7385 hold left2
+7388 press mk2 4
+7401 release left1
+7401 release down1
+7401 hold down1
+7401 release left2
+7401 hold right2
+7403 press mp1 2
+7404 release right2
+7404 hold down2
+7404 hold right2
+7407 release down2
+7407 release right2
+7407 hold down2
+7410 release down2
+7410 hold down2
+7410 hold left2
+7413 release down2
+7413 release left2
+7413 hold left2
+7416 press lk2 4
+7431 release left2
+7431 hold left2
+7431 hold down2
+7431 press lp2 4
+7431 press start2 4
+7437 release down1
+7437 hold right1
+7437 hold up1
+7437 press lk1 8
+7437 press start1 4
+7437 release left2
+7437 release down2
+7437 hold left2
+7437 hold up2
+7440 press hk2 2
+7443 release right1
+7443 release up1
+7443 hold left1
+7446 release left1
+7446 hold down1
+7446 hold left1
+7449 release down1
+7449 release left1
+7449 hold down1
+7452 release down1
+7452 hold down1
+7452 hold right1
+7455 release down1
+7455 release right1
+7455 hold right1
+7458 press mk1 4
+7464 release left2
+7464 release up2
+7464 hold right2
+7464 hold up2
+7465 press mp2 4
+7471 release right1
+7471 hold left1
+7471 hold up1
+7473 press lp1 4
+7488 release left1
+7488 release up1
+7492 release right2
+7492 release up2
+7492 hold down2
+7495 release down2
+7495 hold down2
+7495 hold right2
+7496 hold right1
+7496 hold down1
+7496 press start1 4
+7497 press lk1 2
+7498 release down2
+7498 release right2
+7498 hold right2
+7501 press lp2 4
+7513 release right2
+7513 hold right2
+7513 press start2 4
+7514 release right1
+7514 release down1
+7514 hold left1
+7517 release left1
+7517 hold down1
+7519 release right2
+7519 hold right2
+7519 hold down2
+7520 release down1
+7520 hold down1
+7520 hold left1
+7522 press lk2 8
+7523 press mp1 4
+7548 release right2
+7548 release down2
+7548 hold right2
+7550 release down1
+7550 release left1
+7550 hold right1
+7550 hold up1
+7555 press lp1 8
+7556 release right1
+7556 release up1
+7556 hold right1
+7556 hold down1
+7559 press mp1 2
+7566 release right2
+7566 hold left2
+7568 release right1
+7568 release down1
+7568 hold down1
+7569 release left2
+7569 hold down2
+7569 hold left2
+7572 release down2
+7572 release left2
+7572 hold down2
+7575 release down2
+7575 hold down2
+7575 hold right2
+7578 release down2
+7578 release right2
+7578 hold right2
+7581 release right2
+7581 hold up2
+7581 hold right2
+7584 release up2
+7584 release right2
+7584 hold up2
+7587 press hp2 4
+7611 release up2
+7611 hold left2
+7611 hold up2
+7611 press lp2 2
+7625 release left2
+7625 release up2
+7625 hold right2
+7628 release down1
+7628 hold up1
+7629 press hp2 8
+7631 press lp1 4
+7653 release up1
+7653 hold right1
+7656 release right1
+7656 hold down1
+7656 hold right1
+7657 release right2
+7659 release down1
+7659 release right1
+7659 hold down1
+7662 release down1
+7662 hold down1
+7662 hold left1
+7665 release down1
+7665 release left1
+7665 hold left1
+7668 press mp1 4
+7679 hold left2
+7679 hold down2
+7682 press mp2 4
+7686 release left1
+7686 hold right1
+7689 release right1
+7689 hold down1
+7689 hold right1
+7692 release down1
+7692 release right1
+7692 hold down1
+7695 release down1
+7695 hold down1
+7695 hold left1
+7696 release left2
+7696 release down2
+7696 hold left2
+7698 release down1
+7698 release left1
+7698 hold left1
+7699 release left2
+7699 hold down2
+7699 hold left2
+7701 release left1
+7701 hold up1
+7701 hold left1
+7702 release down2
+7702 release left2
+7702 hold down2
+7704 release up1
+7704 release left1
+7704 hold up1
+7705 release down2
+7705 hold down2
+7705 hold right2
+7707 press mk1 4
+7708 release down2
+7708 release right2
+7708 hold right2
+7711 press hp2 4
+7730 release right2
+7735 release up1
+7735 hold right1
+7737 press mp1 8
+7759 release right1
+7759 hold left1
+7760 hold down2
+7763 release down2
+7763 hold down2
+7763 hold left2
+7766 release down2
+7766 release left2
+7766 hold left2
+7769 press lk2 4
+7780 release left1
+7780 hold left1
+7785 press hp1 8
+7791 release left2
+7791 hold left2
+7794 release left2
+7794 hold down2
+7794 hold left2
+7797 release down2
+7797 release left2
+7797 hold down2
+7799 release left1
+7799 hold up1
+7800 release down2
+7800 hold down2
+7800 hold right2
+7802 press mp1 4
+7803 release down2
+7803 release right2
+7803 hold right2
+7806 release right2
+7806 hold up2
+7806 hold right2
+7809 release up2
+7809 release right2
+7809 hold up2
+7812 press hp2 4
+7832 release up2
+7832 hold left2
+7832 hold up2
+7832 press hk2 4
+7833 release up1
+7833 hold left1
+7853 release left2
+7853 release up2
+7853 hold up2
+7876 release up2
+7876 hold left2
+7876 hold down2
+7876 press hk2 4
+7891 release left2
+7891 release down2
+7891 hold right2
+7891 hold down2
+7893 release left1
+7893 hold right1
+7896 press lk1 4
+7902 release right2
+7902 release down2
+7902 hold left2
+7905 release left2
+7905 hold down2
+7905 hold left2
+7908 release down2
+7908 release left2
+7908 hold down2
+7911 release down2
+7911 hold down2
+7911 hold right2
+7914 release down2
+7914 release right2
+7914 hold right2
+7917 release right1
+7917 hold down1
+7917 press hk2 4
+7920 release down1
+7920 hold down1
+7920 hold left1
+7923 release down1
+7923 release left1
+7923 hold left1
+7926 press mp1 4
+7940 release right2
+7940 hold left2
+7940 hold down2
+7946 release left1
+7946 hold right1
+7946 hold down1
+7972 release left2
+7972 release down2
+7972 hold down2
+7975 release down2
+7975 hold down2
+7975 hold left2
+7978 release down2
+7978 release left2
+7978 hold left2
+7981 press mp2 2
+7983 release right1
+7983 release down1
+7983 hold right1
+7983 hold up1
+7984 press lp2 2
+7987 press mp1 4
+7987 press mp2 2
+7990 press mp2 2
+7993 press lp2 2
+7996 press hp2 2
+8008 release right1
+8008 release up1
+8010 release left2
+8010 hold left2
+8010 hold down2
+8011 press lk1 4
+8026 hold right1
+8026 hold down1
+8031 press hk1 8
+8032 release right1
+8032 release down1
+8032 hold left1
+8035 release left1
+8035 hold down1
+8035 hold left1
+8038 release down1
+8038 release left1
+8038 hold down1
+8041 release down1
+8041 hold down1
+8041 hold right1
+8043 release left2
+8043 release down2
+8043 hold left2
+8043 hold up2
+8044 release down1
+8044 release right1
+8044 hold right1
+8046 press lp2 2
+8047 press mk1 4
+8064 release left2
+8064 release up2
+8064 hold right2
+8067 release right1
+8067 hold down1
+8067 press mk2 4
+8098 release right2
+8098 hold right2
+8101 release right2
+8101 hold down2
+8101 hold right2
+8104 release down2
+8104 release right2
+8104 hold down2
+8107 release down2
+8107 hold down2
+8107 hold left2
+8110 release down2
+8110 release left2
+8110 hold left2
+8113 press mp2 4
+8123 release left2
+8123 hold right2
+8123 hold down2
+8127 release down1
+8127 hold up1
+8130 press lp1 2
+8133 press hp1 2
+8136 press lp1 2
+8139 press mp1 2
+8140 release up1
+8140 hold right1
+8142 press mp1 2
+8143 release right1
+8143 hold down1
+8145 press lp1 2
+8146 release down1
+8146 hold down1
+8146 hold right1
+8149 press hp1 4
+8150 release right2
+8150 release down2
+8150 hold up2
+8174 release down1
+8174 release right1
+8174 hold up1
+8175 press mk1 2
+8180 release up1
+8180 hold left1
+8180 hold down1
+8184 press hp1 2
+8187 release up2
+8187 hold down2
+8187 press hk2 2
+8204 release down2
+8204 hold down2
+8208 release left1
+8208 release down1
+8208 hold left1
+8226 release left1
+8229 press lp1 4
+8249 hold right1
+8249 hold up1
+8264 release down2
+8264 hold up2
+8267 press hp2 2
+8270 press lp2 2
+8273 press lp2 2
+8276 press hp2 2
+8279 press lp2 2
+8280 release up2
+8280 hold down2
+8282 press mp2 2
+8283 release down2
+8283 hold down2
+8283 hold right2
+8286 release right1
+8286 release up1
+8286 hold up1
+8286 release down2
+8286 release right2
+8286 hold right2
+8289 press mp2 2
+8292 press lp2 2
+8295 press hp2 2
+8298 press lp2 2
+8301 press lp2 2
+8302 release right2
+8302 hold left2
+8304 press mp2 2
+8319 release up1
+8319 hold down1
+8321 press hk1 2
+8341 release left2
+8341 hold up2
+8346 press lk2 8
+8355 release down1
+8355 hold right1
+8355 hold up1
+8361 release right1
+8361 release up1
+8361 hold left1
+8364 release left1
+8364 hold down1
+8364 hold left1
+8367 release down1
+8367 release left1
+8367 hold down1
+8370 release down1
+8370 hold down1
+8370 hold right1
+8373 release down1
+8373 release right1
+8373 hold right1
+8376 press lp1 4
+8379 release up2
+8379 hold down2
+8382 release down2
+8382 hold down2
+8382 hold left2
+8385 release down2
+8385 release left2
+8385 hold left2
+8388 press hp2 4
+8398 release right1
+8398 hold left1
+8399 press hp1 8
+8411 release left1
+8411 hold right1
+8417 release left2
+8420 press lk2 8
+8436 hold down2
+8439 release down2
+8439 hold down2
+8439 hold left2
+8442 release down2
+8442 release left2
+8442 hold left2
+8445 press hk2 4
+8471 release right1
+8471 hold left1
+8474 press hp1 4
+8474 release left2
+8474 hold left2
+8492 release left2
+8492 hold right2
+8495 release right2
+8495 hold down2
+8498 release down2
+8498 hold down2
+8498 hold right2
+8501 press mk2 4
+8502 release left1
+8502 hold left1
+8502 hold down1
+8511 release down2
+8511 release right2
+8511 hold down2
+8512 release left1
+8512 release down1
+8512 hold right1
+8514 release down2
+8514 hold down2
+8514 hold right2
+8515 release right1
+8515 hold down1
+8515 hold right1
+8517 release down2
+8517 release right2
+8517 hold right2
+8518 release down1
+8518 release right1
+8518 hold down1
+8520 press lp2 4
+8521 release down1
+8521 hold down1
+8521 hold left1
+8524 release down1
+8524 release left1
+8524 hold left1
+8527 press hp1 4
+8537 release left1
+8537 hold down1
+8537 release right2
+8537 hold right2
+8540 release right2
+8540 hold down2
+8540 hold right2
+8541 press hp1 2
+8543 release down2
+8543 release right2
+8543 hold down2
+8546 release down1
+8546 hold right1
+8546 hold down1
+8546 release down2
+8546 hold down2
+8546 hold left2
+8549 release down2
+8549 release left2
+8549 hold left2
+8550 press hp1 8
+8552 press hp2 4
+8557 release right1
+8557 release down1
+8557 hold left1
+8557 press lp1 8
+8573 release left2
+8574 press lp2 8
+8586 release left1
+8586 hold left1
+8586 hold down1
+8591 press lp1 4
+8594 release left1
+8594 release down1
+8594 hold right1
+8594 hold down1
+8596 press lk1 8
+8611 hold left2
+8614 release left2
+8614 hold down2
+8617 release down2
+8617 hold down2
+8617 hold left2
+8620 press hk2 4
+8633 release right1
+8633 release down1
+8633 hold left1
+8633 hold down1
+8636 press mp1 2
+8638 release down2
+8638 release left2
+8638 hold left2
+8638 hold up2
+8642 press hk2 8
+8660 release left2
+8660 release up2
+8665 press lk2 4
+8671 release left1
+8671 release down1
+8671 hold up1
+8671 press start1 4
+8685 release up1
+8685 hold right1
+8685 hold down1
+8686 press hk1 2
+8696 hold left2
+8696 hold down2
+8718 release right1
+8718 release down1
+8718 hold right1
+8723 release left2
+8723 release down2
+8723 hold left2
+8742 release right1
+8742 hold down1
+8783 release left2
+8783 hold right2
+8786 press mp2 4
+8799 release right2
+8799 press lp2 8
+8802 release down1
+8802 hold up1
+8805 press mp1 2
+8808 press hp1 2
+8811 press hp1 2
+8814 press lp1 2
+8815 release up1
+8815 hold down1
+8817 press lp1 2
+8820 press lp1 2
+8829 hold left2
+8829 hold up2
+8834 press mk2 2
+8863 release left2
+8863 release up2
+8863 hold left2
+8866 release left2
+8866 hold down2
+8869 release down2
+8869 hold down2
+8869 hold left2
+8872 press lp2 2
+8875 release down1
+8875 hold up1
+8875 press hp2 2
+8878 press lp1 4
+8878 press hp2 2
+8881 press hp2 2
+8884 press mp2 2
+8887 press lp2 2
+8893 release down2
+8893 release left2
+8893 hold left2
+8896 release left2
+8896 hold down2
+8899 release down2
+8899 hold down2
+8899 hold left2
+8901 release up1
+8901 hold left1
+8901 hold down1
+8902 press hp2 4
+8906 press mk1 2
+8918 release down2
+8918 release left2
+8918 hold down2
+8920 press mp2 4
+8931 release left1
+8931 release down1
+8931 hold left1
+8931 hold down1
+8933 press hp1 2
+8950 release down2
+8950 hold up2
+8958 release left1
+8958 release down1
+8958 hold left1
+8961 release left1
+8961 hold down1
+8961 hold left1
+8964 release down1
+8964 release left1
+8964 hold down1
+8966 release up2
+8966 press start2 4
+8967 release down1
+8967 hold down1
+8967 hold right1
+8968 press lk2 4
+8970 release down1
+8970 release right1
+8970 hold right1
+8973 release right1
+8973 hold up1
+8973 hold right1
+8976 release up1
+8976 release right1
+8976 hold up1
+8979 press mp1 4
+8992 release up1
+8992 hold down1
+8997 hold right2
+8997 hold up2
+9002 press hk2 4
+9028 release right2
+9028 release up2
+9028 hold right2
+9032 press lp2 2
+9052 release down1
+9052 hold up1
+9055 press lp1 2
+9058 press hp1 2
+9061 press lp1 2
+9063 release right2
+9063 press start2 4
+9064 press hp1 2
+9067 press lp1 2
+9070 press mp1 2
+9084 release up1
+9084 hold left1
+9086 press lk1 2
+9098 hold left2
+9119 release left1
+9119 hold right1
+9141 release right1
+9141 hold left1
+9141 hold down1
+9158 release left2
+9158 hold right2
+9161 press mp2 2
+9164 press mp2 2
+9166 release left1
+9166 release down1
+9166 hold left1
+9166 press start1 4
+9167 press mp2 2
+9170 press lp2 2
+9173 press lp2 2
+9173 release right2
+9173 hold left2
+9176 press hp2 2
+9176 release left2
+9176 hold down2
+9179 release down2
+9179 hold down2
+9179 hold left2
+9182 press lk2 4
+9200 release left1
+9203 release down2
+9203 release left2
+9203 hold left2
+9203 hold up2
+9208 press mp2 4
+9227 hold left1
+9227 hold down1
+9239 release left2
+9239 release up2
+9239 hold down2
+9240 press lk2 8
+9262 release left1
+9262 release down1
+9262 hold down1
+9274 release down2
+9274 hold right2
+9274 hold down2
+9275 press hk2 4
+9282 release right2
+9282 release down2
+9282 hold right2
+9282 hold down2
+9284 press lp2 8
+9318 release right2
+9318 release down2
+9318 hold left2
+9322 release down1
+9322 hold up1
+9324 release left2
+9325 press lk1 4
+9351 release up1
+9351 hold left1
+9351 hold up1
+9359 hold left2
+9384 release left1
+9384 release up1
+9384 hold left1
+9390 release left2
+9390 hold right2
+9390 hold up2
+9395 press lp2 8
+9413 release right2
+9413 release up2
+9413 hold left2
+9413 hold down2
+9434 release left2
+9434 release down2
+9434 hold left2
+9435 press lk2 2
+9444 release left1
+9444 hold right1
+9447 press lp1 4
+9467 release right1
+9467 hold up1
+9471 release left2
+9471 hold left2
+9471 hold up2
+9498 release up1
+9498 hold left1
+9500 press hp1 2
+9503 release left2
+9503 release up2
+9510 hold left2
+9510 hold up2
+9512 press mp2 8
+9522 release left1
+9522 hold down1
+9523 release left2
+9523 release up2
+9523 hold right2
+9523 hold down2
+9525 release down1
+9525 hold down1
+9525 hold right1
+9528 release down1
+9528 release right1
+9528 hold right1
+9531 press mp1 2
+9534 press lp1 2
+9537 press lp1 2
+9540 press mp1 2
+9543 press hp1 2
+9544 release right1
+9544 hold left1
+9546 press hp1 2
+9546 release right2
+9546 release down2
+9546 hold left2
+9546 hold down2
+9548 press mp2 2
+9558 release left1
+9558 hold left1
+9558 hold down1
+9563 press lk1 4
+9566 release left1
+9566 release down1
+9566 hold up1
+9566 press start1 4
+9568 press hk1 8
+9582 release left2
+9582 release down2
+9582 hold right2
+9583 press mk2 2
+9600 release up1
+9600 hold left1
+9603 release left1
+9603 hold down1
+9603 hold left1
+9606 release down1
+9606 release left1
+9606 hold down1
+9609 release down1
+9609 hold down1
+9609 hold right1
+9609 release right2
+9611 press lp2 8
+9612 release down1
+9612 release right1
+9612 hold right1
+9615 press lk1 4
+9631 hold up2
+9641 release right1
+9641 hold left1
+9644 release left1
+9644 hold down1
+9644 hold left1
+9647 release down1
+9647 release left1
+9647 hold down1
+9650 release down1
+9650 hold down1
+9650 hold right1
+9653 release down1
+9653 release right1
+9653 hold right1
+9656 release right1
+9656 hold up1
+9656 hold right1
+9659 release up1
+9659 release right1
+9659 hold up1
+9662 press lp1 4
+9669 release up2
+9669 hold left2
+9669 hold up2
+9670 press lk2 2
+9687 release up1
+9687 hold down1
+9690 release down1
+9690 hold down1
+9690 hold left1
+9693 release down1
+9693 release left1
+9693 hold left1
+9696 press mp1 4
+9699 release left2
+9699 release up2
+9699 hold down2
+9715 release left1
+9715 hold down1
+9733 release down2
+9733 hold right2
+9733 hold up2
+9733 press hk2 2
+9742 release right2
+9742 release up2
+9742 hold right2
+9742 hold down2
+9746 press lk2 8
+9775 release down1
+9775 hold up1
+9778 press mp1 4
+9781 release right2
+9781 release down2
+9781 hold down2
+9784 release down2
+9784 hold down2
+9784 hold right2
+9787 release down2
+9787 release right2
+9787 hold right2
+9790 press mp2 2
+9791 release up1
+9791 hold down1
+9793 press mp2 2
+9796 press mp2 2
+9799 press hp2 2
+9802 press lp2 2
+9802 release right2
+9802 hold down2
+9805 press lp2 2
+9805 release down2
+9805 hold down2
+9805 hold right2
+9808 release down2
+9808 release right2
+9808 hold right2
+9811 press mp2 4
+9832 release right2
+9832 hold down2
+9835 release down2
+9835 hold down2
+9835 hold left2
+9838 release down2
+9838 release left2
+9838 hold left2
+9841 press hp2 4
+9851 release down1
+9851 hold up1
+9854 press mp1 2
+9857 press lp1 2
+9860 press mp1 2
+9863 press lp1 2
+9866 press mp1 2
+9867 release left2
+9867 hold right2
+9867 hold down2
+9869 press hp1 2
+9875 release up1
+9875 hold right1
+9875 hold down1
+9883 release right2
+9883 release down2
+9883 hold right2
+9883 hold down2
+9885 press hk2 4
+9893 release right1
+9893 release down1
+9893 hold down1
+9896 release down1
+9896 hold down1
+9896 hold left1
+9896 release right2
+9896 release down2
+9896 hold down2
+9899 release down1
+9899 release left1
+9899 hold left1
+9900 press hp2 8
+9902 press lp1 4
+9903 release down2
+9903 hold up2
+9907 press lk2 2
+9917 release up2
+9917 hold left2
+9920 release left2
+9920 hold down2
+9923 release down2
+9923 hold down2
+9923 hold left2
+9926 press mk2 4
+9930 release left1
+9930 hold left1
+9942 release down2
+9942 release left2
+9942 hold right2
+9945 release right2
+9945 hold down2
+9948 release left1
+9948 hold left1
+9948 release down2
+9948 hold down2
+9948 hold right2
+9951 press mp2 4
+9955 release left1
+9955 hold down1
+9961 release down2
+9961 release right2
+9961 hold left2
+9962 press mp2 2
+9968 release left2
+9968 hold up2
+9971 press mp2 8
+9984 release up2
+9984 hold right2
+9987 release right2
+9987 hold down2
+9987 hold right2
+9990 release down2
+9990 release right2
+9990 hold down2
+9991 release down1
+9991 hold left1
+9993 release down2
+9993 hold down2
+9993 hold left2
+9994 release left1
+9994 hold down1
+9994 hold left1
+9996 release down2
+9996 release left2
+9996 hold left2
+9997 release down1
+9997 release left1
+9997 hold down1
+9999 release left2
+9999 hold up2
+9999 hold left2
+10000 release down1
+10000 hold down1
+10000 hold right1
+10002 release up2
+10002 release left2
+10002 hold up2
+10003 release down1
+10003 release right1
+10003 hold right1
+10005 press hp2 4
+10006 press hp1 4
+10016 release right1
+10016 hold down1
+10019 release down1
+10019 hold down1
+10019 hold right1
+10022 release down1
+10022 release right1
+10022 hold right1
+10025 press hp1 2
+10028 press mp1 2
+10028 release up2
+10028 hold down2
+10029 press hp2 4
+10031 press mp1 2
+10034 press lp1 2
+10037 press mp1 2
+10040 press lp1 2
+10042 release right1
+10042 hold right1
+10042 hold down1
+10061 release right1
+10061 release down1
+10061 press lp1 4
+10065 release down2
+10065 hold left2
+10079 hold right1
+10082 release right1
+10082 hold down1
+10082 hold right1
+10085 release down1
+10085 release right1
+10085 hold down1
+10088 release down1
+10088 hold down1
+10088 hold left1
+10091 release down1
+10091 release left1
+10091 hold left1
+10094 press hp1 2
+10097 press hp1 2
+10100 press lp1 2
+10101 release left2
+10101 hold left2
+10103 press mp1 2
+10106 press mp1 2
+10109 press mp1 2
+10114 release left1
+10114 hold down1
+10117 release down1
+10117 hold down1
+10117 hold left1
+10120 release down1
+10120 release left1
+10120 hold left1
+10123 press mk1 4
+10135 release left1
+10135 hold left1
+10138 release left1
+10138 hold down1
+10138 hold left1
+10141 release down1
+10141 release left1
+10141 hold down1
+10144 release down1
+10144 hold down1
+10144 hold right1
+10147 release down1
+10147 release right1
+10147 hold right1
+10150 press mp1 4
+10161 release left2
+10161 hold right2
+10164 press mp2 4
+10170 release right1
+10170 press start1 4
+10174 press lk1 8
+10186 release right2
+10186 hold left2
+10196 hold right1
+10196 hold down1
+10196 press hp1 2
+10223 release right1
+10223 release down1
+10223 hold right1
+10223 hold down1
+10225 release left2
+10225 hold down2
+10227 press hk1 8
+10230 press hk2 2
+10231 release down2
+10231 hold down2
+10234 release down2
+10234 hold down2
+10234 hold left2
+10237 release down2
+10237 release left2
+10237 hold left2
+10240 release right1
+10240 release down1
+10240 hold left1
+10240 press hk1 2
+10240 press hk2 4
+10267 release left2
+10267 hold right2
+10270 release right2
+10270 hold down2
+10270 hold right2
+10273 release down2
+10273 release right2
+10273 hold down2
+10276 release down2
+10276 hold down2
+10276 hold left2
+10277 release left1
+10277 hold down1
+10279 release down2
+10279 release left2
+10279 hold left2
+10282 press mp2 4
+10298 release down1
+10307 release left2
+10307 hold right2
+10309 press hp2 4
+10331 hold left1
+10334 release left1
+10334 hold down1
+10334 hold left1
+10337 release down1
+10337 release left1
+10337 hold down1
+10340 release down1
+10340 hold down1
+10340 hold right1
+10343 release down1
+10343 release right1
+10343 hold right1
+10343 release right2
+10343 hold right2
+10343 press mp2 8
+10346 press hp1 4
+10373 release right2
+10373 hold left2
+10373 hold up2
+10374 release right1
+10374 hold left1
+10374 hold down1
+10378 press mp1 8
+10385 release left2
+10385 release up2
+10385 hold left2
+10385 hold up2
+10390 press lk2 2
+10393 release left1
+10393 release down1
+10393 hold left1
+10393 release left2
+10393 release up2
+10393 hold left2
+10393 hold up2
+10396 release left1
+10396 hold down1
+10399 release down1
+10399 hold down1
+10399 hold left1
+10402 press hp1 2
+10405 press lp1 2
+10407 release left2
+10407 release up2
+10407 hold left2
+10408 press hp1 2
+10410 release left2
+10410 hold down2
+10410 hold left2
+10411 press hp1 2
+10413 release down2
+10413 release left2
+10413 hold down2
+10414 press hp1 2
+10416 release down2
+10416 hold down2
+10416 hold right2
+10417 press lp1 2
+10419 release down2
+10419 release right2
+10419 hold right2
+10422 press hk2 4
+10423 release down1
+10423 release left1
+10423 hold down1
+10432 release right2
+10432 hold right2
+10432 hold down2
+10441 release right2
+10441 release down2
+10441 hold right2
+10441 hold down2
+10445 press lk2 4
+10458 release down1
+10458 hold down1
+10461 release down1
+10461 hold down1
+10461 hold left1
+10463 release right2
+10463 release down2
+10463 hold left2
+10464 release down1
+10464 release left1
+10464 hold left1
+10467 press lp1 4
+10484 release left1
+10484 hold down1
+10510 release down1
+10510 hold right1
+10510 hold up1
+10513 press mk1 4
+10516 release right1
+10516 release up1
+10516 hold left1
+10519 release left1
+10519 hold down1
+10519 hold left1
+10522 release down1
+10522 release left1
+10522 hold down1
+10523 release left2
+10523 hold right2
+10525 release down1
+10525 hold down1
+10525 hold right1
+10526 press lk2 4
+10528 release down1
+10528 release right1
+10528 hold right1
+10531 press hp1 2
+10534 press mp1 2
+10537 press mp1 2
+10540 press mp1 2
+10543 press hp1 2
+10544 release right2
+10544 hold left2
+10546 press hp1 2
+10549 press mp2 8
+10554 release right1
+10554 hold right1
+10554 hold up1
+10559 press lp1 8
+10561 release left2
+10561 hold up2
+10576 release up2
+10576 hold down2
+10578 release right1
+10578 release up1
+10578 hold left1
+10578 hold up1
+10578 press hk1 2
+10579 release down2
+10579 hold down2
+10579 hold left2
+10582 release down2
+10582 release left2
+10582 hold left2
+10585 press hk2 4
+10597 release left1
+10597 release up1
+10597 hold left1
+10604 release left2
+10604 hold right2
+10616 release right2
+10616 hold left2
+10616 hold up2
+10618 press mp2 8
+10631 release left1
+10631 hold down1
+10632 press lk1 8
+10651 release left2
+10651 release up2
+10651 hold right2
+10651 hold up2
+10655 press mp2 4
+10657 release down1
+10657 hold right1
+10657 press start1 4
+10661 press hk1 8
+10670 release right2
+10670 release up2
+10670 hold down2
+10678 release right1
+10678 hold right1
+10679 release down2
+10679 hold right2
+10679 hold up2
+10680 press lk2 8
+10681 release right1
+10681 hold down1
+10681 hold right1
+10684 release down1
+10684 release right1
+10684 hold down1
+10686 release right2
+10686 release up2
+10687 release down1
+10687 hold down1
+10687 hold left1
+10690 release down1
+10690 release left1
+10690 hold left1
+10693 release left1
+10693 hold up1
+10693 hold left1
+10696 release up1
+10696 release left1
+10696 hold up1
+10699 press hp1 4
+10713 release up1
+10713 hold right1
+10715 hold right2
+10716 release right1
+10716 hold down1
+10716 hold right1
+10719 release down1
+10719 release right1
+10719 hold down1
+10722 release down1
+10722 hold down1
+10722 hold left1
+10725 release down1
+10725 release left1
+10725 hold left1
+10728 press lk1 4
+10752 release left1
+10752 hold right1
+10775 release right2
+10775 hold left2
+10778 press lp2 4
+10786 release right1
+10786 hold left1
+10807 release left2
+10807 hold right2
+10810 release right2
+10810 hold down2
+10810 hold right2
+10813 release down2
+10813 release right2
+10813 hold down2
+10816 release down2
+10816 hold down2
+10816 hold left2
+10819 release down2
+10819 release left2
+10819 hold left2
+10822 press hp2 4
+10834 release left2
+10834 hold down2
+10837 release down2
+10837 hold down2
+10837 hold left2
+10840 release down2
+10840 release left2
+10840 hold left2
+10843 press lk2 4
+10846 release left1
+10846 hold right1
+10849 press lk1 4
+10863 release left2
+10863 hold down2
+10866 press mp2 8
+10876 release right1
+10876 hold down1
+10879 release down1
+10879 hold down1
+10879 hold left1
+10882 release down1
+10882 release left1
+10882 hold left1
+10885 press lp1 2
+10887 release down2
+10887 hold right2
+10888 press mp1 2
+10888 press mk2 4
+10891 press hp1 2
+10894 press lp1 2
+10897 press hp1 2
+10900 press lp1 2
+10908 release left1
+10908 hold left1
+10910 release right2
+10910 hold down2
+10911 release left1
+10911 hold down1
+10911 hold left1
+10913 release down2
+10913 hold down2
+10913 hold right2
+10914 release down1
+10914 release left1
+10914 hold down1
+10916 release down2
+10916 release right2
+10916 hold right2
+10917 release down1
+10917 hold down1
+10917 hold right1
+10919 press lp2 4
+10920 release down1
+10920 release right1
+10920 hold right1
+10923 press mp1 2
+10926 press hp1 2
+10929 press mp1 2
+10932 press hp1 2
+10935 press mp1 2
+10938 press mp1 2
+10945 release right1
+10945 hold right1
+10945 hold up1
+10948 release right2
+10948 hold left2
+10949 press mp1 8
+10949 press hp2 2
+10979 release left2
+10979 hold up2
+10981 release right1
+10981 release up1
+10981 hold left1
+10981 hold up1
+10996 release left1
+10996 release up1
+10999 press mk1 4
+11009 release up2
+11009 hold down2
+11012 release down2
+11012 hold down2
+11012 hold right2
+11015 release down2
+11015 release right2
+11015 hold right2
+11018 press lk2 4
+11030 release right2
+11030 hold left2
+11031 hold right1
+11090 release left2
+11090 hold right2
+11091 release right1
+11091 hold left1
+11093 press lp2 2
+11094 press hp1 4
+11096 press mp2 2
+11099 press lp2 2
+11102 press mp2 2
+11105 press mp2 2
+11108 press hp2 2
+11108 release right2
+11108 hold right2
+11108 hold up2
+11110 press mk2 4
+11121 release left1
+11121 hold left1
+11124 release left1
+11124 hold down1
+11127 release down1
+11127 hold down1
+11127 hold left1
+11130 press lp1 4
+11139 release right2
+11139 release up2
+11139 hold down2
+11142 release down2
+11142 hold down2
+11142 hold left2
+11145 release down2
+11145 release left2
+11145 hold left2
+11148 press lk2 4
+11157 release down1
+11157 release left1
+11157 hold down1
+11175 release left2
+11175 hold right2
+11178 release right2
+11178 hold down2
+11178 hold right2
+11181 release down2
+11181 release right2
+11181 hold down2
+11184 release down2
+11184 hold down2
+11184 hold left2
+11187 release down2
+11187 release left2
+11187 hold left2
+11190 press mk2 4
+11217 release down1
+11217 hold up1
+11217 release left2
+11217 hold left2
+11217 hold down2
+11220 press lp1 2
+11223 press lp1 2
+11226 press lp1 2
+11229 press mp1 2
+11232 press hp1 2
+11235 press hp1 2
+11236 release up1
+11236 hold down1
+11240 release left2
+11240 release down2
+11240 hold left2
+11245 press hp2 2
+11247 release down1
+11247 hold right1
+11247 hold down1
+11248 release left2
+11248 hold right2
+11248 hold down2
+11249 press mp2 8
+11254 release right1
+11254 release down1
+11254 hold up1
+11256 release right2
+11256 release down2
+11256 press start2 4
+11259 press mk2 2
+11276 release up1
+11276 hold left1
+11281 press hk1 4
+11293 hold down2
+11296 release down2
+11296 hold down2
+11296 hold right2
+11299 release down2
+11299 release right2
+11299 hold right2
+11302 press mp2 4
+11311 release left1
+11311 hold right1
+11314 release right1
+11314 hold down1
+11317 release down1
+11317 hold down1
+11317 hold right1
+11320 press hp1 4
+11322 release right2
+11322 hold left2
+11327 press lp2 2
+11330 release down1
+11330 release right1
+11335 press lk1 2
+11346 release left2
+11346 hold left2
+11369 hold down1
+11381 release down1
+11381 hold left1
+11381 release left2
+11381 hold left2
+11384 release left1
+11384 hold down1
+11384 hold left1
+11384 release left2
+11384 hold down2
+11384 hold left2
+11387 release down1
+11387 release left1
+11387 hold down1
+11387 release down2
+11387 release left2
+11387 hold down2
+11390 release down1
+11390 hold down1
+11390 hold right1
+11390 release down2
+11390 hold down2
+11390 hold right2
+11393 release down1
+11393 release right1
+11393 hold right1
+11393 release down2
+11393 release right2
+11393 hold right2
+11396 press lk1 4
+11396 press lp2 2
+11399 press lp2 2
+11402 press mp2 2
+11405 press mp2 2
+11406 release right1
+11408 press lp2 2
+11408 release right2
+11408 hold left2
+11411 press mp2 2
+11411 release left2
+11411 hold down2
+11411 hold left2
+11414 release down2
+11414 release left2
+11414 hold down2
+11417 release down2
+11417 hold down2
+11417 hold right2
+11420 release down2
+11420 release right2
+11420 hold right2
+11423 press hp2 4
+11432 hold down1
+11450 release right2
+11450 hold down2
+11451 press mk2 8
+11466 release down2
+11466 hold right2
+11492 release down1
+11492 hold up1
+11495 press lp1 4
+11502 release right2
+11502 hold left2
+11504 press hp2 2
+11505 release up1
+11505 hold left1
+11505 hold down1
+11527 release left2
+11527 hold left2
+11530 release left2
+11530 hold down2
+11530 hold left2
+11533 release down2
+11533 release left2
+11533 hold down2
+11536 release down2
+11536 hold down2
+11536 hold right2
+11538 release left1
+11538 release down1
+11538 hold up1
+11539 release down2
+11539 release right2
+11539 hold right2
+11540 press hk1 4
+11542 release right2
+11542 hold up2
+11542 hold right2
+11545 release up2
+11545 release right2
+11545 hold up2
+11548 press mk2 4
+11549 release up1
+11549 hold down1
+11552 release down1
+11552 hold down1
+11552 hold left1
+11555 release down1
+11555 release left1
+11555 hold left1
+11558 press lp1 4
+11565 release up2
+11565 hold left2
+11568 release left2
+11568 hold down2
+11571 release down2
+11571 hold down2
+11571 hold left2
+11574 press lp2 4
+11577 release left1
+11577 hold right1
+11577 hold up1
+11577 press hk1 8
+11593 release down2
+11593 release left2
+11593 hold down2
+11597 press mp2 2
+11598 release right1
+11598 release up1
+11598 hold up1
+11604 release up1
+11604 hold left1
+11604 hold up1
+11607 release down2
+11607 hold left2
+11607 press mk2 8
+11625 release left2
+11625 hold down2
+11628 release down2
+11628 hold down2
+11628 hold right2
+11630 release left1
+11630 release up1
+11630 hold right1
+11630 hold up1
+11631 release down2
+11631 release right2
+11631 hold right2
+11634 press lp2 2
+11637 press mp2 2
+11640 press mp2 2
+11643 press lp2 2
+11646 press hp2 2
+11649 release right1
+11649 release up1
+11649 hold right1
+11649 hold down1
+11649 press hp2 2
+11661 release right2
+11661 hold down2
+11666 press mk2 4
+11673 release down2
+11673 hold down2
+11682 release right1
+11682 release down1
+11682 hold down1
+11685 press lp1 8
+11718 release down1
+11718 hold down1
+11733 release down2
+11733 hold up2
+11736 press lk2 4
+11747 release up2
+11747 hold left2
+11747 press start2 4
+11751 press mk2 4
+11778 release down1
+11778 hold up1
+11779 release left2
+11779 hold left2
+11779 hold up2
+11779 press hk2 8
+11781 press mp1 4
+11800 release left2
+11800 release up2
+11800 hold down2
+11809 release up1
+11809 hold left1
+11809 hold down1
+11829 release down2
+11829 hold right2
+11832 press lk2 8
+11840 release left1
+11840 release down1
+11840 hold left1
+11840 hold up1
+11845 press hk1 8
+11851 release right2
+11854 press hp2 2
+11869 hold left2
+11871 press hk2 2
+11879 release left1
+11879 release up1
+11879 hold up1
+11905 release left2
+11905 hold right2
+11905 hold down2
+11907 press hp2 4
+11916 release up1
+11916 hold right1
+11916 hold up1
+11918 press mk1 8
+11920 release right2
+11920 release down2
+11920 hold left2
+11953 release left2
+11953 hold down2
+11955 release right1
+11955 release up1
+11955 hold down1
+11955 press hp1 2
+11956 release down2
+11956 hold down2
+11956 hold right2
+11959 release down2
+11959 release right2
+11959 hold right2
+11962 press lp2 4
+11969 release down1
+11969 hold left1
+11969 press hk1 4
+11984 release right2
+11984 hold left2
+11987 release left2
+11987 hold down2
+11987 hold left2
+11990 release down2
+11990 release left2
+11990 hold down2
+11993 release down2
+11993 hold down2
+11993 hold right2
+11996 release down2
+11996 release right2
+11996 hold right2
+11999 press mp2 4
+12005 release left1
+12006 press lp1 2
+12017 release right2
+12017 hold down2
+12029 hold right1
+12050 release down2
+12050 hold left2
+12053 press mp2 8
+12065 release left2
+12065 hold down2
+12089 release right1
+12089 hold left1
+12092 press lp1 4
+12104 release down2
+12104 hold left2
+12104 hold down2
+12109 press hp2 4
+12116 release left1
+12116 hold down1
+12134 release left2
+12134 release down2
+12134 hold down2
+12152 release down1
+12152 hold right1
+12155 release right1
+12155 hold down1
+12155 hold right1
+12158 release down1
+12158 release right1
+12158 hold down1
+12161 release down1
+12161 hold down1
+12161 hold left1
+12164 release down1
+12164 release left1
+12164 hold left1
+12167 press mk1 4
+12190 release left1
+12191 press hp1 2
+12194 release down2
+12194 hold up2
+12197 press hp2 2
+12200 press lp2 2
+12203 press lp2 2
+12206 press lp2 2
+12209 press hp2 2
+12211 release up2
+12211 hold left2
+12211 hold up2
+12212 press lp2 2
+12229 release left2
+12229 release up2
+12229 hold left2
+12229 hold up2
+12230 press lk2 4
+12232 press hp1 8
+12257 hold down1
+12257 press lp1 4
+12259 release left2
+12259 release up2
+12259 hold left2
+12259 hold up2
+12260 press lk2 4
+12292 release down1
+12292 hold down1
+12295 release down1
+12295 hold down1
+12295 hold left1
+12298 release down1
+12298 release left1
+12298 hold left1
+12298 release left2
+12298 release up2
+12300 press mk2 8
+12301 press hk1 4
+12317 hold right2
+12320 release left1
+12328 hold left1
+12331 release left1
+12331 hold down1
+12331 hold left1
+12334 release down1
+12334 release left1
+12334 hold down1
+12337 release down1
+12337 hold down1
+12337 hold right1
+12340 release down1
+12340 release right1
+12340 hold right1
+12343 release right1
+12343 hold up1
+12343 hold right1
+12346 release up1
+12346 release right1
+12346 hold up1
+12349 press lp1 4
+12376 release up1
+12376 hold left1
+12377 release right2
+12377 hold left2
+12380 press lk2 4
+12400 release left2
+12400 hold right2
+12401 release left1
+12401 hold right1
+12402 press hp1 8
+12403 release right2
+12403 hold down2
+12403 hold right2
+12406 release down2
+12406 release right2
+12406 hold down2
+12409 release down2
+12409 hold down2
+12409 hold left2
+12412 release down2
+12412 release left2
+12412 hold left2
+12415 press lk2 4
+12432 release right1
+12432 hold down1
+12433 press mk1 4
+12437 release left2
+12437 hold down2
+12461 release down1
+12461 hold right1
+12461 hold up1
+12465 press mp1 2
+12488 release right1
+12488 release up1
+12488 press start1 4
+12497 release down2
+12497 hold up2
+12500 press hp2 4
+12521 hold right1
+12521 hold up1
+12525 release up2
+12525 hold left2
+12525 hold up2
+12526 press hp1 2
+12528 press lk2 2
+12533 release right1
+12533 release up1
+12533 hold left1
+12533 hold down1
+12545 release left2
+12545 release up2
+12545 hold left2
+12548 release left2
+12548 hold down2
+12551 release down2
+12551 hold down2
+12551 hold left2
+12554 press hp2 2
+12557 press hp2 2
+12560 press lp2 2
+12563 release left1
+12563 release down1
+12563 hold up1
+12563 press lp2 2
+12566 press hp2 2
+12567 press mp1 4
+12569 press hp2 2
+12578 release down2
+12578 release left2
+12578 hold left2
+12578 hold down2
+12585 release left2
+12585 release down2
+12585 hold down2
+12593 release up1
+12593 hold left1
+12596 release left1
+12596 hold down1
+12596 hold left1
+12597 release down2
+12597 hold down2
+12599 release down1
+12599 release left1
+12599 hold down1
+12602 release down1
+12602 hold down1
+12602 hold right1
+12605 release down1
+12605 release right1
+12605 hold right1
+12606 release down2
+12606 hold left2
+12606 hold up2
+12606 press hk2 2
+12608 press lp1 4
+12613 release left2
+12613 release up2
+12613 hold right2
+12613 hold down2
+12617 press lp2 8
+12619 release right1
+12619 hold right1
+12619 hold up1
+12623 release right2
+12623 release down2
+12623 hold left2
+12626 release left2
+12626 hold down2
+12626 hold left2
+12627 release right1
+12627 release up1
+12627 hold left1
+12627 hold down1
+12629 release down2
+12629 release left2
+12629 hold down2
+12632 release down2
+12632 hold down2
+12632 hold right2
+12635 release down2
+12635 release right2
+12635 hold right2
+12638 release right2
+12638 hold up2
+12638 hold right2
+12641 release left1
+12641 release down1
+12641 hold right1
+12641 hold up1
+12641 release up2
+12641 release right2
+12641 hold up2
+12644 press mp2 4
+12646 press mk1 4
+12668 release right1
+12668 release up1
+12668 hold down1
+12668 press start1 4
+12672 release up2
+12672 hold left2
+12684 release down1
+12684 hold right1
+12687 press lk1 4
+12691 release left2
+12691 hold right2
+12691 hold down2
+12700 release right1
+12700 hold left1
+12706 release right2
+12706 release down2
+12737 hold left2
+12760 release left1
+12760 hold right1
+12763 press mp1 2
+12766 press mp1 2
+12769 press mp1 2
+12772 press mp1 2
+12775 press hp1 2
+12778 press hp1 2
+12792 release right1
+12792 hold right1
+12792 hold down1
+12796 press hk1 2
+12797 release left2
+12797 hold right2
+12800 press lk2 4
+12815 release right1
+12815 release down1
+12815 hold right1
+12818 press lk1 4
+12825 release right2
+12825 hold up2
+12828 press mk2 2
+12850 release up2
+12850 hold right2
+12850 hold up2
+12853 release right1
+12853 hold left1
+12853 press hp2 2
+12856 release left1
+12856 hold down1
+12859 release down1
+12859 hold down1
+12859 hold left1
+12862 press lk1 4
+12885 release down1
+12885 release left1
+12885 hold left1
+12887 release right2
+12887 release up2
+12887 hold right2
+12887 hold up2
+12888 press hk2 2
+12893 release right2
+12893 release up2
+12893 hold down2
+12896 release down2
+12896 hold down2
+12896 hold right2
+12899 release down2
+12899 release right2
+12899 hold right2
+12902 press hk2 4
+12918 release left1
+12918 hold down1
+12920 release right2
+12920 hold down2
+12924 press hk2 4
+12937 release down2
+12937 hold down2
+12978 release down1
+12978 hold up1
+12981 press mp1 4
+12991 release up1
+12997 release down2
+12997 hold up2
+13000 press lp2 4
+13016 hold up1
+13019 press lk1 8
+13026 release up2
+13028 press lk2 8
+13041 release up1
+13041 hold right1
+13046 press mp1 4
+13056 hold left2
+13059 release left2
+13059 hold down2
+13062 release down2
+13062 hold down2
+13062 hold left2
+13065 press mp2 4
+13080 release right1
+13080 hold left1
+13082 press mp1 8
+13092 release down2
+13092 release left2
+13092 hold right2
+13095 release right2
+13095 hold down2
+13095 hold right2
+13098 release down2
+13098 release right2
+13098 hold down2
+13101 release down2
+13101 hold down2
+13101 hold left2
+13104 release down2
+13104 release left2
+13104 hold left2
+13105 release left1
+13105 hold down1
+13107 press mp2 4
+13108 release down1
+13108 hold down1
+13108 hold left1
+13111 release down1
+13111 release left1
+13111 hold left1
+13114 press hp1 4
+13132 release left2
+13132 hold down2
+13132 press mk2 2
+13140 release left1
+13140 hold down1
+13167 release down2
+13167 hold left2
+13167 hold up2
+13171 press mk2 2
+13187 release left2
+13187 release up2
+13187 hold up2
+13200 release down1
+13200 hold up1
+13203 press mk1 4
+13217 release up2
+13217 hold left2
+13220 release left2
+13220 hold down2
+13220 hold left2
+13223 release down2
+13223 release left2
+13223 hold down2
+13226 release down2
+13226 hold down2
+13226 hold right2
+13227 release up1
+13227 hold left1
+13229 release down2
+13229 release right2
+13229 hold right2
+13232 press lk2 4
+13248 release right2
+13248 hold left2
+13248 hold down2
+13255 release left1
+13255 hold right1
+13255 hold down1
+13259 press hp1 8
+13270 release right1
+13270 release down1
+13270 hold down1
+13272 press mp1 8
+13276 release left2
+13276 release down2
+13289 hold down2
+13305 release down1
+13305 hold down1
+13308 release down1
+13308 hold down1
+13308 hold left1
+13309 release down2
+13309 hold left2
+13309 hold up2
+13311 release down1
+13311 release left1
+13311 hold left1
+13311 press mk2 4
+13314 press hp1 4
+13324 release left2
+13324 release up2
+13324 hold down2
+13327 release down2
+13327 hold down2
+13327 hold left2
+13330 release down2
+13330 release left2
+13330 hold left2
+13333 release left1
+13333 hold down1
+13333 press lp2 4
+13336 release down1
+13336 hold down1
+13336 hold right1
+13339 release down1
+13339 release right1
+13339 hold right1
+13342 press mk1 4
+13353 release left2
+13353 hold right2
+13354 press hp2 4
+13355 release right1
+13355 hold right1
+13355 hold up1
+13355 press mp1 4
+13389 release right1
+13389 release up1
+13389 hold left1
+13389 press hk1 2
+13391 release right2
+13391 hold down2
+13394 release down2
+13394 hold down2
+13394 hold left2
+13397 release down2
+13397 release left2
+13397 hold left2
+13398 release left1
+13398 hold left1
+13400 press hk2 4
+13418 release left2
+13418 hold down2
+13426 release down2
+13426 hold left2
+13429 release left2
+13429 hold down2
+13429 hold left2
+13432 release down2
+13432 release left2
+13432 hold down2
+13435 release down2
+13435 hold down2
+13435 hold right2
+13438 release down2
+13438 release right2
+13438 hold right2
+13441 release right2
+13441 hold up2
+13441 hold right2
+13444 release up2
+13444 release right2
+13444 hold up2
+13447 press lp2 4
+13458 release left1
+13458 hold right1
+13460 release up2
+13460 hold left2
+13460 hold up2
+13461 press hp1 4
+13472 release left2
+13472 release up2
+13472 hold right2
+13475 release right2
+13475 hold down2
+13478 release down2
+13478 hold down2
+13478 hold right2
+13481 press mp2 4
+13487 release right1
+13487 hold right1
+13487 hold up1
+13501 release down2
+13501 release right2
+13501 hold down2
+13502 release right1
+13502 release up1
+13502 hold left1
+13502 hold up1
+13516 release left1
+13516 release up1
+13516 hold down1
+13561 release down2
+13561 hold up2
+13564 press lp2 4
+13576 release down1
+13576 hold up1
+13579 press hk1 4
+13587 release up2
+13587 hold down2
+13590 release down2
+13590 hold down2
+13590 hold left2
+13593 release down2
+13593 release left2
+13593 hold left2
+13596 press lp2 4
+13604 release up1
+13604 hold left1
+13604 hold down1
+13607 press mk1 2
+13612 release left2
+13612 hold left2
+13615 release left2
+13615 hold down2
+13618 release down2
+13618 hold down2
+13618 hold left2
+13621 press mp2 4
+13625 release left1
+13625 release down1
+13625 hold right1
+13636 release right1
+13636 hold down1
+13642 release down2
+13642 release left2
+13642 hold down2
+13645 release down2
+13645 hold down2
+13645 hold right2
+13648 release down2
+13648 release right2
+13648 hold right2
+13651 press lp2 4
+13662 release right2
+13662 hold down2
+13696 release down1
+13696 hold up1
+13699 press mk1 4
+13713 release up1
+13713 hold down1
+13722 release down2
+13722 hold up2
+13725 press hk2 4
+13753 release up2
+13753 hold down2
+13757 press hk2 8
+13765 release down2
+13765 hold down2
+13768 release down2
+13768 hold down2
+13768 hold right2
+13771 release down2
+13771 release right2
+13771 hold right2
+13773 release down1
+13773 hold up1
+13774 press lk2 4
+13776 press hk1 4
+13791 release right2
+13797 release up1
+13797 hold right1
+13800 release right1
+13800 hold down1
+13800 hold right1
+13803 release down1
+13803 release right1
+13803 hold down1
+13806 release down1
+13806 hold down1
+13806 hold left1
+13809 release down1
+13809 release left1
+13809 hold left1
+13812 press mk1 4
+13817 hold right2
+13817 hold down2
+13817 press mp2 8
+13825 release left1
+13825 hold right1
+13825 hold down1
+13830 press lk1 2
+13831 release right1
+13831 release down1
+13831 hold right1
+13831 hold down1
+13836 press hk1 4
+13840 release right2
+13840 release down2
+13840 hold right2
+13843 press mk2 8
+13852 release right1
+13852 release down1
+13852 hold down1
+13852 release right2
+13852 hold down2
+13854 press lk2 8
+13855 release down1
+13855 hold down1
+13855 hold left1
+13858 release down1
+13858 release left1
+13858 hold left1
+13861 press lp1 4
+13883 release down2
+13883 hold left2
+13886 release left2
+13886 hold down2
+13886 hold left2
+13888 release left1
+13888 hold left1
+13888 hold down1
+13889 release down2
+13889 release left2
+13889 hold down2
+13891 press mp1 4
+13892 release down2
+13892 hold down2
+13892 hold right2
+13895 release left1
+13895 release down1
+13895 hold right1
+13895 hold up1
+13895 release down2
+13895 release right2
+13895 hold right2
+13896 press mp1 2
+13898 release right2
+13898 hold up2
+13898 hold right2
+13901 release up2
+13901 release right2
+13901 hold up2
+13904 press mk2 4
+13915 release right1
+13915 release up1
+13915 hold down1
+13921 release up2
+13921 hold right2
+13924 press lk2 4
+13941 release right2
+13941 hold right2
+13941 hold down2
+13955 release right2
+13955 release down2
+13961 hold left2
+13965 press lp2 4
+13975 release down1
+13975 hold up1
+13978 press hp1 4
+13989 release left2
+13989 hold left2
+13989 hold up2
+13993 press hk2 8
+13998 release up1
+13998 hold left1
+14001 press hp1 2
+14007 release left2
+14007 release up2
+14007 hold left2
+14007 hold up2
+14007 press mp2 4
+14014 release left2
+14014 release up2
+14014 hold right2
+14014 hold down2
+14018 press mp2 4
+14024 release left1
+14024 hold left1
+14027 release left1
+14027 hold down1
+14027 hold left1
+14030 release down1
+14030 release left1
+14030 hold down1
+14033 release down1
+14033 hold down1
+14033 hold right1
+14036 release down1
+14036 release right1
+14036 hold right1
+14039 release right1
+14039 hold up1
+14039 hold right1
+14042 release up1
+14042 release right1
+14042 hold up1
+14045 press hp1 4
+14051 release right2
+14051 release down2
+14051 hold left2
+14054 release left2
+14054 hold down2
+14054 hold left2
+14057 release down2
+14057 release left2
+14057 hold down2
+14060 release down2
+14060 hold down2
+14060 hold right2
+14063 release down2
+14063 release right2
+14063 hold right2
+14066 press hk2 4
+14068 release up1
+14068 hold down1
+14088 release right2
+14088 hold up2
+14095 release up2
+14095 hold right2
+14095 hold up2
+14099 press hk2 2
+14112 release right2
+14112 release up2
+14112 hold right2
+14115 press mp2 8
+14128 release down1
+14128 hold up1
+14131 press mp1 4
+14140 release right2
+14140 hold up2
+14146 release up2
+14146 hold right2
+14149 release right2
+14149 hold down2
+14149 hold right2
+14152 release up1
+14152 hold left1
+14152 release down2
+14152 release right2
+14152 hold down2
+14155 release down2
+14155 hold down2
+14155 hold left2
+14158 release down2
+14158 release left2
+14158 hold left2
+14161 press lk2 4
+14185 release left2
+14185 hold left2
+14188 release left1
+14188 hold right1
+14188 hold down1
+14198 release right1
+14198 release down1
+14198 hold up1
+14201 press hp1 8
+14234 release up1
+14234 hold left1
+14237 release left1
+14237 hold down1
+14237 hold left1
+14240 release down1
+14240 release left1
+14240 hold down1
+14243 release down1
+14243 hold down1
+14243 hold right1
+14245 release left2
+14245 hold right2
+14246 release down1
+14246 release right1
+14246 hold right1
+14248 press mp2 4
+14249 press hp1 4
+14262 release right1
+14262 hold left1
+14262 hold down1
+14264 release right2
+14264 hold left2
+14280 release left1
+14280 release down1
+14280 hold right1
+14280 hold up1
+14280 press mp1 2
+14312 release right1
+14312 release up1
+14312 hold right1
+14312 hold up1
+14312 press mk1 4
+14324 release left2
+14324 hold right2
+14326 release right1
+14326 release up1
+14326 hold right1
+14327 press hp2 4
+14329 release right1
+14329 hold down1
+14329 hold right1
+14332 release down1
+14332 release right1
+14332 hold down1
+14335 release down1
+14335 hold down1
+14335 hold left1
+14338 release down1
+14338 release left1
+14338 hold left1
+14339 release right2
+14339 hold up2
+14341 press mk1 4
+14366 release up2
+14366 hold down2
+14369 release down2
+14369 hold down2
+14369 hold left2
+14370 release left1
+14370 hold down1
+14372 release down2
+14372 release left2
+14372 hold left2
+14373 release down1
+14373 hold down1
+14373 hold right1
+14375 press lp2 2
+14376 release down1
+14376 release right1
+14376 hold right1
+14378 press hp2 2
+14379 press lp1 4
+14381 press hp2 2
+14384 press mp2 2
+14387 press lp2 2
+14390 press mp2 2
+14394 release right1
+14394 hold right1
+14396 press hk1 4
+14404 release left2
+14404 hold left2
+14404 hold up2
+14404 press hk2 8
+14430 release left2
+14430 release up2
+14430 hold right2
+14430 hold down2
+14431 release right1
+14431 hold down1
+14434 release down1
+14434 hold down1
+14434 hold right1
+14437 release down1
+14437 release right1
+14437 hold right1
+14440 press hp1 4
+14447 release right2
+14447 release down2
+14447 hold down2
+14450 release down2
+14450 hold down2
+14450 hold left2
+14452 release right1
+14452 press mp1 8
+14453 release down2
+14453 release left2
+14453 hold left2
+14456 press mk2 4
+14483 release left2
+14483 hold left2
+14483 hold up2
+14491 hold right1
+14491 hold up1
+14491 press start1 4
+14496 press mp1 2
+14502 release left2
+14502 release up2
+14502 hold down2
+14507 press mp2 4
+14520 release down2
+14520 hold right2
+14525 release right1
+14525 release up1
+14525 hold right1
+14527 press mp1 2
+14531 release right2
+14531 hold right2
+14531 hold down2
+14551 release right2
+14551 release down2
+14551 hold right2
+14561 release right1
+14561 hold right1
+14564 release right1
+14564 hold down1
+14564 hold right1
+14567 release down1
+14567 release right1
+14567 hold down1
+14570 release down1
+14570 hold down1
+14570 hold left1
+14573 release down1
+14573 release left1
+14573 hold left1
+14576 press hk1 4
+14586 release left1
+14586 hold left1
+14586 hold down1
+14598 release left1
+14598 release down1
+14598 hold left1
+14611 release right2
+14611 hold left2
+14614 press mp2 2
+14617 press hp2 2
+14620 press lp2 2
+14623 press lp2 2
+14626 press lp2 2
+14627 release left1
+14627 hold left1
+14627 hold up1
+14629 press hp2 2
+14632 press lk1 4
+14638 release left2
+14638 hold right2
+14638 hold down2
+14642 press hk2 8
+14644 release right2
+14644 release down2
+14644 hold left2
+14647 release left2
+14647 hold down2
+14647 hold left2
+14650 release down2
+14650 release left2
+14650 hold down2
+14653 release down2
+14653 hold down2
+14653 hold right2
+14656 release left1
+14656 release up1
+14656 release down2
+14656 release right2
+14656 hold right2
+14659 press hk2 4
+14674 hold left1
+14674 hold up1
+14676 press hk1 4
+14683 release right2
+14683 hold left2
+14683 hold up2
+14708 release left2
+14708 release up2
+14708 hold left2
+14710 release left1
+14710 release up1
+14710 hold up1
+14711 press lk1 8
+14737 release up1
+14737 hold right1
+14737 hold down1
+14740 press lp1 4
+14750 release right1
+14750 release down1
+14750 hold right1
+14750 hold down1
+14755 press lk1 8
+14768 release left2
+14768 hold right2
+14771 press hk2 4
+14782 release right2
+14782 hold right2
+14784 release right1
+14784 release down1
+14784 hold right1
+14784 hold down1
+14785 press mk2 8
+14787 press lk1 2
+14815 release right2
+14815 hold right2
+14815 hold up2
+14818 release right1
+14818 release down1
+14818 hold right1
+14818 hold down1
+14818 press mp2 2
+14820 press hk1 2
+14825 release right2
+14825 release up2
+14825 hold right2
+14828 press mk2 2
+14846 release right2
+14847 press mk2 2
+14857 release right1
+14857 release down1
+14857 hold down1
+14880 hold left2
+14880 hold down2
+14891 release down1
+14891 hold down1
+14894 release down1
+14894 hold down1
+14894 hold right1
+14897 release down1
+14897 release right1
+14897 hold right1
+14899 release left2
+14899 release down2
+14899 hold right2
+14899 hold up2
+14900 press hk1 4
+14904 press hp2 2
+14919 release right1
+14919 hold down1
+14922 release down1
+14922 hold down1
+14922 hold left1
+14925 release down1
+14925 release left1
+14925 hold left1
+14928 press mk1 4
+14937 release right2
+14937 release up2
+14937 hold left2
+14937 hold up2
+14937 press start2 4
+14939 press hk2 2
+14953 release left2
+14953 release up2
+14953 hold down2
+14954 release left1
+14954 hold right1
+14956 release down2
+14956 hold down2
+14956 hold right2
+14957 release right1
+14957 hold down1
+14957 hold right1
+14959 release down2
+14959 release right2
+14959 hold right2
+14960 release down1
+14960 release right1
+14960 hold down1
+14962 press hp2 4
+14963 release down1
+14963 hold down1
+14963 hold left1
+14966 release down1
+14966 release left1
+14966 hold left1
+14969 release left1
+14969 hold up1
+14969 hold left1
+14972 release up1
+14972 release left1
+14972 hold up1
+14975 press lk1 4
+14979 release right2
+14979 hold up2
+14984 press lk2 4
+14985 release up1
+14985 hold left1
+14988 release left1
+14988 hold down1
+14991 release down1
+14991 hold down1
+14991 hold left1
+14994 press lk1 4
+14998 release up2
+14998 hold right2
+14998 hold down2
+15019 release down1
+15019 release left1
+15019 hold down1
+15021 press hk1 2
+15022 release right2
+15022 release down2
+15022 hold down2
+15025 release down2
+15025 hold down2
+15025 hold right2
+15028 release down2
+15028 release right2
+15028 hold right2
+15031 press hp2 4
+15044 release right2
+15044 hold right2
+15057 release down1
+15057 hold down1
+15060 release down1
+15060 hold down1
+15060 hold left1
+15063 release down1
+15063 release left1
+15063 hold left1
+15063 release right2
+15063 hold left2
+15063 hold down2
+15063 press lp2 8
+15066 press lp1 2
+15069 press hp1 2
+15072 press lp1 2
+15075 press mp1 2
+15078 press hp1 2
+15081 press mp1 2
+15081 release left2
+15081 release down2
+15083 release left1
+15083 hold up1
+15083 press mp1 2
+15086 press mk2 4
+15108 hold right2
+15112 release up1
+15112 hold left1
+15112 hold up1
+15116 press lk1 8
+15119 release right2
+15119 hold right2
+15122 release right2
+15122 hold down2
+15122 hold right2
+15125 release down2
+15125 release right2
+15125 hold down2
+15128 release down2
+15128 hold down2
+15128 hold left2
+15131 release down2
+15131 release left2
+15131 hold left2
+15134 press mp2 4
+15146 release left1
+15146 release up1
+15146 hold left1
+15146 release left2
+15146 hold down2
+15164 release left1
+15164 hold down1
+15206 release down2
+15206 hold up2
+15209 press mk2 4
+15224 release down1
+15224 hold up1
+15227 press mk1 4
+15229 release up2
+15229 hold left2
+15232 release left2
+15232 hold down2
+15235 release down2
+15235 hold down2
+15235 hold left2
+15238 press lp2 4
+15243 release up1
+15243 hold up1
+15245 press hp1 4
+15252 release up1
+15252 hold right1
+15252 release down2
+15252 release left2
+15252 hold left2
+15252 hold up2
+15254 press lp2 8
+15255 release right1
+15255 hold down1
+15255 hold right1
+15258 release down1
+15258 release right1
+15258 hold down1
+15258 release left2
+15258 release up2
+15258 hold left2
+15261 release down1
+15261 hold down1
+15261 hold left1
+15261 release left2
+15261 hold down2
+15261 hold left2
+15264 release down1
+15264 release left1
+15264 hold left1
+15264 release down2
+15264 release left2
+15264 hold down2
+15267 release left1
+15267 hold up1
+15267 hold left1
+15267 release down2
+15267 hold down2
+15267 hold right2
+15270 release up1
+15270 release left1
+15270 hold up1
+15270 release down2
+15270 release right2
+15270 hold right2
+15273 press hp1 4
+15273 press lp2 2
+15276 press hp2 2
+15279 press hp2 2
+15282 press lp2 2
+15285 press hp2 2
+15288 press hp2 2
+15297 release up1
+15297 hold left1
+15297 hold up1
+15298 release right2
+15298 hold right2
+15301 release right2
+15301 hold down2
+15304 release down2
+15304 hold down2
+15304 hold right2
+15307 press lk2 4
+15313 release left1
+15313 release up1
+15313 hold right1
+15316 release right1
+15316 hold down1
+15319 release down1
+15319 hold down1
+15319 hold right1
+15322 press mp1 4
+15328 release down2
+15328 release right2
+15328 hold left2
+15328 hold down2
+15334 release down1
+15334 release right1
+15334 hold left1
+15334 hold up1
+15341 release left1
+15341 release up1
+15341 hold right1
+15344 release right1
+15344 hold down1
+15344 hold right1
+15347 release down1
+15347 release right1
+15347 hold down1
+15350 release down1
+15350 hold down1
+15350 hold left1
+15353 release down1
+15353 release left1
+15353 hold left1
+15355 release left2
+15355 release down2
+15355 hold down2
+15356 press hp1 4
+15371 release down2
+15371 hold right2
+15374 release right2
+15374 hold down2
+15374 hold right2
+15375 release left1
+15375 hold up1
+15375 press start1 4
+15377 release down2
+15377 release right2
+15377 hold down2
+15380 release down2
+15380 hold down2
+15380 hold left2
+15383 release down2
+15383 release left2
+15383 hold left2
+15386 press mk2 4
+15398 release up1
+15398 hold left1
+15401 release left1
+15401 hold down1
+15401 hold left1
+15402 release left2
+15402 hold down2
+15404 release down1
+15404 release left1
+15404 hold down1
+15405 press hp2 4
+15407 release down1
+15407 hold down1
+15407 hold right1
+15410 release down1
+15410 release right1
+15410 hold right1
+15413 press mp1 4
+15424 release right1
+15424 hold left1
+15424 hold up1
+15428 press lk1 2
+15430 release left1
+15430 release up1
+15430 hold down1
+15433 release down1
+15433 hold down1
+15433 hold right1
+15435 release down2
+15435 hold left2
+15435 hold down2
+15435 press start2 4
+15436 release down1
+15436 release right1
+15436 hold right1
+15439 press lp1 4
+15446 release left2
+15446 release down2
+15446 hold right2
+15449 release right2
+15449 hold down2
+15449 hold right2
+15452 release down2
+15452 release right2
+15452 hold down2
+15455 release down2
+15455 hold down2
+15455 hold left2
+15458 release down2
+15458 release left2
+15458 hold left2
+15461 release right1
+15461 hold right1
+15461 hold down1
+15461 press hk2 4
+15477 release right1
+15477 release down1
+15477 hold left1
+15477 hold up1
+15485 release left2
+15485 hold left2
+15510 release left2
+15511 release left1
+15511 release up1
+15511 hold down1
+15514 release down1
+15514 hold down1
+15514 hold left1
+15514 press mp2 2
+15517 release down1
+15517 release left1
+15517 hold left1
+15520 press hp1 4
+15532 hold right2
+15535 release left1
+15535 hold down1
+15535 release right2
+15535 hold down2
+15535 hold right2
+15538 release down2
+15538 release right2
+15538 hold down2
+15541 release down2
+15541 hold down2
+15541 hold left2
+15544 release down2
+15544 release left2
+15544 hold left2
+15547 press lp2 4
+15572 release left2
+15572 hold left2
+15573 press mp2 4
+15593 release left2
+15593 hold right2
+15593 hold down2
+15595 release down1
+15595 hold up1
+15595 press mk2 8
+15598 press lp1 4
+15605 release right2
+15605 release down2
+15605 hold down2
+15619 release up1
+15624 press hk1 8
+15643 release down2
+15643 hold left2
+15646 release left2
+15646 hold down2
+15646 hold left2
+15649 release down2
+15649 release left2
+15649 hold down2
+15652 release down2
+15652 hold down2
+15652 hold right2
+15655 release down2
+15655 release right2
+15655 hold right2
+15656 hold left1
+15658 press mp2 4
+15659 release left1
+15659 hold down1
+15659 hold left1
+15662 release down1
+15662 release left1
+15662 hold down1
+15665 release down1
+15665 hold down1
+15665 hold right1
+15668 release down1
+15668 release right1
+15668 hold right1
+15671 press mp1 2
+15674 press hp1 2
+15677 press hp1 2
+15680 press hp1 2
+15683 press hp1 2
+15684 release right2
+15684 hold left2
+15686 press mp1 2
+15694 release right1
+15694 hold left1
+15720 release left2
+15720 hold right2
+15721 press hp2 8
+15754 release left1
+15754 hold right1
+15755 release right2
+15757 press lp1 4
+15778 release right1
+15778 hold up1
+15780 hold left2
+15780 hold down2
+15783 press lk1 4
+15783 press lp2 4
+15790 release up1
+15790 hold left1
+15792 release left2
+15792 release down2
+15792 hold right2
+15792 hold down2
+15793 release left1
+15793 hold down1
+15793 hold left1
+15796 release down1
+15796 release left1
+15796 hold down1
+15799 release down1
+15799 hold down1
+15799 hold right1
+15802 release down1
+15802 release right1
+15802 hold right1
+15805 press hp1 4
+15817 release right2
+15817 release down2
+15817 hold left2
+15823 release right1
+15825 press hp1 4
+15839 hold right1
+15839 hold up1
+15840 press lk1 2
+15845 release right1
+15845 release up1
+15845 hold left1
+15845 hold up1
+15846 press mp1 2
+15854 release left1
+15854 release up1
+15854 hold right1
+15857 release right1
+15857 hold down1
+15857 hold right1
+15860 release down1
+15860 release right1
+15860 hold down1
+15863 release down1
+15863 hold down1
+15863 hold left1
+15866 release down1
+15866 release left1
+15866 hold left1
+15869 press mk1 4
+15877 release left2
+15877 hold right2
+15880 press lp2 2
+15883 press mp2 2
+15886 press mp2 2
+15889 press hp2 2
+15890 release left1
+15890 hold right1
+15890 hold down1
+15892 press mp2 2
+15895 press mk1 2
+15895 press lp2 2
+15903 release right2
+15903 hold left2
+15903 hold down2
+15905 press lp2 8
+15927 release right1
+15927 release down1
+15927 hold down1
+15930 release down1
+15930 hold down1
+15930 hold left1
+15933 release down1
+15933 release left1
+15933 hold left1
+15936 press lp1 2
+15939 press hp1 2
+15942 press lp1 2
+15942 release left2
+15942 release down2
+15942 hold left2
+15942 hold up2
+15945 press lp1 2
+15946 press lp2 8
+15948 press mp1 2
+15950 release left1
+15950 hold down1
+15951 press mp1 2
+15961 release down1
+15961 hold left1
+15961 hold down1
+15964 press mk1 8
+15969 release left2
+15969 release up2
+15969 hold right2
+15973 press mp2 8
+15975 release left1
+15975 release down1
+15981 release right2
+15981 hold right2
+15984 release right2
+15984 hold down2
+15984 hold right2
+15987 release down2
+15987 release right2
+15987 hold down2
+15990 release down2
+15990 hold down2
+15990 hold left2
+15993 release down2
+15993 release left2
+15993 hold left2
+15996 hold down1
+15996 press lp2 4
+15999 release down1
+15999 hold down1
+15999 hold left1
+16002 release down1
+16002 release left1
+16002 hold left1
+16005 press hp1 2
+16008 press lp1 2
+16011 press mp1 2
+16014 press mp1 2
+16017 press hp1 2
+16018 release left2
+16018 hold up2
+16020 press hp1 2
+16022 press hp2 4
+16024 release up2
+16024 hold left2
+16026 press lk2 2
+16032 release left1
+16032 hold down1
+16035 release down1
+16035 hold down1
+16035 hold right1
+16038 release down1
+16038 release right1
+16038 hold right1
+16041 press hk1 4
+16058 release left2
+16058 hold right2
+16063 release right1
+16063 hold right1
+16084 release right1
+16084 hold left1
+16084 hold up1
+16118 release right2
+16118 hold left2
+16119 release left1
+16119 release up1
+16119 hold down1
+16121 press lp2 4
+16135 release left2
+16135 hold down2
+16145 release down1
+16145 hold right1
+16145 hold up1
+16184 release right1
+16184 release up1
+16184 hold right1
+16188 press lk1 2
+16193 release right1
+16193 hold left1
+16193 hold down1
+16194 press lk1 4
+16195 release down2
+16195 hold up2
+16198 press hp2 4
+16215 release up2
+16215 hold left2
+16218 release left2
+16218 hold down2
+16219 release left1
+16219 release down1
+16219 hold right1
+16219 hold up1
+16221 release down2
+16221 hold down2
+16221 hold left2
+16223 press lp1 4
+16224 press mp2 4
+16234 release down2
+16234 release left2
+16234 hold down2
+16238 press mp2 4
+16254 release right1
+16254 release up1
+16254 hold down1
+16258 press hp1 2
+16260 release down2
+16260 hold left2
+16263 release left2
+16263 hold down2
+16263 hold left2
+16266 release down2
+16266 release left2
+16266 hold down2
+16269 release down2
+16269 hold down2
+16269 hold right2
+16272 release down2
+16272 release right2
+16272 hold right2
+16275 release down1
+16275 hold right1
+16275 press lp2 4
+16303 release right2
+16303 hold down2
+16306 release down2
+16306 hold down2
+16306 hold left2
+16308 release right1
+16308 hold left1
+16308 hold up1
+16309 release down2
+16309 release left2
+16309 hold left2
+16312 press hp2 2
+16315 press hp2 2
+16318 press lp2 2
+16321 press mp2 2
+16324 press hp2 2
+16327 press hp2 2
+16328 release left2
+16328 hold left2
+16328 hold up2
+16342 release left1
+16342 release up1
+16342 hold down1
+16365 release left2
+16365 release up2
+16365 hold right2
+16365 hold down2
+16368 press mp2 8
+16390 release right2
+16390 release down2
+16390 hold left2
+16390 hold down2
+16402 release down1
+16402 hold up1
+16405 press hp1 4
+16420 release up1
+16420 hold down1
+16423 release down1
+16423 hold down1
+16423 hold right1
+16426 release down1
+16426 release right1
+16426 hold right1
+16429 press lk1 4
+16429 release left2
+16429 release down2
+16429 hold right2
+16432 release right2
+16432 hold down2
+16432 hold right2
+16435 release down2
+16435 release right2
+16435 hold down2
+16438 release down2
+16438 hold down2
+16438 hold left2
+16441 release down2
+16441 release left2
+16441 hold left2
+16444 release left2
+16444 hold up2
+16444 hold left2
+16447 release up2
+16447 release left2
+16447 hold up2
+16450 release right1
+16450 hold right1
+16450 hold up1
+16450 press mp2 4
+16463 release right1
+16463 release up1
+16463 hold down1
+16465 press lk1 8
+16467 release up2
+16467 hold left2
+16467 hold down2
+16476 release left2
+16476 release down2
+16476 hold right2
+16476 hold down2
+16478 press hp2 8
+16500 release down1
+16500 hold left1
+16501 release right2
+16501 release down2
+16501 hold right2
+16504 release right2
+16504 hold down2
+16507 release down2
+16507 hold down2
+16507 hold right2
+16510 press mp2 2
+16513 press lp2 2
+16516 press hp2 2
+16519 press hp2 2
+16522 press lp2 2
+16525 press lp2 2
+16532 release down2
+16532 release right2
+16532 hold right2
+16538 release left1
+16538 hold left1
+16538 hold down1
+16560 release left1
+16560 release down1
+16560 hold down1
+16568 release right2
+16568 hold left2
+16568 hold up2
+16568 press lp2 4
+16587 release left2
+16587 release up2
+16587 hold right2
+16587 hold up2
+16588 press mk2 8
+16620 release down1
+16620 hold up1
+16620 release right2
+16620 release up2
+16621 press mk2 2
+16623 press hp1 4
+16647 hold right2
+16648 release up1
+16648 hold down1
+16650 release right2
+16650 hold down2
+16650 hold right2
+16651 release down1
+16651 hold down1
+16651 hold right1
+16653 release down2
+16653 release right2
+16653 hold down2
+16654 release down1
+16654 release right1
+16654 hold right1
+16656 release down2
+16656 hold down2
+16656 hold left2
+16657 press lk1 4
+16659 release down2
+16659 release left2
+16659 hold left2
+16662 release left2
+16662 hold up2
+16662 hold left2
+16665 release up2
+16665 release left2
+16665 hold up2
+16668 press lp2 2
+16670 release right1
+16670 hold left1
+16671 press lp2 2
+16674 press hp2 2
+16677 press hp2 2
+16678 release up2
+16680 press mp2 2
+16683 press lp2 2
+16694 release left1
+16694 hold left1
+16699 hold left2
+16702 release left2
+16702 hold down2
+16705 release down2
+16705 hold down2
+16705 hold left2
+16708 press lk2 4
+16734 release down2
+16734 release left2
+16734 hold right2
+16737 release right2
+16737 hold down2
+16737 hold right2
+16740 release down2
+16740 release right2
+16740 hold down2
+16743 release down2
+16743 hold down2
+16743 hold left2
+16746 release down2
+16746 release left2
+16746 hold left2
+16749 release left2
+16749 hold up2
+16749 hold left2
+16752 release up2
+16752 release left2
+16752 hold up2
+16754 release left1
+16754 hold right1
+16755 press lp2 2
+16757 press hk1 4
+16758 press lp2 2
+16761 press hp2 2
+16764 press hp2 2
+16767 press hp2 2
+16770 press hp2 2
+16775 release up2
+16775 hold right2
+16777 press lp2 8
+16782 release right1
+16782 hold left1
+16782 hold down1
+16782 press start1 4
+16792 release right2
+16793 release left1
+16793 release down1
+16793 hold right1
+16793 hold up1
+16794 press hk1 2
+16802 release right1
+16802 release up1
+16802 press start1 4
+16803 press mk1 8
+16812 press lk1 8
+16822 hold right2
+16822 hold up2
+16822 press lk2 4
+16833 release right2
+16833 release up2
+16833 hold left2
+16833 hold up2
+16834 hold right1
+16834 hold up1
+16838 press lp1 4
+16842 release left2
+16842 release up2
+16842 hold down2
+16845 release down2
+16845 hold down2
+16845 hold right2
+16848 release down2
+16848 release right2
+16848 hold right2
+16851 press mk2 4
+16856 release right1
+16856 release up1
+16856 hold left1
+16859 release left1
+16859 hold down1
+16859 hold left1
+16862 release down1
+16862 release left1
+16862 hold down1
+16863 release right2
+16863 hold up2
+16865 release down1
+16865 hold down1
+16865 hold right1
+16866 press lp2 4
+16868 release down1
+16868 release right1
+16868 hold right1
+16871 press lp1 4
+16878 release up2
+16878 hold left2
+16878 press mk2 4
+16891 release left2
+16891 hold right2
+16891 hold up2
+16896 release right1
+16896 hold left1
+16901 press lp1 2
+16902 release right2
+16902 release up2
+16902 hold right2
+16902 hold down2
+16902 press hp2 8
+16914 release left1
+16914 hold right1
+16925 release right2
+16925 release down2
+16925 hold left2
+16925 hold up2
+16933 release left2
+16933 release up2
+16933 hold down2
+16974 release right1
+16974 hold left1
+16977 press hp1 4
+16993 release down2
+16993 hold up2
+16996 press lk2 4
+17006 release left1
+17006 hold left1
+17009 release left1
+17009 hold down1
+17009 hold left1
+17012 release down1
+17012 release left1
+17012 hold down1
+17015 release down1
+17015 hold down1
+17015 hold right1
+17016 release up2
+17016 hold right2
+17016 hold down2
+17016 press lp2 4
+17018 release down1
+17018 release right1
+17018 hold right1
+17021 press lk1 4
+17034 release right1
+17052 hold right1
+17052 release right2
+17052 release down2
+17052 hold right2
+17052 hold up2
+17052 press mp2 4
+17055 release right1
+17055 hold down1
+17055 hold right1
+17058 release down1
+17058 release right1
+17058 hold down1
+17061 release down1
+17061 hold down1
+17061 hold left1
+17064 release down1
+17064 release left1
+17064 hold left1
+17067 press hk1 4
+17069 release right2
+17069 release up2
+17069 hold right2
+17077 release right2
+17077 hold left2
+17080 release left2
+17080 hold down2
+17080 hold left2
+17083 release down2
+17083 release left2
+17083 hold down2
+17086 release down2
+17086 hold down2
+17086 hold right2
+17089 release down2
+17089 release right2
+17089 hold right2
+17090 release left1
+17092 press hp2 2
+17095 press mp2 2
+17098 press lp2 2
+17101 press hp2 2
+17104 press mp2 2
+17104 release right2
+17104 hold left2
+17104 hold up2
+17105 press lp2 2
+17107 press hp2 2
+17110 hold right1
+17120 release left2
+17120 release up2
+17120 hold right2
+17120 hold down2
+17123 press mk2 8
+17147 release right2
+17147 release down2
+17147 hold left2
+17147 hold up2
+17150 press hk2 8
+17169 release left2
+17169 release up2
+17169 hold right2
+17170 release right1
+17170 hold left1
+17172 release right2
+17172 hold down2
+17172 hold right2
+17173 press hp1 2
+17175 release down2
+17175 release right2
+17175 hold down2
+17176 press lp1 2
+17178 release down2
+17178 hold down2
+17178 hold left2
+17179 press lp1 2
+17181 release down2
+17181 release left2
+17181 hold left2
+17182 press hp1 2
+17184 press lp2 4
+17185 press hp1 2
+17188 press hp1 2
+17188 release left1
+17188 hold left1
+17191 release left1
+17191 hold down1
+17194 release down1
+17194 hold down1
+17194 hold left1
+17197 press mp1 4
+17200 release left2
+17200 hold left2
+17221 release down1
+17221 release left1
+17224 press hk1 2
+17232 release left2
+17232 hold right2
+17235 release right2
+17235 hold down2
+17235 hold right2
+17238 release down2
+17238 release right2
+17238 hold down2
+17241 release down2
+17241 hold down2
+17241 hold left2
+17242 hold right1
+17244 press hk1 8
+17244 release down2
+17244 release left2
+17244 hold left2
+17247 press mk2 4
+17257 release right1
+17257 hold right1
+17257 hold down1
+17257 press start1 4
+17266 release left2
+17266 hold right2
+17266 hold up2
+17275 release right1
+17275 release down1
+17275 hold up1
+17300 release right2
+17300 release up2
+17300 hold right2
+17300 hold down2
+17303 press hk2 2
+17306 release right2
+17306 release down2
+17306 hold left2
+17308 release up1
+17308 hold left1
+17311 release left1
+17311 hold down1
+17311 hold left1
+17311 press lp2 2
+17314 release down1
+17314 release left1
+17314 hold down1
+17317 release down1
+17317 hold down1
+17317 hold right1
+17320 release down1
+17320 release right1
+17320 hold right1
+17323 release right1
+17323 hold up1
+17323 hold right1
+17325 release left2
+17325 hold left2
+17325 press lp2 4
+17326 release up1
+17326 release right1
+17326 hold up1
+17329 press lp1 4
+17341 release up1
+17341 hold left1
+17341 hold up1
+17354 release left2
+17354 hold down2
+17354 press lp2 2
+17375 release left1
+17375 release up1
+17375 hold left1
+17375 hold down1
+17378 press lp1 8
+17392 release left1
+17392 release down1
+17392 hold down1
+17392 release down2
+17392 hold down2
+17395 release down2
+17395 hold down2
+17395 hold left2
+17398 release down2
+17398 release left2
+17398 hold left2
+17401 press mk2 4
+17424 release left2
+17424 hold left2
+17427 release left2
+17427 hold down2
+17427 hold left2
+17430 release down2
+17430 release left2
+17430 hold down2
+17433 release down2
+17433 hold down2
+17433 hold right2
+17436 release down2
+17436 release right2
+17436 hold right2
+17439 press mk2 4
+17452 release down1
+17452 hold up1
+17455 press lp1 4
+17464 release right2
+17464 hold right2
+17464 hold down2
+17477 release up1
+17477 hold left1
+17477 hold down1
+17479 press lk1 2
+17482 release right2
+17482 release down2
+17482 hold down2
+17485 release left1
+17485 release down1
+17485 hold left1
+17524 release left1
+17524 hold right1
+17524 hold up1
+17524 press start1 4
+17527 press mp1 2
+17542 release down2
+17542 hold up2
+17545 release right1
+17545 release up1
+17545 hold left1
+17545 hold down1
+17545 press hp2 4
+17546 press mk1 4
+17571 release left1
+17571 release down1
+17571 hold up1
+17574 release up2
+17574 hold left2
+17576 press mp1 8
+17577 release up1
+17577 hold left1
+17577 hold up1
+17577 press hk1 8
+17577 release left2
+17577 hold down2
+17577 hold left2
+17580 release down2
+17580 release left2
+17580 hold down2
+17583 release down2
+17583 hold down2
+17583 hold right2
+17586 release down2
+17586 release right2
+17586 hold right2
+17589 press mp2 4
+17592 release left1
+17592 release up1
+17592 hold right1
+17596 press mk1 8
+17603 release right2
+17603 hold down2
+17607 release right1
+17607 hold up1
+17608 press lk1 4
+17622 release up1
+17622 hold right1
+17622 hold up1
+17649 release right1
+17649 release up1
+17649 hold down1
+17654 press hp1 8
+17663 release down2
+17663 hold up2
+17666 press hp2 4
+17676 release up2
+17676 hold left2
+17679 release left2
+17679 hold down2
+17679 hold left2
+17682 release down2
+17682 release left2
+17682 hold down2
+17685 release down2
+17685 hold down2
+17685 hold right2
+17686 release down1
+17686 hold right1
+17686 hold up1
+17688 release down2
+17688 release right2
+17688 hold right2
+17691 press mp1 2
+17691 press mp2 4
+17712 release right2
+17713 release right1
+17713 release up1
+17713 hold left1
+17713 press mp2 2
+17742 hold down2
+17746 release left1
+17746 hold left1
+17747 press lp1 8
+17765 release left1
+17765 hold right1
+17770 press mk1 8
+17785 release right1
+17785 hold left1
+17785 hold down1
+17789 press mk1 8
+17802 release down2
+17802 hold up2
+17805 press mp2 4
+17815 release up2
+17815 hold left2
+17815 hold up2
+17818 press lk2 2
+17820 release left1
+17820 release down1
+17820 hold right1
+17823 release right1
+17823 hold down1
+17823 hold right1
+17826 release down1
+17826 release right1
+17826 hold down1
+17826 release left2
+17826 release up2
+17826 hold right2
+17826 hold up2
+17829 release down1
+17829 hold down1
+17829 hold left1
+17830 press mp2 8
+17832 release down1
+17832 release left1
+17832 hold left1
+17835 press lk1 4
+17844 release right2
+17844 release up2
+17844 hold down2
+17856 release left1
+17856 hold down1
+17904 release down2
+17904 hold up2
+17907 press mp2 4
+17916 release down1
+17916 hold up1
+17919 press hp1 2
+17922 press lp1 2
+17925 press lp1 2
+17928 press mp1 2
+17931 press mp1 2
+17932 release up2
+17932 hold left2
+17934 press mp1 2
+17934 press mp2 2
+17938 release up1
+17938 hold right1
+17941 release right1
+17941 hold down1
+17941 hold right1
+17944 release down1
+17944 release right1
+17944 hold down1
+17947 release down1
+17947 hold down1
+17947 hold left1
+17950 release down1
+17950 release left1
+17950 hold left1
+17953 release left1
+17953 hold up1
+17953 hold left1
+17956 release up1
+17956 release left1
+17956 hold up1
+17956 release left2
+17956 hold left2
+17959 press lk1 4
+17959 release left2
+17959 hold down2
+17959 hold left2
+17962 release down2
+17962 release left2
+17962 hold down2
+17965 release down2
+17965 hold down2
+17965 hold right2
+17968 release down2
+17968 release right2
+17968 hold right2
+17971 release right2
+17971 hold up2
+17971 hold right2
+17974 release up2
+17974 release right2
+17974 hold up2
+17977 press mp2 2
+17979 release up1
+17979 hold left1
+17979 hold up1
+17980 press lp2 2
+17983 press lp2 2
+17984 press mp1 4
+17986 press hp2 2
+17989 press lp2 2
+17992 press hp2 2
+18004 release up2
+18004 hold left2
+18004 hold down2
+18008 press hp2 4
+18014 release left1
+18014 release up1
+18017 press hk1 2
+18026 release left2
+18026 release down2
+18026 hold right2
+18026 hold down2
+18031 press mk2 4
+18041 release right2
+18041 release down2
+18041 hold right2
+18048 hold left1
+18051 release left1
+18051 hold down1
+18054 release down1
+18054 hold down1
+18054 hold left1
+18057 press lp1 4
+18070 release down1
+18070 release left1
+18083 hold right1
+18083 hold down1
+18083 press lk1 4
+18089 release right1
+18089 release down1
+18089 hold left1
+18089 press lk1 8
+18098 release left1
+18098 hold down1
+18101 release down1
+18101 hold down1
+18101 hold left1
+18101 release right2
+18101 hold left2
+18104 release down1
+18104 release left1
+18104 hold left1
+18104 press mp2 4
+18107 press lp1 4
+18115 release left2
+18115 hold left2
+18115 hold down2
+18123 release left1
+18123 hold right1
+18137 release left2
+18137 release down2
+18137 hold up2
+18146 release up2
+18146 hold right2
+18146 hold up2
+18150 press lp2 4
+18157 release right2
+18157 release up2
+18157 hold down2
+18160 press hp2 2
+18183 release right1
+18183 hold left1
+18185 release down2
+18185 hold up2
+18186 press mk1 4
+18199 release up2
+18199 hold left2
+18208 release left2
+18208 hold down2
+18211 release down2
+18211 hold down2
+18211 hold left2
+18214 release down2
+18214 release left2
+18214 hold left2
+18215 release left1
+18215 hold up1
+18217 press lk2 4
+18232 release left2
+18232 hold left2
+18232 hold down2
+18236 press mp2 8
+18251 release left2
+18251 release down2
+18251 hold left2
+18251 hold up2
+18254 release up1
+18254 hold right1
+18254 press mp1 8
+18265 release left2
+18265 release up2
+18291 release right1
+18291 hold right1
+18291 hold down1
+18291 press start2 4
+18292 press hk2 2
+18295 press mp1 8
+18317 release right1
+18317 release down1
+18317 hold right1
+18320 release right1
+18320 hold down1
+18320 hold right1
+18323 release down1
+18323 release right1
+18323 hold down1
+18326 release down1
+18326 hold down1
+18326 hold left1
+18326 hold left2
+18329 release down1
+18329 release left1
+18329 hold left1
+18330 press lk2 2
+18332 press mk1 4
+18353 release left2
+18353 hold down2
+18356 release down2
+18356 hold down2
+18356 hold right2
+18359 release left1
+18359 hold up1
+18359 release down2
+18359 release right2
+18359 hold right2
+18362 press mk2 4
+18373 release right2
+18373 hold left2
+18378 press mp2 8
+18379 release up1
+18379 hold left1
+18390 release left1
+18390 hold left1
+18393 release left1
+18393 hold down1
+18393 hold left1
+18396 release down1
+18396 release left1
+18396 hold down1
+18399 release down1
+18399 hold down1
+18399 hold right1
+18400 release left2
+18400 hold down2
+18402 release down1
+18402 release right1
+18402 hold right1
+18405 press lp1 4
+18429 release right1
+18429 hold down1
+18430 release down2
+18435 press mp2 2
+18436 hold right2
+18436 hold up2
+18439 press mp2 8
+18462 release down1
+18464 press lp1 4
+18472 release right2
+18472 release up2
+18472 hold up2
+18473 press mk2 4
+18478 release up2
+18478 hold down2
+18493 hold right1
+18523 release right1
+18523 hold left1
+18531 release left1
+18531 hold right1
+18531 hold up1
+18531 press hk1 8
+18538 release down2
+18538 hold up2
+18541 press lp2 2
+18544 press mp2 2
+18547 press lp2 2
+18550 press lp2 2
+18551 release right1
+18551 release up1
+18551 hold down1
+18553 press lp2 2
+18555 release up2
+18555 hold left2
+18556 press mp2 2
+18558 release left2
+18558 hold down2
+18558 hold left2
+18561 release down2
+18561 release left2
+18561 hold down2
+18564 release down2
+18564 hold down2
+18564 hold right2
+18567 release down2
+18567 release right2
+18567 hold right2
+18570 press lk2 4
+18587 release down1
+18587 hold right1
+18587 hold up1
+18587 release right2
+18587 hold right2
+18587 hold down2
+18587 press start2 4
+18592 press hp2 8
+18600 release right1
+18600 release up1
+18600 hold down1
+18604 press hp1 4
+18606 release right2
+18606 release down2
+18606 hold down2
+18609 release down2
+18609 hold down2
+18609 hold right2
+18612 release down2
+18612 release right2
+18612 hold right2
+18615 press lp2 4
+18630 release down1
+18630 hold left1
+18630 hold down1
+18630 press mp1 4
+18634 release right2
+18634 hold right2
+18645 release right2
+18645 hold left2
+18648 release left2
+18648 hold down2
+18648 hold left2
+18649 release left1
+18649 release down1
+18651 release down2
+18651 release left2
+18651 hold down2
+18654 release down2
+18654 hold down2
+18654 hold right2
+18657 release down2
+18657 release right2
+18657 hold right2
+18660 press mk2 4
+18685 release right2
+18685 hold left2
+18686 hold left1
+18686 press hp1 4
+18693 release left1
+18693 hold down1
+18696 release down1
+18696 hold down1
+18696 hold right1
+18699 release down1
+18699 release right1
+18699 hold right1
+18702 press mp1 4
+18712 release left2
+18712 hold down2
+18714 release right1
+18714 hold right1
+18714 hold down1
+18733 release right1
+18733 release down1
+18733 hold up1
+18735 press mk1 4
+18756 release up1
+18756 hold right1
+18756 hold down1
+18756 press mk1 2
+18772 release right1
+18772 release down1
+18772 release down2
+18772 hold up2
+18774 press lp1 8
+18775 press lp2 4
+18790 hold down1
+18790 press start1 4
+18793 press mk1 2
+18801 release up2
+18801 hold up2
+18805 release down1
+18805 hold down1
+18805 press mk2 4
+18819 release up2
+18819 hold down2
+18819 press hk2 8
+18841 release down2
+18841 hold up2
+18846 press lp2 2
+18864 release up2
+18864 hold right2
+18864 hold down2
+18865 release down1
+18865 hold up1
+18868 press lp1 4
+18881 release up1
+18890 release right2
+18890 release down2
+18890 hold down2
+18893 hold right1
+18898 press hp1 8
+18914 release right1
+18914 hold left1
+18917 press hp1 8
+18922 release left1
+18924 release down2
+18924 hold up2
+18924 press lp2 4
+18924 press start2 4
+18929 hold right1
+18932 press mp1 2
+18949 release right1
+18949 hold right1
+18949 hold up1
+18952 release up2
+18952 hold down2
+18963 release right1
+18963 release up1
+18963 hold up1
+18967 press hp1 2
+18984 release down2
+18984 hold right2
+18987 press mk2 8
+18988 release up1
+18988 hold down1
+18989 press hk1 4
+18990 release right2
+18992 press mk2 4
+18996 hold down2
+18999 release down2
+18999 hold down2
+18999 hold right2
+19002 release down2
+19002 release right2
+19002 hold right2
+19005 release down1
+19005 hold right1
+19005 hold down1
+19005 press lp1 2
+19005 press mk2 4
+19033 release right2
+19033 hold down2
+19035 release right1
+19035 release down1
+19035 hold right1
+19035 hold down1
+19036 press hk1 8
+19036 release down2
+19036 hold down2
+19036 hold right2
+19039 release down2
+19039 release right2
+19039 hold right2
+19042 press hp2 2
+19045 press hp2 2
+19048 press lp2 2
+19051 press mp2 2
+19054 press lp2 2
+19055 release right1
+19055 release down1
+19055 hold right1
+19057 press hp2 2
+19062 release right2
+19062 hold up2
+19064 release right1
+19064 hold left1
+19064 hold down1
+19067 press hk1 4
+19067 press mk2 8
+19070 release up2
+19070 hold down2
+19073 release down2
+19073 hold down2
+19073 hold right2
+19076 release down2
+19076 release right2
+19076 hold right2
+19079 press lp2 4
+19085 release left1
+19085 release down1
+19085 hold right1
+19085 hold down1
+19089 press lp1 4
+19095 release right1
+19095 release down1
+19095 hold left1
+19095 hold up1
+19096 press mk1 4
+19101 release right2
+19101 hold left2
+19101 hold up2
+19101 press hk2 2
+19115 release left2
+19115 release up2
+19116 release left1
+19116 release up1
+19116 hold left1
+19119 press mp1 8
+19137 hold right2
+19140 release right2
+19140 hold down2
+19140 hold right2
+19143 release down2
+19143 release right2
+19143 hold down2
+19146 release left1
+19146 hold down1
+19146 release down2
+19146 hold down2
+19146 hold left2
+19149 release down2
+19149 release left2
+19149 hold left2
+19152 press hk2 4
+19179 release left2
+19179 hold right2
+19179 press hp2 2
+19204 release right2
+19204 hold down2
+19206 release down1
+19206 hold up1
+19207 release down2
+19207 hold down2
+19207 hold left2
+19209 press mp1 4
+19210 release down2
+19210 release left2
+19210 hold left2
+19213 press mk2 4
+19228 release left2
+19228 hold right2
+19228 hold down2
+19237 release up1
+19237 hold down1
+19245 release right2
+19245 release down2
+19245 hold left2
+19245 hold up2
+19246 release down1
+19246 hold down1
+19249 release down1
+19249 hold down1
+19249 hold right1
+19251 release left2
+19251 release up2
+19251 hold left2
+19252 release down1
+19252 release right1
+19252 hold right1
+19255 press lp1 4
+19267 release right1
+19267 release left2
+19267 hold left2
+19267 hold down2
+19287 release left2
+19287 release down2
+19287 hold right2
+19291 press lp2 8
+19302 hold down1
+19303 release right2
+19303 hold down2
+19305 press mk2 4
+19311 release down2
+19311 hold right2
+19311 hold down2
+19349 release right2
+19349 release down2
+19349 hold left2
+19349 hold up2
+19353 press hp2 2
+19362 release down1
+19362 hold up1
+19362 release left2
+19362 release up2
+19362 hold up2
+19365 press hp1 4
+19365 press lk2 4
+19376 release up1
+19376 hold right1
+19376 hold down1
+19379 press hp1 4
+19396 release right1
+19396 release down1
+19396 hold left1
+19396 hold up1
+19398 release up2
+19398 hold left2
+19398 hold up2
+19400 press lp1 8
+19426 release left1
+19426 release up1
+19426 hold right1
+19426 hold down1
+19430 press mp1 8
+19432 release left2
+19432 release up2
+19432 hold right2
+19432 hold down2
+19433 press hp2 4
+19457 release right1
+19457 release down1
+19457 hold left1
+19457 hold down1
+19462 press hp1 4
+19471 release right2
+19471 release down2
+19471 hold left2
+19471 hold up2
+19490 release left1
+19490 release down1
+19490 hold up1
+19494 release left2
+19494 release up2
+19497 release up1
+19497 hold left1
+19497 press lk1 8
+19526 hold left2
+19529 release left2
+19529 hold down2
+19529 hold left2
+19531 release left1
+19532 release down2
+19532 release left2
+19532 hold down2
+19535 release down2
+19535 hold down2
+19535 hold right2
+19538 release down2
+19538 release right2
+19538 hold right2
+19539 hold up1
+19541 press hk2 4
+19557 release right2
+19557 hold right2
+19557 hold up2
+19560 press mk2 8
+19574 release up1
+19574 hold left1
+19574 hold down1
+19579 press lk1 2
+19582 release right2
+19582 release up2
+19582 hold right2
+19585 release right2
+19585 hold down2
+19588 release down2
+19588 hold down2
+19588 hold right2
+19590 release left1
+19590 release down1
+19590 hold right1
+19591 press mk2 4
+19603 release right1
+19603 hold right1
+19604 press hp1 4
+19606 release down2
+19606 release right2
+19606 hold left2
+19609 release left2
+19609 hold down2
+19609 hold left2
+19612 release down2
+19612 release left2
+19612 hold down2
+19615 release down2
+19615 hold down2
+19615 hold right2
+19618 release down2
+19618 release right2
+19618 hold right2
+19621 release right2
+19621 hold up2
+19621 hold right2
+19624 release up2
+19624 release right2
+19624 hold up2
+19626 release right1
+19626 hold down1
+19627 press lk2 4
+19629 release down1
+19629 hold down1
+19629 hold right1
+19632 release down1
+19632 release right1
+19632 hold right1
+19635 press lp1 2
+19637 release up2
+19637 hold right2
+19638 press mp1 2
+19640 release right2
+19640 hold down2
+19640 hold right2
+19641 press lp1 2
+19643 release down2
+19643 release right2
+19643 hold down2
+19644 press mp1 2
+19646 release down2
+19646 hold down2
+19646 hold left2
+19647 press mp1 2
+19649 release down2
+19649 release left2
+19649 hold left2
+19650 press mp1 2
+19652 press hk2 4
+19653 release right1
+19653 hold left1
+19653 hold up1
+19675 release left2
+19675 hold up2
+19681 release left1
+19681 release up1
+19681 hold right1
+19681 hold down1
+19686 release up2
+19686 hold right2
+19686 hold up2
+19692 release right2
+19692 release up2
+19692 hold right2
+19695 release right2
+19695 hold down2
+19695 hold right2
+19698 release down2
+19698 release right2
+19698 hold down2
+19701 release down2
+19701 hold down2
+19701 hold left2
+19704 release down2
+19704 release left2
+19704 hold left2
+19706 release right1
+19706 release down1
+19706 hold down1
+19707 press lp2 2
+19710 press mp2 2
+19713 press lp2 2
+19716 press lp2 2
+19719 press lp2 2
+19722 press mp2 2
+19722 release left2
+19722 hold right2
+19722 hold down2
+19756 release right2
+19756 release down2
+19756 hold left2
+19761 press mp2 2
+19766 release down1
+19766 hold up1
+19769 press mk1 4
+19782 release up1
+19782 hold right1
+19782 hold up1
+19783 press lp1 8
+19792 release left2
+19795 press lk2 2
+19817 release right1
+19817 release up1
+19817 hold left1
+19817 hold down1
+19817 hold down2
+19819 press hp1 4
+19856 release left1
+19856 release down1
+19877 release down2
+19877 hold up2
+19880 press lp2 4
+19892 hold right1
+19895 release right1
+19895 hold down1
+19895 hold right1
+19898 release down1
+19898 release right1
+19898 hold down1
+19901 release down1
+19901 hold down1
+19901 hold left1
+19903 release up2
+19903 hold left2
+19903 hold down2
+19904 release down1
+19904 release left1
+19904 hold left1
+19907 release left1
+19907 hold up1
+19907 hold left1
+19910 release up1
+19910 release left1
+19910 hold up1
+19913 press lp1 4
+19914 release left2
+19914 release down2
+19914 hold right2
+19914 hold down2
+19914 press mk2 8
+19924 release up1
+19924 hold right1
+19924 press start1 4
+19926 press mp1 2
+19932 release right1
+19932 hold right1
+19932 hold up1
+19934 release right2
+19934 release down2
+19945 hold up2
+19948 press lp2 2
+19960 release right1
+19960 release up1
+19960 hold right1
+19960 hold down1
+19960 press hp1 8
+19969 release right1
+19969 release down1
+19969 hold right1
+19969 hold up1
+19971 press mp1 2
+19980 release up2
+19980 hold left2
+19980 hold down2
+20000 end
