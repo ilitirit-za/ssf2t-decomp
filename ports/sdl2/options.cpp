@@ -56,7 +56,7 @@ enum
 };
 enum
 {
-	GAME_TURBO, GAME_DIFFICULTY, GAME_TIMING, GAME_BOOT, GAME_LADDER, GAME_BACK, GAME_ROWS
+	GAME_TURBO, GAME_DIFFICULTY, GAME_TIMING, GAME_FRAME_DELAY, GAME_BOOT, GAME_LADDER, GAME_BACK, GAME_ROWS
 };
 enum
 {
@@ -282,6 +282,8 @@ static void step_game(int step)
 		port_settings.difficulty = (port_settings.difficulty + step + DIFFICULTIES) % DIFFICULTIES;
 	else if (row == GAME_TIMING)
 		port_settings.arcade_timing = !port_settings.arcade_timing;
+	else if (row == GAME_FRAME_DELAY)
+		port_settings.reduced_frame_delay = !port_settings.reduced_frame_delay;
 	else if (row == GAME_BOOT)
 		port_settings.skip_boot = !port_settings.skip_boot;
 	else if (row == GAME_LADDER)
@@ -813,12 +815,15 @@ static void draw_game(void)
 	option_row(&place, GAME_TURBO, "Turbo", settings_turbo_name(port_settings.turbo), true, 45);
 	option_row(&place, GAME_DIFFICULTY, "Difficulty", settings_difficulty_name(port_settings.difficulty), true, 45);
 	option_row(&place, GAME_TIMING, "Timing", settings_timing_name(port_settings.arcade_timing), true, 45);
+	option_row(&place, GAME_FRAME_DELAY, "Frame delay", port_settings.reduced_frame_delay ? "Reduced" : "Original", true,
+		45);
 	option_row(&place, GAME_BOOT, "Boot screens", port_settings.skip_boot ? "Skip" : "Show", true, 45);
 	option_row(&place, GAME_LADDER, "Arcade order", port_settings.random_ladder ? "Random" : "Original", true, 45);
 	plain_row(&place, GAME_BACK, "Back");
 	centred(&place, row == GAME_TURBO ? "The speed: from the next match (Free select: the players choose it)"
 		: row == GAME_DIFFICULTY ? "The computer's strength"
 		: row == GAME_TIMING ? "Arcade: the CPU's own pace, which Turbo and the slowdown need"
+		: row == GAME_FRAME_DELAY ? "Reduced: each frame shown one frame sooner (online: the host's)"
 		: row == GAME_BOOT ? "Skip: the checks and the warning unseen, straight to the attract"
 		: row == GAME_LADDER ? "Random: the first eight opponents at random, no mirror match; then the bosses"
 		: "Free play is always on",

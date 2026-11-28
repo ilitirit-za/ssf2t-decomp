@@ -10,7 +10,7 @@
  *    vulkan or sdl), shader (sharp, nearest, scanlines, crt, jinc2
  *    or mmpx), present (low_latency or vsync), menu_font
  *    (game or modern), turbo (0-4),
- *    difficulty (1-8), timing (arcade or fixed), boot (skip or show), attract_sound (on or off), arcade_order
+ *    difficulty (1-8), timing (arcade or fixed), frame_delay (original or reduced), boot (skip or show), attract_sound (on or off), arcade_order
  *    (original or random), netplay_address, netplay_port, netplay_delay, netplay_mode (room, code or
  *    direct), netplay_name, netplay_room_port, netplay_port_mapping and netplay_stun (on or off) (the Online screen's), and for each player N
  *    (1 or 2) pN.gamepad (auto, none, or the controller's SDL GUID and which of the controllers with it, from 0,
@@ -109,6 +109,7 @@ void settings_defaults(settings *into)
 	into->turbo = SETTINGS_TURBO_DEFAULT;
 	into->difficulty = SETTINGS_DIFFICULTY_DEFAULT;
 	into->arcade_timing = 1;
+	into->reduced_frame_delay = 0;
 	into->skip_boot = 1;
 	into->attract_sound = 0;
 	into->random_ladder = 0;
@@ -304,6 +305,8 @@ static void read_line(char *line)
 		port_settings.random_ladder = !strcmp(value, "random");
 	else if (!strcmp(name, "timing"))
 		port_settings.arcade_timing = strcmp(value, "fixed") != 0;
+	else if (!strcmp(name, "frame_delay"))
+		port_settings.reduced_frame_delay = !strcmp(value, "reduced");
 	else if (!strcmp(name, "difficulty"))
 		port_settings.difficulty = atoi(value) - 1;    /* (the file has the service menu's 1-8) */
 	else if (name[0] == 'p' && (name[1] == '1' || name[1] == '2') && name[2] == '.')
@@ -384,7 +387,8 @@ bool settings_file_save(const char *path)
 	fprintf(file, "turbo=%d\ndifficulty=%d\ntiming=%s\nboot=%s\nattract_sound=%s\n", port_settings.turbo,
 		port_settings.difficulty + 1, port_settings.arcade_timing ? "arcade" : "fixed",
 		port_settings.skip_boot ? "skip" : "show", port_settings.attract_sound ? "on" : "off");
-	fprintf(file, "arcade_order=%s\n", port_settings.random_ladder ? "random" : "original");
+	fprintf(file, "arcade_order=%s\nframe_delay=%s\n", port_settings.random_ladder ? "random" : "original",
+		port_settings.reduced_frame_delay ? "reduced" : "original");
 	fprintf(file, "netplay_address=%s\nnetplay_port=%d\nnetplay_delay=%d\n", port_settings.netplay_address,
 		port_settings.netplay_port, port_settings.netplay_delay);
 	fprintf(file, "netplay_mode=%s\nnetplay_name=%s\nnetplay_room_port=%d\nnetplay_port_mapping=%s\nnetplay_stun=%s\n",

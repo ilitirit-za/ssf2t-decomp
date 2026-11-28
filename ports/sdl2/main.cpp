@@ -47,6 +47,7 @@
  */
 #include "colour_editor.h"
 #include "colours.h"
+#include "game/frame_delay.h"
 #include "palette_choice.h"
 #include "select_colours.h"
 #include "controls.h"
@@ -722,6 +723,7 @@ static void on_frame_done(void)
 static void apply_timing(void)
 {
 	program_cycle_timing(!plain_run && port_settings.arcade_timing ? 2 : 0);
+	game_frame_delay_reduced = !plain_run && port_settings.reduced_frame_delay;    /* (game/frame_delay.h) */
 }
 
 static void start_board(bool again, const uint16_t *given_cells = NULL)
@@ -804,7 +806,7 @@ static void run_netplay(const netplay_request *request)
 	setup.input_delay = request->delay;
 	setup.game_id = NETPLAY_GAME_ID ^ game_assets_variant();    /* (changed tables: another game) */
 	setup.options = (uint32_t)port_settings.turbo | (uint32_t)port_settings.difficulty << 4
-		| (uint32_t)(port_settings.arcade_timing != 0) << 8;
+		| (uint32_t)(port_settings.arcade_timing != 0) << 8 | (uint32_t)(port_settings.reduced_frame_delay != 0) << 9;
 	setup.attachment = colours_encode();    /* (this player's colour sets, for the other's picture) */
 	ssf2t_netplay_game game;
 	auto session = netplay::make_session(netplay::engine::rollback, setup, game, socket.get(),
@@ -856,6 +858,7 @@ static void run_netplay(const netplay_request *request)
 	modes_enable(false);
 	const int turbo = (int)(session->options() & 0xF), difficulty = (int)(session->options() >> 4 & 0xF);
 	program_cycle_timing((session->options() >> 8 & 1u) ? 2 : 0);    /* (the host's timing, as its speed) */
+	game_frame_delay_reduced = (int)(session->options() >> 9 & 1u);    /* (and the host's frame delay) */
 	/* (the match's own rules: the next match at once with the same characters, or the choice again when asked) */
 	/* (and the players' custom colour choices on the select screen, by their steps alone: palette_choice.h) */
 	static struct
@@ -1010,6 +1013,7 @@ void frontend_online_power_on(uint32_t options)
 	start_board(true, blank);
 	game_runner_start(1);
 	program_cycle_timing((options >> 8 & 1u) ? 2 : 0);    /* (the host's timing, as its speed) */
+	game_frame_delay_reduced = (int)(options >> 9 & 1u);    /* (and the host's frame delay) */
 }
 
 void frontend_online_end(void)
