@@ -1,11 +1,12 @@
 /**
  *    Name:        modes.h
  *    Description: the window's game modes: free play always, the speed and the difficulty from the settings, and
- *                 the title screen's menu (Arcade Mode, VS Mode, Training Mode, Online, Options), which starts each by
+ *                 the title screen's menu (Arcade Mode, VS Mode, Training Mode, Online, Colour
+ *                 Editor, Options), which starts each by
  *                 working the players' Start buttons for them
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    16-11-2026
+ *    Modified:    28-11-2026
  *
  *    license:BSD-3-Clause
  */
@@ -37,6 +38,8 @@ bool modes_fast(void);
 bool modes_take_options(void);
 /* The menu chose Online: the window opens the netplay screen once (and clears it) */
 bool modes_take_online(void);
+/* The menu chose Colour Editor: the window opens the colour editor once (and clears it) */
+bool modes_take_colour_editor(void);
 /* Free play and these game settings (the service menu's turbo and difficulty) into the work RAM */
 void modes_apply_game_settings(int turbo, int difficulty);
 /* (netplay) VS Mode's joins as a rule of the game's state alone: the missing players' Start into 'in2' */
@@ -49,6 +52,8 @@ void modes_restarted(void);
 void modes_board_started(void);
 /* A mode chosen without the menu, as soon as the menu would be up (the window's --mode: a test aid) */
 void modes_choose(game_mode mode);
+/* The colour editor chosen so, as soon as the menu is up (the window's --mode colours) */
+void modes_choose_colour_editor(void);
 game_mode modes_parse(const char *name);    /* "arcade", "vs", "training": MODES if none */
 game_mode modes_current(void);
 /* None of it: the board as the arcade's, its settings its own and no menu (the window's --plain, for comparing its

@@ -3,7 +3,7 @@
  *    Description: the players' colour sets (colours.h)
  *    Version:     0.1.0
  *    Created:     25-11-2026
- *    Modified:    25-11-2026
+ *    Modified:    28-11-2026
  *
  *    license:BSD-3-Clause
  */
@@ -39,7 +39,6 @@ namespace
 #define SIDE_PALETTE_0    0x010     /* player 1's first palette entry in the board's palette (object palette 1) */
 #define SIDE_PALETTE_1    0x100     /* player 2's (object palette 0x10) */
 #define ROW_PRESENT       12        /* of a palette's sixteen colours matching the record's: the record is there */
-#define MARK_COLOUR       0xF0F     /* the editor's mark, magenta */
 #define ENCODED_VERSION   1
 #define SET_ENTRIES       (COLOURS_PALETTES * COLOURS_ENTRIES)
 
@@ -64,8 +63,6 @@ colour_book local_book, remote_books[2];
 const colour_book *side_books[2] = { &local_book, &local_book };
 std::vector<uint8_t> remote_bytes[2];
 std::string folder_path;
-int mark_side = -1, mark_palette, mark_entry;
-bool mark_on;
 
 int key(int character, int colour)
 {
@@ -106,8 +103,7 @@ void filter(uint16_t *palette)
 		if (!colours_side_slot(side, &character, &colour))
 			continue;
 		const auto found = side_books[side]->find(key(character, colour));
-		const bool marking = mark_on && mark_side == side;
-		if ((found == side_books[side]->end() && !marking) || !record_of(character, colour, record))
+		if (found == side_books[side]->end() || !record_of(character, colour, record))
 			continue;
 		uint16_t *words = palette + (side ? SIDE_PALETTE_1 : SIDE_PALETTE_0);
 		for (int row = 0; row < COLOURS_PALETTES; row++)
@@ -124,10 +120,7 @@ void filter(uint16_t *palette)
 			{
 				if ((at[entry] & 0x0FFF) != (game[entry] & 0x0FFF))
 					continue;
-				uint16_t rgb = found != side_books[side]->end() ? found->second.rgb[row * COLOURS_ENTRIES + entry]
-					: COLOURS_KEEP;
-				if (marking && row == mark_palette && entry == mark_entry)
-					rgb = MARK_COLOUR;
+				const uint16_t rgb = found->second.rgb[row * COLOURS_ENTRIES + entry];
 				if (rgb != COLOURS_KEEP)
 					at[entry] = uint16_t((at[entry] & 0xF000) | (rgb & 0x0FFF));
 			}
@@ -247,7 +240,7 @@ bool colours_save(int character)
 		return false;
 	fprintf(out, "# %s's colours, by the colour index (0-5 the buttons LP MP HP LK MK HK, 6 Start, 7 the held button,\n"
 		"# 8-9 the old version's, 10-11 the computer's): each palette's sixteen colours as red, green and blue hex\n"
-		"# digits, or --- for the game's own. Training Mode's COLOURS tab writes this file.\n", names[character]);
+		"# digits, or --- for the game's own. The colour editor (the title menu's) writes this file.\n", names[character]);
 	for (int colour = 0; colour < COLOURS_INDICES; colour++)
 	{
 		const auto found = local_book.find(key(character, colour));
@@ -289,6 +282,17 @@ bool colours_side_slot(int side, int *character, int *colour)
 	return own < 16 && *colour < COLOURS_INDICES;
 }
 
+int colours_rows(int character, int colour)
+{
+	const uint16_t *table = static_cast<const uint16_t *>(player_colour_table_data);
+	uint16_t record[SET_ENTRIES];
+
+	if (!record_of(character, colour, record))
+		return 0;
+	const int list = int16_t(table[character]) / 2;
+	return table[list + int16_t(table[list + colour]) / 2];
+}
+
 uint16_t colours_game(int character, int colour, int palette, int entry)
 {
 	uint16_t record[SET_ENTRIES];
@@ -316,12 +320,13 @@ void colours_set(int character, int colour, int palette, int entry, uint16_t rgb
 		local_book.erase(key(character, colour));
 }
 
-void colours_mark(int side, int palette, int entry, bool on)
+void colours_revert(int character)
 {
-	mark_side = side;
-	mark_palette = palette;
-	mark_entry = entry;
-	mark_on = on && side >= 0;
+	if (character < 0 || character >= COLOURS_CHARACTERS)
+		return;
+	for (int colour = 0; colour < COLOURS_INDICES; colour++)
+		local_book.erase(key(character, colour));
+	read_file(character);
 }
 
 std::vector<uint8_t> colours_encode(void)

@@ -4,11 +4,11 @@
  *                 the board's pace, around the decompiled program on the board model
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    07-11-2026
+ *    Modified:    28-11-2026
  *
  *    license:BSD-3-Clause
  *    Usage: ssf2t [--assets FOLDER | --rom FOLDER or ZIP] [--script FILE [--fast]] [--frames N] [--hashes FILE]
- *                 [--plain | --mode arcade|vs|training] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max]
+ *                 [--plain | --mode arcade|vs|training|colours] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max]
  *
  *    The 68000 program is the decompiled C (src/) on the board model (cps2/machine.h), as the headless checker
  *    runs it (runtime/src/headless.cpp): this file only wraps it. When each
@@ -45,6 +45,7 @@
  *    --wait-members, --room-matches, --room-local and --room-test-fight. The frames count from the window's start, across the board's restarts, with the paused menus' pictures counted
  *    as frames.
  */
+#include "colour_editor.h"
 #include "colours.h"
 #include "controls.h"
 #include "frontend.h"
@@ -90,7 +91,7 @@
 #define FRAME_RATE_DENOMINATOR  ((uint64_t)CPS2_LINE_PIXELS * CPS2_LINES)
 
 #define USAGE "Usage: ssf2t [--rom FOLDER or ZIP] [--script FILE [--fast]] [--frames N] [--hashes FILE]\n" \
-	"             [--plain | --mode arcade|vs|training] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max]\n" \
+	"             [--plain | --mode arcade|vs|training|colours] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max]\n" \
 	"             [--host PORT | --join ADDRESS:PORT] [--delay FRAMES] [--picture-hash FRAME]\n" \
 	"             [--host-room [--name NAME] | --join-code CODE [--spectate]] [--room-port PORT] [--no-stun]\n" \
 	"             [--no-port-mapping]"
@@ -560,6 +561,23 @@ static bool run_options(void)
 	return going_on;
 }
 
+/* The colour editor, the game paused under it as under the options screen */
+static bool run_colour_editor(void)
+{
+	bool going_on;
+
+	if (audio)
+	{
+		SDL_PauseAudioDevice(audio, 1);
+		SDL_ClearQueuedAudio(audio);
+	}
+	going_on = colour_editor_run();
+	if (audio)
+		SDL_PauseAudioDevice(audio, 0);
+	next_frame = 0;
+	return going_on;
+}
+
 /* The training panel over the paused game, as the options screen is */
 static bool run_training_panel(void)
 {
@@ -630,7 +648,8 @@ static void on_frame_done(void)
 			return;
 		}
 	}
-	if ((options_wanted && !run_options()) || (training_take_panel() && !run_training_panel()))
+	if ((options_wanted && !run_options()) || (modes_take_colour_editor() && !run_colour_editor())
+		|| (training_take_panel() && !run_training_panel()))
 	{
 		program_stop();
 		return;
@@ -1165,12 +1184,15 @@ int main(int argc, char **argv)
 		{
 			const game_mode mode = modes_parse(argv[++index]);
 
-			if (mode == MODES)
+			if (!SDL_strcasecmp(argv[index], "colours"))
+				modes_choose_colour_editor();
+			else if (mode == MODES)
 			{
 				fprintf(stderr, USAGE "\n");
 				return 1;
 			}
-			modes_choose(mode);
+			else
+				modes_choose(mode);
 		}
 		else if (!strcmp(argv[index], "--resize") && index + 2 < argc)
 		{

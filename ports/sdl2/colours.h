@@ -5,7 +5,7 @@
  *                 folder and sent to the other players in netplay
  *    Version:     0.1.0
  *    Created:     25-11-2026
- *    Modified:    25-11-2026
+ *    Modified:    28-11-2026
  *
  *    license:BSD-3-Clause
  *    The game gives each character a record of colours for each colour index (the player record's colour, 0-5 the
@@ -17,7 +17,7 @@
  *    brightness, which is kept; a flash or an effect's colours do not match, and pass) has the set's colours in place
  *    of the record's where they still match. So the game, its states, the checkers and netplay's checksums are as
  *    without it.
- *    A file for each character, palettes/<name>.txt in the assets' folder:
+ *    A file for each character, palettes/<name>.txt in the assets' folder (the colour editor writes them):
  *        colour 3
  *        palette 0: --- 000 FDB ... (sixteen: red, green and blue as hex digits, or --- for the game's own)
  *    In netplay each side's colours are those of the player who plays it (its sets, sent with the match: the
@@ -48,14 +48,16 @@ const char *colours_character_name(int character);
 /* What a side plays as now: its character (0-15, 16 Akuma) and colour index, false out of range */
 bool colours_side_slot(int side, int *character, int *colour);
 
+/* How many of the five palettes the game's record of the character's colour has (0: no such colour) */
+int colours_rows(int character, int colour);
 /* The game's own colour (brightness, red, green, blue) of a record's entry, 0 when there is none */
 uint16_t colours_game(int character, int colour, int palette, int entry);
 /* A set's colour for the entry (red, green, blue, 0x000-0xFFF), or COLOURS_KEEP */
 uint16_t colours_get(int character, int colour, int palette, int entry);
 void colours_set(int character, int colour, int palette, int entry, uint16_t rgb);
 
-/* The editor's mark: the entry drawn in a bright colour on that side while 'on' (side -1: none) */
-void colours_mark(int side, int palette, int entry, bool on);
+/* The character's sets as its file has them again (what was changed and not saved let go) */
+void colours_revert(int character);
 
 /* Netplay: this player's sets as bytes; a side's colours from a peer's bytes (NULL or bad: the game's own), or
    from this player's own sets (colours_side_local) */
