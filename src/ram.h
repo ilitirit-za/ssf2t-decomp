@@ -3527,6 +3527,39 @@ extern const void *player_effect_25_step_variant_18_table_data;
 constexpr uint32_t player_effect_25_step_variant_18_state_2_table_ADDRESS = 0x0489F0u;
 extern const void *player_effect_25_step_variant_18_state_2_table_data;
 #define player_effect_25_step_variant_18_state_2_table ((const uint16_t *)player_effect_25_step_variant_18_state_2_table_data)
+constexpr uint32_t player_effect_25_step_variant_1a_table_ADDRESS = 0x048AC4u;
+extern const void *player_effect_25_step_variant_1a_table_data;
+#define player_effect_25_step_variant_1a_table ((const uint16_t *)player_effect_25_step_variant_1a_table_data)
+constexpr uint32_t player_effect_25_step_variant_1c_table_ADDRESS = 0x048C08u;
+extern const void *player_effect_25_step_variant_1c_table_data;
+#define player_effect_25_step_variant_1c_table ((const uint16_t *)player_effect_25_step_variant_1c_table_data)
+constexpr uint32_t player_effect_25_step_variant_1e_table_ADDRESS = 0x048D84u;
+extern const void *player_effect_25_step_variant_1e_table_data;
+#define player_effect_25_step_variant_1e_table ((const uint16_t *)player_effect_25_step_variant_1e_table_data)
+constexpr uint32_t player_effect_25_step_variant_1e_state_2_table_ADDRESS = 0x048E0Eu;
+extern const void *player_effect_25_step_variant_1e_state_2_table_data;
+#define player_effect_25_step_variant_1e_state_2_table ((const uint16_t *)player_effect_25_step_variant_1e_state_2_table_data)
+constexpr uint32_t player_effect_25_step_variant_20_table_ADDRESS = 0x04907Au;
+extern const void *player_effect_25_step_variant_20_table_data;
+#define player_effect_25_step_variant_20_table ((const uint16_t *)player_effect_25_step_variant_20_table_data)
+constexpr uint32_t player_effect_25_region_animated_place_table_ADDRESS = 0x049082u;
+extern const void *player_effect_25_region_animated_place_table_data;
+#define player_effect_25_region_animated_place_table ((const uint16_t *)player_effect_25_region_animated_place_table_data)
+constexpr uint32_t player_effect_25_region_animated_first_table_ADDRESS = 0x0490D4u;
+extern const void *player_effect_25_region_animated_first_table_data;
+#define player_effect_25_region_animated_first_table ((const uint16_t *)player_effect_25_region_animated_first_table_data)
+constexpr uint32_t player_effect_25_step_variant_22_table_ADDRESS = 0x04A528u;
+extern const void *player_effect_25_step_variant_22_table_data;
+#define player_effect_25_step_variant_22_table ((const uint16_t *)player_effect_25_step_variant_22_table_data)
+constexpr uint32_t player_effect_25_step_variant_22_state_2_table_ADDRESS = 0x04A5BEu;
+extern const void *player_effect_25_step_variant_22_state_2_table_data;
+#define player_effect_25_step_variant_22_state_2_table ((const uint16_t *)player_effect_25_step_variant_22_state_2_table_data)
+constexpr uint32_t player_effect_25_step_variant_24_table_ADDRESS = 0x04A70Eu;
+extern const void *player_effect_25_step_variant_24_table_data;
+#define player_effect_25_step_variant_24_table ((const uint16_t *)player_effect_25_step_variant_24_table_data)
+constexpr uint32_t player_effect_25_step_variant_26_table_ADDRESS = 0x04A820u;
+extern const void *player_effect_25_step_variant_26_table_data;
+#define player_effect_25_step_variant_26_table ((const uint16_t *)player_effect_25_step_variant_26_table_data)
 constexpr uint32_t claw_drop_28_step_table_ADDRESS = 0x04A9E2u;
 extern const void *claw_drop_28_step_table_data;
 #define claw_drop_28_step_table ((const uint16_t *)claw_drop_28_step_table_data)
@@ -12622,6 +12655,19 @@ constexpr uint32_t player_effect_25_guile_pose_b_set_up_data_2_ADDRESS = 0x0488C
 constexpr uint32_t player_effect_25_guile_pose_b_init_anim_anim_record_ADDRESS = 0x04891Cu;
 constexpr uint32_t player_effect_25_guile_pose_c_init_data_2_ADDRESS = 0x048A52u;
 constexpr uint32_t player_effect_25_guile_pose_c_init_anim_record_ADDRESS = 0x048A72u;
+constexpr uint32_t player_effect_25_guile_final_win_anim_record_ADDRESS = 0x048B3Cu;
+constexpr uint32_t player_effect_25_guile_final_win_turned_anim_record_ADDRESS = 0x048B74u;
+constexpr uint32_t player_effect_25_flipping_anim_record_ADDRESS = 0x048C42u;
+constexpr uint32_t player_effect_25_zangief_final_win_data_ADDRESS = 0x048DDEu;
+constexpr uint32_t player_effect_25_zangief_final_win_anim_record_ADDRESS = 0x048E74u;
+constexpr uint32_t player_effect_25_region_animated_anim_table_ADDRESS = 0x049108u;
+constexpr uint32_t player_effect_25_fei_final_win_data_ADDRESS = 0x04A58Eu;
+constexpr uint32_t player_effect_25_fei_final_win_anim_record_ADDRESS = 0x04A62Cu;
+constexpr uint32_t player_effect_25_fei_final_win_landed_anim_record_ADDRESS = 0x04A660u;
+constexpr uint32_t player_effect_25_hawk_final_win_data_ADDRESS = 0x04A76Cu;
+constexpr uint32_t player_effect_25_hawk_final_win_anim_record_ADDRESS = 0x04A78Cu;
+constexpr uint32_t player_effect_25_cammy_final_win_anim_record_ADDRESS = 0x04A87Au;
+constexpr uint32_t player_effect_25_cammy_final_win_b_anim_record_ADDRESS = 0x04A896u;
 constexpr uint32_t claw_drop_28_anim_table_ADDRESS = 0x04AC3Eu;
 constexpr uint32_t ending_obj_2a_init_anim_record_ADDRESS = 0x04AF58u;
 constexpr uint32_t object_helpers_obj_palette_and_anim_install_b_data_ADDRESS = 0x04B08Eu;

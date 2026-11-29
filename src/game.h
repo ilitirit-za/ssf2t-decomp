@@ -83,6 +83,7 @@ constexpr uint32_t OBJ_LEGAL_TEXT_29 = 0x29u;
 constexpr uint32_t OBJ_ENDING_OBJ_2A = 0x2Au;
 constexpr uint32_t OBJ_ENDING_DEEJAY_2B = 0x2Bu;
 constexpr uint32_t OBJ_CHARACTER_PORTRAIT_2C = 0x2Cu;
+constexpr uint32_t OBJ_TYPE_2D = 0x2Du;
 constexpr uint32_t OBJ_SELECT_OBJ_2E = 0x2Eu;
 constexpr uint32_t OBJ_ENDING_OBJ_2F = 0x2Fu;
 constexpr uint32_t OBJ_LINKED_SCENE_OBJ_30 = 0x30u;
@@ -3236,6 +3237,7 @@ struct object_methods
 	void obj_script_bank_step(void);
 	void obj_script_bank_set_3a(void);
 	uint32_t obj_cull_service(uint32_t dispatch_word);
+	uint32_t obj_cull_service_wide(uint32_t dispatch_word);
 	uint32_t obj_class_dispatch(uint32_t dispatch_word);
 	void obj_screen_coords(uint32_t &layer_x, uint32_t &y_word, uint32_t &camera);
 	uint32_t obj4_queue_dispatch(uint32_t dispatch_word);
@@ -10534,13 +10536,18 @@ struct player_effect_25 : object_methods
 	/* its variants (object->variant) */
 	enum : uint8_t { PALETTE_SHIFT = 0, STILL_A = 1, ANIMATED_A = 2, STILL_B = 3, STILL_C = 4, LAYER3_CAMERA = 5,
 		ANIMATED_B = 6, TURNING_A = 7, TURNING_B = 8, KEN_FINAL_WIN = 9, BLANKA_KNOCKDOWN = 0xA, GUILE_POSE_B = 0xB,
-		GUILE_POSE_C = 0xC };
+		GUILE_POSE_C = 0xC, GUILE_FINAL_WIN = 0xD, FLIPPING = 0xE, ZANGIEF_FINAL_WIN = 0xF, REGION_ANIMATED = 0x10,
+		FEI_FINAL_WIN = 0x11, HAWK_FINAL_WIN = 0x12, CAMMY_FINAL_WIN = 0x13 };
 	/* every variant's states (object->state) */
 	enum : uint8_t { INIT = 0, RUN = 2, FREE = 4, FREE_2 = 6 };
 	/* BLANKA_KNOCKDOWN's, GUILE_POSE_B's and GUILE_POSE_C's RUN substates (object->substate) */
 	enum : uint8_t { MOVING = 0, STOPPED = 2 };
 	/* GUILE_POSE_B's INIT substates (object->substate) */
 	enum : uint8_t { SET_UP = 0, WAITING = 2 };
+	/* ZANGIEF_FINAL_WIN's RUN substates (object->substate) */
+	enum : uint8_t { RISING = 0, BOBBING = 2 };
+	/* FEI_FINAL_WIN's RUN substates (object->substate) */
+	enum : uint8_t { FLYING = 0, CLOSING = 2, LANDED = 4 };
 	void step(uint32_t unused, uint32_t &jump_offset, uint32_t &camera_x_word, uint32_t &turned);
 	void free(void);
 	uint32_t draw(uint32_t dispatch_word);
@@ -10577,6 +10584,24 @@ struct player_effect_25 : object_methods
 	void guile_pose_c(uint32_t &jump_offset, uint32_t &facing_scratch, uint32_t &turned);
 	void guile_pose_c_run(uint32_t &jump_offset, uint32_t &facing_scratch, uint32_t &turned);
 	void guile_pose_c_move(uint32_t &cull_word, uint32_t &facing_scratch, uint32_t &turned);
+	uint32_t guile_final_win(uint32_t jump_offset);
+	void guile_final_win_init(void);
+	uint32_t flipping(uint32_t jump_offset);
+	uint32_t zangief_final_win(uint32_t jump_offset);
+	void zangief_final_win_init(void);
+	uint32_t zangief_final_win_run(uint32_t jump_offset);
+	void zangief_final_win_rise(void);
+	void zangief_final_win_bob(void);
+	uint32_t region_animated(uint32_t jump_offset);
+	uint16_t region_animated_frame(void);
+	uint32_t fei_final_win(uint32_t jump_offset);
+	void fei_final_win_init(void);
+	uint32_t fei_final_win_run(uint32_t jump_offset);
+	uint32_t fei_final_win_fly(uint32_t frame_slot);
+	uint32_t fei_final_win_wait(uint32_t frame_slot);
+	uint32_t hawk_final_win(uint32_t jump_offset);
+	uint32_t cammy_final_win(uint32_t jump_offset);
+	void final_win_palette(uint32_t owner_address);
 };
 
 /* objects/effects/player_effect_3a.cpp: the functions of namespace player_effect_3a:: (in the order of their 68000 addresses) */

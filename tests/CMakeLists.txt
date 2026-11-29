@@ -68,6 +68,14 @@ if(TARGET ssf2t_sound AND EXISTS ${SSF2T_TEST_ROM})
 			-DCHANGED=500 -DOUT=${CMAKE_CURRENT_BINARY_DIR}/audio_tweaks
 			-P ${CMAKE_CURRENT_SOURCE_DIR}/integration/audio_tweaks.cmake)
 	set_tests_properties(integration.audio_tweaks.cpu_fight_2 PROPERTIES LABELS integration TIMEOUT 900)
+	# the final win poses' props (player_effect_25's variants 0xD-0x13): each script played to its end, no stop
+	foreach(character guile zangief fei hawk cammy)
+		add_test(NAME integration.final_wins.${character}
+			COMMAND ${CMAKE_COMMAND} "-DEMULATOR=${SSF2T_TEST_EMULATOR}" -DPLAIN=$<TARGET_FILE:ssf2t_game_headless_sequencer>
+				-DROM=${SSF2T_TEST_ROM} -DSCRIPT=${CMAKE_SOURCE_DIR}/tests/controls/ending_${character}.txt
+				-DOUT=${CMAKE_CURRENT_BINARY_DIR}/final_wins -P ${CMAKE_CURRENT_SOURCE_DIR}/integration/final_wins.cmake)
+		set_tests_properties(integration.final_wins.${character} PROPERTIES LABELS integration TIMEOUT 600)
+	endforeach()
 endif()
 
 # integration: two netplay peers of the game over UDP on this machine, on good and bad networks, against the game run

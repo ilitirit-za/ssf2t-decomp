@@ -4,7 +4,7 @@
  *                 screen, and the draw queues by class and list; an object's sound pan from its x
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    19-11-2026
+ *    Modified:    29-11-2026
  *
  *    Super Street Fighter II Turbo (arcade, Capcom 1994): the game's 68000 program, decompiled into C++ and
  *    maintained by hand.
@@ -44,6 +44,41 @@ uint32_t object_methods::obj_cull_service(uint32_t dispatch_word)
 			{
 				object->onscreen++;
 				cycles(26);
+				return obj_class_dispatch(jump_word);
+			}
+		}
+	}
+	obj_class_dispatch_table_idle();
+	return jump_word;
+}
+
+/* The frame service's wider form (0x0030A6): as obj_cull_service, within 0x40 of a larger screen (x - camera x +
+   0x40 at most 0x280, y - camera y + 0x40 at most 0x200), then straight on to the class's draw queue (its tests are
+   short branches, and it ends where obj_class_dispatch starts). The original also has a middle form (0x00306E,
+   0x240 by 0x1C0) that nothing decompiled reaches. 'dispatch_word' as obj_cull_service's. */
+uint32_t object_methods::obj_cull_service_wide(uint32_t dispatch_word)
+{
+	uint32_t jump_word = dispatch_word;
+	uint32_t camera = 0, x = 0;
+
+	const uint8_t active = object->active;
+	cycles((active == 0u) ? 22 : 20);
+	if (active != 0u)
+	{
+		object->onscreen = 0u;
+		cycles(34);
+		obj_screen_coords(x, jump_word, camera);
+		x = (uint16_t)(x - mem_read16(camera + 6u) + 0x40u);
+		cycles((x > 0x280u) ? 38 : 36);
+		if (x <= 0x280u)
+		{
+			set_low_word(jump_word, jump_word - mem_read16(camera + 0xAu));
+			set_low_word(jump_word, jump_word + 0x40u);
+			cycles((uint16_t)jump_word > 0x200u ? 38 : 36);
+			if ((uint16_t)jump_word <= 0x200u)
+			{
+				object->onscreen++;
+				cycles(16);
 				return obj_class_dispatch(jump_word);
 			}
 		}
