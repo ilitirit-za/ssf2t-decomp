@@ -9,6 +9,7 @@
  *    license:BSD-3-Clause
  *    Usage: ssf2t [--assets FOLDER | --rom FOLDER or ZIP] [--script FILE [--fast]] [--frames N] [--hashes FILE]
  *                 [--plain | --mode arcade|vs|training|colours] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max]
+ *                 [--record BASE]
  *
  *    The 68000 program is the decompiled C (src/) on the board model (cps2/machine.h), as the headless checker
  *    runs it (runtime/src/headless.cpp): this file only wraps it. When each
@@ -40,6 +41,7 @@
  *    --plain (no free play, no menu: the board as the arcade's) they are the headless checker's. The test aids:
  *    --mode chooses a mode as soon as the menu is up, --screenshot writes the window's picture after a frame
  *    (SDL_VIDEODRIVER=offscreen runs it with no window), --key presses a key (by SDL's name) after a frame,
+ *    --record writes every frame shown, its picture onto BASE.argb and its sound onto BASE.pcm (footage),
  *    --online-menu opens the Online screen after a frame. A room (netplay_room.h): --host-room, or --join-code CODE
  *    (--spectate to watch only), with --name, --room-port, --no-stun, --no-port-mapping; its test aids --code-file,
  *    --wait-members, --room-matches, --room-local and --room-test-fight. The frames count from the window's start, across the board's restarts, with the paused menus' pictures counted
@@ -99,6 +101,7 @@
 
 #define USAGE "Usage: ssf2t [--rom FOLDER or ZIP] [--script FILE [--fast]] [--frames N] [--hashes FILE]\n" \
 	"             [--plain | --mode arcade|vs|training|colours] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max]\n" \
+	"             [--record BASE]\n" \
 	"             [--host PORT | --join ADDRESS:PORT] [--delay FRAMES] [--picture-hash FRAME]\n" \
 	"             [--host-room [--name NAME] | --join-code CODE [--spectate]] [--room-port PORT] [--no-stun]\n" \
 	"             [--no-port-mapping]"
@@ -234,6 +237,47 @@ static bool screenshot_due(void)
 	return false;
 }
 
+/* --record BASE: each frame shown, its picture (raw ARGB8888 at the window's size) onto BASE.argb and its sound
+   (16-bit stereo at cs_mix_rate) onto BASE.pcm, frame for frame, so the two stay together as the board's 59.64
+   frames a second run; a paused menu's frame has a frame's silence (a test aid, for footage) */
+static FILE *record_picture, *record_sound;
+static double record_owed;    /* (a paused menu's silence: the samples a frame owes, carried between frames) */
+
+static void record_frame(bool paused)
+{
+	int width = 0, height = 0;
+	SDL_Surface *surface;
+
+	if (!record_picture)
+		return;
+	display_output_size(&width, &height);
+	static int recorded_width, recorded_height;
+	if (width != recorded_width || height != recorded_height)
+	{
+		fprintf(stderr, "record: %dx%d from frame %" PRIu64 "\n", width, height, run_frame);
+		recorded_width = width;
+		recorded_height = height;
+	}
+	surface = SDL_CreateRGBSurfaceWithFormat(0, width, height, 32, SDL_PIXELFORMAT_ARGB8888);
+	if (surface && display_read(surface))
+		for (int y = 0; y < height; y++)
+			fwrite((const uint8_t *)surface->pixels + (size_t)y * surface->pitch, 4, width, record_picture);
+	SDL_FreeSurface(surface);
+	if (paused)
+	{
+		static const int16_t silence[2048] = { 0 };
+
+		record_owed += (double)cs_mix_rate() * FRAME_RATE_DENOMINATOR / FRAME_RATE_NUMERATOR;
+		const size_t pairs = SDL_min((size_t)record_owed, sizeof(silence) / sizeof(silence[0]) / 2);
+		record_owed -= pairs;
+		fwrite(silence, sizeof(int16_t), pairs * 2, record_sound);
+		return;
+	}
+	size_t count;
+	const int16_t *samples = cs_frame_mix(&count);
+	fwrite(samples, sizeof(int16_t), count, record_sound);
+}
+
 /* (a room's match) the line at the top of the window, on a dark band */
 static void draw_banner(void)
 {
@@ -300,6 +344,7 @@ static void show_frame(void)
 	for (int index = 0; index < screenshot_count; index++)
 		if (screenshots[index].frame == run_frame)
 			save_screenshot(screenshots[index].text);
+	record_frame(false);
 	display_present();
 }
 
@@ -310,6 +355,7 @@ void frontend_present_menu(void)
 	for (int index = 0; index < screenshot_count; index++)
 		if (screenshots[index].frame == run_frame)
 			save_screenshot(screenshots[index].text);
+	record_frame(true);
 	display_present();
 	run_frame++;
 	push_keys();
@@ -1288,6 +1334,20 @@ int main(int argc, char **argv)
 			else
 				modes_choose(mode);
 		}
+		else if (!strcmp(argv[index], "--record") && has_value)
+		{
+			char path[1024];
+
+			snprintf(path, sizeof(path), "%s.argb", argv[++index]);
+			record_picture = fopen(path, "wb");
+			snprintf(path, sizeof(path), "%s.pcm", argv[index]);
+			record_sound = fopen(path, "wb");
+			if (!record_picture || !record_sound)
+			{
+				fprintf(stderr, "%s cannot be written\n", path);
+				return 1;
+			}
+		}
 		else if (!strcmp(argv[index], "--resize") && index + 2 < argc)
 		{
 			resize_frame = strtoull(argv[index + 1], NULL, 10);
@@ -1462,6 +1522,11 @@ int main(int argc, char **argv)
 	frontend_save_settings();
 	if (hashes)
 		fclose(hashes);
+	if (record_picture)
+	{
+		fclose(record_picture);
+		fclose(record_sound);
+	}
 	cps2_script_free(script);
 	controls_close();
 	letters_free(&frontend_font);
