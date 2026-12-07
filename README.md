@@ -5,7 +5,9 @@ Capcom's *Super Street Fighter II Turbo* (CPS2 arcade board, World version 94022
 netplay. It plays exactly as the arcade board does: the same frames, the same pictures, the same sound.
 
 **No game data is included.** You need your own copy of the game: MAME's `ssf2t` ROM set and the QSound chip's
-`dl-1425.bin` (MAME's `qsound.zip` or `qsound_hle.zip`).
+`dl-1425.bin` (MAME's `qsound.zip` or `qsound_hle.zip`). It is the original, encrypted set, with its `ssf2t.key`:
+the extractor deciphers the program with that key itself. Decrypted ("phoenix") sets such as `ssf2td` do not work,
+as every file is checked against the original's hashes.
 
 ## Building
 
