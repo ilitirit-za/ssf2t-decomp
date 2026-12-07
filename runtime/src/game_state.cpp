@@ -8,11 +8,13 @@
  *    license:BSD-3-Clause
  *    A state is its parts one after the other, each with its size: the board (cps2/machine.h, whole: its function
  *    pointers are this process's and stay what they are), the program's (game_program.cpp), its kernel's (kernel.cpp),
- *    the tasks' contexts and stacks (host/tasks.h), the sound board's (csound.h) and the drawing's (game/video.h).
+ *    the tasks' contexts and stacks (host/tasks.h), the sound board's (csound.h), the drawing's (game/video.h) and the
+ *    computer player's reaction ages (game/ai_reaction.h).
  */
 #include "game/state.h"
 
 #include "cps2/machine.h"
+#include "game/ai_reaction.h"
 #include "csound.h"
 #include "game/video.h"
 #include "host/tasks.h"
@@ -53,6 +55,7 @@ const part kParts[] = {
 	{ host_tasks_save, host_tasks_load },
 	{ cs_state_save, cs_state_load },
 	{ video_state_save, video_state_load },
+	{ ai_reaction_state_save, ai_reaction_state_load },
 };
 
 } // namespace

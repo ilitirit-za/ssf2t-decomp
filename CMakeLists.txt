@@ -4,7 +4,7 @@
 # Created:     07-11-2026
 # Modified:    07-12-2026
 cmake_minimum_required(VERSION 3.20)
-project(ssf2t C CXX)
+project(ssf2t VERSION 0.1.0 LANGUAGES C CXX)    # (the version without git: the tags' otherwise)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -133,9 +133,21 @@ if(SDL2_FOUND AND TARGET ssf2t_sound)
 		ports/sdl2/dsp_editor.cpp
 		ports/sdl2/character_art.cpp
 		ports/sdl2/palette_choice.cpp
+		ports/sdl2/akuma_choice.cpp
+		ports/sdl2/akuma_place.cpp
+		ports/sdl2/replay.cpp
+		ports/sdl2/replay_menu.cpp
 		ports/sdl2/select_colours.cpp
 		ports/sdl2/training_aids.cpp
 		ports/sdl2/moves.cpp)
+	# the version and build number in the title and on the attract screen (cmake/build_info.cmake): from git at each
+	# build, its header written only when they change
+	add_custom_target(ssf2t_build_info
+		COMMAND ${CMAKE_COMMAND} -DSOURCE=${CMAKE_SOURCE_DIR} -DOUT=${CMAKE_BINARY_DIR}/generated/build_info.h
+			-DFALLBACK=${PROJECT_VERSION} -P ${CMAKE_SOURCE_DIR}/cmake/build_info.cmake
+		BYPRODUCTS ${CMAKE_BINARY_DIR}/generated/build_info.h VERBATIM)
+	add_dependencies(ssf2t ssf2t_build_info)
+	target_include_directories(ssf2t PRIVATE ${CMAKE_BINARY_DIR}/generated)
 	# the display's Vulkan backend where the build finds Vulkan and a shader compiler (ports/sdl2/display_vulkan.cpp,
 	# its shaders compiled to SPIR-V into the build), SDL's renderer alone otherwise
 	find_package(Vulkan QUIET)

@@ -4,7 +4,7 @@
  *                 port or joined at an address; the name, the input delay and the room's network options
  *    Version:     0.2.0
  *    Created:     16-11-2026
- *    Modified:    24-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    Rows: the mode (Host a room, Join with code, Direct (IP)); for a room the name shown in it, (joining) the invite
@@ -37,8 +37,8 @@
 
 enum
 {
-	ROW_MODE, ROW_DIRECT, ROW_WHERE, ROW_NAME, ROW_CODE, ROW_ROLE, ROW_DELAY, ROW_ROOM_PORT, ROW_MAPPING, ROW_STUN,
-	ROW_START, ROW_BACK, ROW_KINDS
+	ROW_MODE, ROW_DIRECT, ROW_WHERE, ROW_NAME, ROW_CODE, ROW_ROLE, ROW_DELAY, ROW_AKUMA, ROW_ROOM_PORT, ROW_MAPPING,
+	ROW_STUN, ROW_START, ROW_BACK, ROW_KINDS
 };
 
 static const SDL_Color white = { 255, 255, 255, 255 }, normal = { 200, 200, 200, 255 },
@@ -284,9 +284,12 @@ static void build_rows(void)
 	rows[row_count++] = ROW_MODE;
 	if (mode == 2)
 	{
+		rows[row_count++] = ROW_NAME;
 		rows[row_count++] = ROW_DIRECT;
 		rows[row_count++] = ROW_WHERE;
 		rows[row_count++] = ROW_DELAY;
+		if (hosting)
+			rows[row_count++] = ROW_AKUMA;    /* (the host's: a joiner plays by it) */
 	}
 	else
 	{
@@ -297,6 +300,8 @@ static void build_rows(void)
 			rows[row_count++] = ROW_ROLE;
 		}
 		rows[row_count++] = ROW_DELAY;
+		if (mode == 0)
+			rows[row_count++] = ROW_AKUMA;
 		rows[row_count++] = ROW_ROOM_PORT;
 		rows[row_count++] = ROW_MAPPING;
 		rows[row_count++] = ROW_STUN;
@@ -377,6 +382,7 @@ static void step(int delta)
 		break;
 	case ROW_DIRECT:
 		hosting = !hosting;
+		build_rows();
 		break;
 	case ROW_ROLE:
 		spectate = !spectate;
@@ -389,6 +395,9 @@ static void step(int delta)
 		break;
 	case ROW_STUN:
 		port_settings.netplay_stun = !port_settings.netplay_stun;
+		break;
+	case ROW_AKUMA:
+		port_settings.netplay_akuma = !port_settings.netplay_akuma;
 		break;
 	default:
 		break;
@@ -536,10 +545,13 @@ static const char *hint(void)
 	case ROW_DIRECT: case ROW_WHERE:
 		return editing ? "Type it, then Enter"
 			: hosting ? "The other player joins your address and this port" : "The host's address and port";
-	case ROW_NAME: return editing ? "Type it, then Enter (24 letters at most)" : "Shown to the others in the room";
+	case ROW_NAME: return editing ? "Type it, then Enter (24 letters at most)"
+		: "Your online name: shown to the others, and in the replays' file names";
 	case ROW_CODE: return code_error ? code_error : "Enter to paste or type the code";
 	case ROW_ROLE: return "A spectator only watches the matches";
 	case ROW_DELAY: return "More delay, fewer rollbacks: 2 suits most connections";
+	case ROW_AKUMA: return port_settings.netplay_akuma ? "Either player may choose Akuma"
+		: "Neither player may choose Akuma (Left on Ryu, or the game's code)";
 	case ROW_ROOM_PORT: return editing ? "Type it, then Enter" : "The UDP port to forward on your router, if you must";
 	case ROW_MAPPING: return "Asks your router to open the port (UPnP, NAT-PMP, PCP)";
 	case ROW_STUN: return "STUN tells a public server (Google, Cloudflare) your address";
@@ -596,7 +608,8 @@ static void draw(void)
 			break;
 		case ROW_NAME:
 			name = "Name";
-			snprintf(value, sizeof(value), edited ? "%s_" : "%s", edited ? text : port_settings.netplay_name);
+			snprintf(value, sizeof(value), edited ? "%s_" : "%s", edited ? text
+				: port_settings.netplay_name[0] ? port_settings.netplay_name : "(none)");
 			break;
 		case ROW_CODE:
 			name = "Invite code";
@@ -621,6 +634,10 @@ static void draw(void)
 		case ROW_MAPPING:
 			name = "Port mapping";
 			snprintf(value, sizeof(value), "%s", port_settings.netplay_port_mapping ? "On" : "Off");
+			break;
+		case ROW_AKUMA:
+			name = "Akuma";
+			snprintf(value, sizeof(value), "%s", port_settings.netplay_akuma ? "Allowed" : "Not allowed");
 			break;
 		case ROW_STUN:
 			name = "STUN";

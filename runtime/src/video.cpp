@@ -4,7 +4,7 @@
  *                 model's memories and registers into a frame of pixels
  *    Version:     0.1.0
  *    Created:     09-11-2026
- *    Modified:    09-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    What the CPS2 draws, as MAME 0.289 draws it for the "cps2" configuration (src/mame/capcom/cps1_v.cpp and
@@ -110,7 +110,8 @@ tile_set g_32x32(32, 0);
 
 uint16_t g_bitmap[kScreenHeight][kScreenWidth];    // colors (palette entries)
 uint8_t g_priority[kScreenHeight][kScreenWidth];   // the layers' marks (1, 2, 4), 31 where an object drew
-uint32_t g_colors[CPS2_PALETTE_ENTRIES];
+uint32_t g_colors[CPS2_PALETTE_ENTRIES + VIDEO_OVERLAY_COLOURS];    // (the board's, then the overlay's own)
+static_assert(VIDEO_OVERLAY_ENTRY == CPS2_PALETTE_ENTRIES, "the overlay's colours follow the board's");
 int g_row_scroll[1024];                            // the second layer's rows' scroll, kept from frame to frame
 std::vector<uint32_t> g_frame(VIDEO_WIDTH * VIDEO_HEIGHT);
 
@@ -140,9 +141,10 @@ void build_colors()
 		video_colour_hook(palette);
 		words = palette;
 	}
-	for (int entry = 0; entry < CPS2_PALETTE_ENTRIES; entry++)
+	for (int entry = 0; entry < CPS2_PALETTE_ENTRIES + VIDEO_OVERLAY_COLOURS; entry++)
 	{
-		const uint16_t word = words[entry];
+		const uint16_t word = entry < CPS2_PALETTE_ENTRIES ? words[entry]
+			: video_overlay_colours[entry - CPS2_PALETTE_ENTRIES];
 		const int bright = 0x0F + ((word >> 12) << 1);
 		const uint32_t r = uint32_t(((word >> 8) & 0x0F) * 0x11 * bright / 0x2D);
 		const uint32_t g = uint32_t(((word >> 4) & 0x0F) * 0x11 * bright / 0x2D);
@@ -442,18 +444,54 @@ void compose()
 			g_frame[size_t(y) * VIDEO_WIDTH + size_t(x)] = g_colors[g_bitmap[kTop + y][kLeft + x]];
 }
 
-// the frame's lines not drawn yet, then its pixels in the board's colors (the palette as it is at VBLANK)
+// the frame's lines not drawn yet, a port's overlay, then its pixels in the board's colors (the palette as it is at
+// VBLANK)
 void draw()
 {
 	if (g_next_line < kBottom)
 		draw_lines(g_next_line, kBottom);
 	g_next_line = kTop;
+	if (video_overlay_hook)
+		video_overlay_hook();
 	compose();
 }
 
 } // namespace
 
 video_palette_filter video_colour_hook;
+video_overlay_fn video_overlay_hook;
+uint16_t video_overlay_colours[VIDEO_OVERLAY_COLOURS];
+
+extern "C" void video_overlay_put(int x, int y, uint16_t entry)
+{
+	if (x < 0 || x >= VIDEO_WIDTH || y < 0 || y >= VIDEO_HEIGHT
+		|| entry >= CPS2_PALETTE_ENTRIES + VIDEO_OVERLAY_COLOURS)
+		return;
+	if (g_priority[kTop + y][kLeft + x] == 31)
+		return;    // (an object drew there: it stays over the overlay)
+	g_bitmap[kTop + y][kLeft + x] = entry;
+}
+
+extern "C" uint16_t video_overlay_entry(int x, int y)
+{
+	if (x < 0 || x >= VIDEO_WIDTH || y < 0 || y >= VIDEO_HEIGHT)
+		return 0;
+	return g_bitmap[kTop + y][kLeft + x];
+}
+
+extern "C" const uint8_t *video_object_tile(uint32_t code)
+{
+	return g_16x16.tile(code);
+}
+
+extern "C" const uint8_t *video_layer2_tile(uint32_t map_code)
+{
+	// (as layer_tile reads the second layer's code: shifted into the bank's units, then back)
+	const uint32_t code = (map_code & 0xFFFFu) << 1;
+	if (code > 0x1FFFFu)
+		return nullptr;
+	return g_16x16.tile((0x20000u + code) >> 1);
+}
 
 extern "C" void video_recolour(void)
 {

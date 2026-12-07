@@ -1,0 +1,8 @@
+# A custom colour of akuma's, made from the colour index below (--- its colours): the colour editor
+# writes this file; Select held, Left and Right choose it on the character select screen.
+# (A sample: a white gi, the reds blue; palettes 2-4 darkened as the game darkens his own.)
+base 0
+palette 0: --- --- --- --- --- --- --- 00B EEF CCD AAB 889 667 --- 00F ---
+palette 2: --- --- --- --- --- --- --- 008 CCD AAB 889 667 000 --- 00C ---
+palette 3: --- --- --- --- --- --- --- 005 AAB 889 667 000 000 --- 009 ---
+palette 4: --- --- --- --- --- --- --- 002 889 667 000 000 000 --- 006 ---

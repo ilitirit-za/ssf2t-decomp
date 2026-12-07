@@ -4,7 +4,7 @@
  *                 state saved and loaded (game/state.h), its checksum the state hash the checkers compare
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    16-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    A player's input is their controls' word (cps2/pads.h), two bytes, low first. The board is set up as for any run
@@ -39,6 +39,13 @@ public:
 	// game's, so that a rollback finds it as the frame had it, and in the checksum
 	void *port_state = nullptr;
 	size_t port_state_size = 0;
+
+	// A recording of the frames (a replay's): every frame's inputs as last run, players x input_size bytes at the frame's
+	// place (a frame run again in a rollback writes its inputs again, so what is kept of the confirmed frames is final),
+	// and the board's state hash after every frame that is a multiple of replay_hash_interval. Kept when set
+	std::vector<uint8_t> *input_log = nullptr;
+	std::map<int32_t, uint64_t> *hash_log = nullptr;
+	static constexpr int32_t replay_hash_interval = 60;
 
 	// (a test aid) the checksum after each frame as last run, kept when asked
 	bool keep_log = false;

@@ -5,7 +5,7 @@
  *                 played or spectated in the window
  *    Version:     0.1.0
  *    Created:     24-11-2026
- *    Modified:    24-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    netplay_room_run takes the board over (as run_netplay does a direct match: from its power-on with a blank EEPROM,
@@ -48,6 +48,10 @@ void frontend_online_begin(void);
 void frontend_online_end(void);
 /* The board from its power-on, a blank EEPROM, run a frame at a time (game/runner.h), the options' timing */
 void frontend_online_power_on(uint32_t options);
+
+/* A match kept as a replay into the replays' folder (replay.h: the build's game id and version, and when, set here) */
+struct replay_data;
+void frontend_save_replay(replay_data &replay);
 /* The wait for the next frame's time ('between' about every millisecond meanwhile), unless the window runs fast */
 void frontend_online_wait(void (*between)(void));
 /* A match's frame just run, shown: its sound queued, the game's picture with 'bottom' (centred at the bottom) and

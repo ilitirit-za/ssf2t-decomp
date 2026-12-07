@@ -9,6 +9,7 @@
  */
 #include "colours.h"
 
+#include "akuma_choice.h"
 #include "board_io.h"
 #include "palette_choice.h"
 
@@ -989,12 +990,21 @@ const palette_choice_state *colours_choice_current(void)
 	return choice_state;
 }
 
+/* The select screen's panel's slot: the side's, but Akuma's while it has him armed on Ryu (akuma_choice.h): the
+   picture itself is still Ryu's (colours_side_slot) */
+static void panel_slot(int side, int *character, int *colour)
+{
+	colours_side_slot(side, character, colour);
+	if (akuma_choice_armed(side))
+		*character = 16;
+}
+
 const char *colours_side_custom(int side)
 {
 	int character, colour;
 	if (side < 0 || side > 1)
 		return nullptr;
-	colours_side_slot(side, &character, &colour);
+	panel_slot(side, &character, &colour);
 	const custom_colour *custom = side_custom(side, character);
 	return custom ? custom->name.c_str() : nullptr;
 }
@@ -1005,7 +1015,7 @@ bool colours_side_custom_rgb(int side, uint16_t rgb[SET_ENTRIES])
 	uint16_t base[SET_ENTRIES];
 	if (side < 0 || side > 1)
 		return false;
-	colours_side_slot(side, &character, &colour);
+	panel_slot(side, &character, &colour);
 	return side_custom(side, character) && record_of(character, colour, base) && wanted_colours(side, character, colour,
 		rgb);
 }

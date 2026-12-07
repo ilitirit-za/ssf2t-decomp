@@ -4,7 +4,7 @@
  *                 paused game
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    07-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    Five pages, over the game's last frame darkened:
@@ -56,7 +56,8 @@ enum
 };
 enum
 {
-	GAME_TURBO, GAME_DIFFICULTY, GAME_TIMING, GAME_FRAME_DELAY, GAME_SELECT_TIME, GAME_BOOT, GAME_LADDER, GAME_BACK,
+	GAME_TURBO, GAME_DIFFICULTY, GAME_AI_REACTION, GAME_TIMING, GAME_FRAME_DELAY, GAME_RUNAHEAD, GAME_COUNTDOWN,
+	GAME_SELECT_TIME, GAME_BOOT, GAME_LADDER, GAME_BACK,
 	GAME_ROWS
 };
 enum
@@ -281,10 +282,16 @@ static void step_game(int step)
 		port_settings.turbo = (port_settings.turbo + step + TURBOS) % TURBOS;
 	else if (row == GAME_DIFFICULTY)
 		port_settings.difficulty = (port_settings.difficulty + step + DIFFICULTIES) % DIFFICULTIES;
+	else if (row == GAME_AI_REACTION)
+		port_settings.ai_reaction_delay = (port_settings.ai_reaction_delay + step * 5 + 25) % 25;
 	else if (row == GAME_TIMING)
 		port_settings.arcade_timing = !port_settings.arcade_timing;
 	else if (row == GAME_FRAME_DELAY)
 		port_settings.reduced_frame_delay = !port_settings.reduced_frame_delay;
+	else if (row == GAME_RUNAHEAD)
+		port_settings.runahead = (port_settings.runahead + step + 3) % 3;
+	else if (row == GAME_COUNTDOWN)
+		port_settings.replay_countdown = (port_settings.replay_countdown + step + 11) % 11;
 	else if (row == GAME_SELECT_TIME)
 		port_settings.long_select_time = !port_settings.long_select_time;
 	else if (row == GAME_BOOT)
@@ -817,8 +824,19 @@ static void draw_game(void)
 	title(&place, "GAME");
 	option_row(&place, GAME_TURBO, "Turbo", settings_turbo_name(port_settings.turbo), true, 45);
 	option_row(&place, GAME_DIFFICULTY, "Difficulty", settings_difficulty_name(port_settings.difficulty), true, 45);
+	char reaction[16];
+	snprintf(reaction, sizeof(reaction), "%d frames", port_settings.ai_reaction_delay);
+	option_row(&place, GAME_AI_REACTION, "AI reaction delay", port_settings.ai_reaction_delay ? reaction : "Off", true,
+		45);
 	option_row(&place, GAME_TIMING, "Timing", settings_timing_name(port_settings.arcade_timing), true, 45);
 	option_row(&place, GAME_FRAME_DELAY, "Frame delay", port_settings.reduced_frame_delay ? "Reduced" : "Original", true,
+		45);
+	option_row(&place, GAME_RUNAHEAD, "Run-ahead", port_settings.runahead == 0 ? "Off"
+		: port_settings.runahead == 1 ? "1 frame" : "2 frames", true, 45);
+	char countdown[16];
+	snprintf(countdown, sizeof(countdown), port_settings.replay_countdown == 1 ? "%d second" : "%d seconds",
+		port_settings.replay_countdown);
+	option_row(&place, GAME_COUNTDOWN, "Takeover countdown", port_settings.replay_countdown ? countdown : "None", true,
 		45);
 	option_row(&place, GAME_SELECT_TIME, "Select time", port_settings.long_select_time ? "60 seconds" : "Original",
 		true, 45);
@@ -827,8 +845,11 @@ static void draw_game(void)
 	plain_row(&place, GAME_BACK, "Back");
 	centred(&place, row == GAME_TURBO ? "The speed: from the next match (Free select: the players choose it)"
 		: row == GAME_DIFFICULTY ? "The computer's strength"
+		: row == GAME_AI_REACTION ? "Offline: the computer sees attacks, projectiles and jumps that many frames late"
 		: row == GAME_TIMING ? "Arcade: the CPU's own pace, which Turbo and the slowdown need"
 		: row == GAME_FRAME_DELAY ? "Reduced: each frame shown one frame sooner (online: the host's)"
+		: row == GAME_RUNAHEAD ? "Offline: the frames ahead shown, 1 or 2 less lag (with Reduced frame delay too)"
+		: row == GAME_COUNTDOWN ? "Replays: the seconds before a player takes over a side"
 		: row == GAME_SELECT_TIME ? "60 seconds: longer to choose a character, the game's 25 else (online: the host's)"
 		: row == GAME_BOOT ? "Skip: the checks and the warning unseen, straight to the attract"
 		: row == GAME_LADDER ? "Random: the first eight opponents at random, no mirror match; then the bosses"

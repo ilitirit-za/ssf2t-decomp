@@ -4,7 +4,7 @@
  *                 player's controls
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    07-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    The options screen (options.c) changes them; settings.ini in SDL's folder for the game's own files keeps
@@ -20,6 +20,7 @@
 #include "sound/board.h"
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #define PLAYERS 2
 #define TURBOS 5
@@ -95,6 +96,10 @@ typedef struct
 	                      speeds and the slowdown come from; 0 frame timing */
 	int reduced_frame_delay; /* Frame delay: Reduced, a frame's picture a frame sooner (game/frame_delay.h); 0 the
 	                            original's */
+	int runahead;            /* Run-ahead: the frames run ahead and shown offline (main.cpp's run_ahead), 0-2 */
+	int ai_reaction_delay;   /* AI reaction delay: the frames the computer player takes to react (game/ai_reaction.h),
+	                            0 (the original's at once), 5, 10, 15 or 20 */
+	int replay_countdown;    /* Takeover countdown: the seconds before a player takes over a replay's side, 0-10 */
 	int long_select_time;    /* Select time: the character select's clock started at 60 (game/select_time.h); 0 the
 	                            original's 25 */
 	/* The DSP panel's mixing (game/audio_tweaks.h, dsp_editor.h): percentages of the chip's own, 100 its own */
@@ -113,10 +118,12 @@ typedef struct
 	int netplay_port;             /* the port hosted on */
 	int netplay_delay;            /* frames of input delay, 0-8 */
 	int netplay_mode;             /* the Online screen's mode: 0 host a room, 1 join with a code, 2 direct (IP) */
-	char netplay_name[32];        /* the name shown in a room (24 characters at most) */
+	char netplay_name[32];        /* the online name: a room's, the other player's in a direct match, and in the replays'
+	                                 file names (24 characters at most; none: Player in a room, P1 or P2 in a replay) */
 	int netplay_room_port;        /* the UDP port a room's game uses (47744; another when it is taken) */
 	int netplay_port_mapping;     /* ask the router to open the port (PCP, NAT-PMP, UPnP) */
 	int netplay_stun;             /* ask public STUN servers for the public address when the router maps nothing */
+	int netplay_akuma;            /* hosting: Akuma may be chosen in the matches (1) or not (0), for both players */
 	int gamepad[PLAYERS];                         /* GAMEPAD_AUTO, _NONE or _CHOSEN */
 	char gamepad_id[PLAYERS][GAMEPAD_ID_SIZE];    /* the chosen one's: controls_pad_id */
 	binding bindings[PLAYERS][ACTIONS];
@@ -142,5 +149,10 @@ const char *settings_difficulty_name(int difficulty);
 const char *settings_timing_name(int arcade_timing);
 const char *settings_key_name(int key);    /* "-" for none */
 const char *settings_pad_name(int pad);    /* "-" for none */
+
+/* The host's options for a netplay match or a room's matches, the same on both peers (and a room's spectators): turbo
+   (bits 0-3), difficulty (4-7), arcade timing (8), reduced frame delay (9), long select time (10), and Akuma not
+   allowed (11: set, so that an older host's options read as Akuma allowed) */
+uint32_t settings_host_options(void);
 
 #endif

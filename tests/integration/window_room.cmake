@@ -4,7 +4,7 @@
 # --room-test-fight: both players choose, player 1 walks in punching, player 2's life is put at its last point now and
 # then), the winner decided from the game (a player at two rounds in the result) and reported; then the host ends the
 # room and every window quits. The game's picture at the same frame of the match must be the same on all three (its
-# hash), and every window must have seen the same winner
+# hash), and every window must have seen the same winner; the players' replays must play back as the match was played
 file(REMOVE_RECURSE ${OUT})
 file(MAKE_DIRECTORY ${OUT}/host ${OUT}/player ${OUT}/spectator)
 set(ENV{SDL_VIDEODRIVER} offscreen)
@@ -58,3 +58,6 @@ if(NOT desync EQUAL -1)
 	message(FATAL_ERROR "the windows went out of step")
 endif()
 message(STATUS "three windows (host, player, spectator) show the same picture; the match's winner agreed")
+# the two players kept the match as a replay, named for both, that plays as it was played
+include(${CMAKE_CURRENT_LIST_DIR}/check_replays.cmake)
+check_replays(Ryu_vs_Ken ${OUT}/host ${OUT}/player)

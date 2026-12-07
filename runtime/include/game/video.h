@@ -4,7 +4,7 @@
  *                 model's memories and registers into a frame of pixels
  *    Version:     0.1.0
  *    Created:     09-11-2026
- *    Modified:    09-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    The board model (cps2/machine.h) is the only state, as MAME's drawing has it: a frame is drawn when VBLANK
@@ -52,6 +52,33 @@ extern video_palette_filter video_colour_hook;
 /* The last frame's pixels made again from its palette entries, with the palette as it is now and the hook as it is
    (a paused picture's colours changed) */
 void video_recolour(void);
+
+/* A port's picture over the tile layers and under the objects (the window's Akuma place on the select screen): called
+   once a frame's lines are all drawn, before its pixels are made, to put palette entries with video_overlay_put.
+   NULL (the checkers'): nothing. Its pixels are the frame's like any other: the colour hook's, a recolour's */
+typedef void (*video_overlay_fn)(void);
+extern video_overlay_fn video_overlay_hook;
+
+/* The overlay's own colours: VIDEO_OVERLAY_COLOURS palette entries past the board's (from VIDEO_OVERLAY_ENTRY), words as
+   the board's (4 bits of brightness over red, green and blue), set by the port; the game's palette is not touched */
+#define VIDEO_OVERLAY_COLOURS 32
+#define VIDEO_OVERLAY_ENTRY   (6 * 512)    /* (CPS2_PALETTE_ENTRIES) */
+extern uint16_t video_overlay_colours[VIDEO_OVERLAY_COLOURS];
+
+/* (the overlay's) the frame's pixel (x, y), 0 to VIDEO_WIDTH-1 by 0 to VIDEO_HEIGHT-1, as palette entry 'entry' (the
+   board's, or VIDEO_OVERLAY_ENTRY on), unless an object drew there */
+void video_overlay_put(int x, int y, uint16_t entry);
+
+/* (the overlay's) the palette entry the frame's pixel (x, y) has so far, the board's palette's word for it being
+   cps2_board.palette[entry] (0 out of the frame) */
+uint16_t video_overlay_entry(int x, int y);
+
+/* A tile of the second layer (scroll 2, 16 x 16 pixels) by the code its map holds: its 256 pixels a row at a time,
+   each 0-15 (15 transparent), or NULL for a code the bank does not have */
+const uint8_t *video_layer2_tile(uint32_t map_code);
+
+/* An object's 16 x 16 tile by its code: its 256 pixels a row at a time, each 0-15 (15 transparent) */
+const uint8_t *video_object_tile(uint32_t code);
 
 /* FNV-1a hash of the last frame's pixels (red, green, blue of each) */
 uint64_t video_frame_hash(void);
