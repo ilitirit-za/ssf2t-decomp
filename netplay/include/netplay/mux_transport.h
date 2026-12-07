@@ -5,7 +5,7 @@
  *                 NAT mapping and router port mapping
  *    Version:     0.1.0
  *    Created:     24-11-2026
- *    Modified:    24-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    Any side's receive reads everything that has arrived on the inner transport and queues each datagram for the
@@ -18,6 +18,7 @@
 #include "netplay/transport.h"
 
 #include <deque>
+#include <span>
 #include <utility>
 
 namespace netplay
@@ -33,7 +34,7 @@ public:
 	transport &stun() { return stun_side; }
 
 	enum class channel { session, room, stun };
-	static channel classify(const uint8_t *data, size_t size);
+	static channel classify(std::span<const uint8_t> datagram);
 	void flush(channel which);
 
 private:

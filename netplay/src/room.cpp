@@ -4,7 +4,7 @@
  *                 log it feeds spectators) and every member's part (joining, probing its pairs, playing, watching)
  *    Version:     0.1.0
  *    Created:     24-11-2026
- *    Modified:    24-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    The host's game runs both: its host_core, and a member_core for itself (member 0) that speaks to the host_core
@@ -458,7 +458,7 @@ void host_core::remove(uint8_t id, const std::string &why, time_point now)
 	const auto found = members.find(id);
 	if (found == members.end() || found->second.local)
 		return;
-	queue.erase(std::remove(queue.begin(), queue.end(), id), queue.end());
+	std::erase(queue, id);
 	if (champion == id)
 		champion = no_member;
 	for (auto each = pairs.begin(); each != pairs.end();)
@@ -613,8 +613,8 @@ void host_core::start_match(uint8_t first, uint8_t second, time_point now)
 	match.players[first_side] = first;
 	match.players[1 - first_side] = second;
 	match.started = now;
-	queue.erase(std::remove(queue.begin(), queue.end(), first), queue.end());
-	queue.erase(std::remove(queue.begin(), queue.end(), second), queue.end());
+	std::erase(queue, first);
+	std::erase(queue, second);
 	for (auto &[id, each] : members)
 		if (id != first && id != second)
 			match.watchers[id];
@@ -1199,9 +1199,8 @@ void member_core::receive(const address &from, const message &got, time_point no
 				pending.inputs.erase(pending.inputs.begin(), pending.inputs.begin() + long(drop * bytes));
 				pending.first += frame(drop);
 			}
-			pending.checksums.erase(std::remove_if(pending.checksums.begin(), pending.checksums.end(),
-				[&](const std::pair<frame, uint64_t> &each) { return each.first <= got.checksums_through; }),
-				pending.checksums.end());
+			std::erase_if(pending.checksums,
+				[&](const std::pair<frame, uint64_t> &each) { return each.first <= got.checksums_through; });
 			if (pending.inputs.empty() && got.inputs_through >= pending.first)
 				pending.first = got.inputs_through + 1;
 		}
@@ -1702,7 +1701,7 @@ void room::poll(time_point at)
 	std::vector<uint8_t> data;
 	while (mux.room().receive(from, data))
 	{
-		const auto got = decode(data.data(), data.size(), invitation_.secret);
+		const auto got = decode(data, invitation_.secret);
 		if (!got)
 			continue;
 		switch (got->type)

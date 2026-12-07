@@ -9,7 +9,7 @@ using namespace netplay::protocol;
 static message round_trip(const message &sent, int input_size = 2)
 {
 	const std::vector<uint8_t> bytes = encode(sent);
-	const auto got = decode(bytes.data(), bytes.size(), input_size);
+	const auto got = decode(bytes, input_size);
 	CHECK(got.has_value());
 	return got.value_or(message{});
 }
@@ -70,18 +70,18 @@ TEST(damaged_datagrams_are_refused)
 	message sent;
 	sent.type = kind::checksum;
 	std::vector<uint8_t> bytes = encode(sent);
-	CHECK(!decode(bytes.data(), bytes.size() - 1, 2));            // short
+	CHECK(!decode(std::span(bytes).first(bytes.size() - 1), 2));            // short
 	bytes.push_back(0);
-	CHECK(!decode(bytes.data(), bytes.size(), 2));                // long
+	CHECK(!decode(bytes, 2));                // long
 	bytes.pop_back();
 	bytes[0] ^= 1;
-	CHECK(!decode(bytes.data(), bytes.size(), 2));                // not ours
+	CHECK(!decode(bytes, 2));                // not ours
 	bytes[0] ^= 1;
 	bytes[4] = version + 1;
-	CHECK(!decode(bytes.data(), bytes.size(), 2));                // another version
+	CHECK(!decode(bytes, 2));                // another version
 	bytes[4] = version;
 	bytes[5] = 99;
-	CHECK(!decode(bytes.data(), bytes.size(), 2));                // no such kind
+	CHECK(!decode(bytes, 2));                // no such kind
 }
 
 TEST(inputs_of_another_size_are_refused)
@@ -91,5 +91,5 @@ TEST(inputs_of_another_size_are_refused)
 	sent.input_size = 2;
 	sent.input_bytes = { 1, 2 };
 	const std::vector<uint8_t> bytes = encode(sent);
-	CHECK(!decode(bytes.data(), bytes.size(), 4));
+	CHECK(!decode(bytes, 4));
 }

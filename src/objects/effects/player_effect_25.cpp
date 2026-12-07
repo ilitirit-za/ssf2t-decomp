@@ -5,7 +5,7 @@
  *                 in from a side of the screen)
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    23-11-2026
+ *    Modified:    29-11-2026
  *
  *    Super Street Fighter II Turbo (arcade, Capcom 1994): the game's 68000 program, decompiled into C++ and
  *    maintained by hand.
@@ -63,6 +63,27 @@ void player_effect_25::step(uint32_t unused, uint32_t &jump_offset, uint32_t &ca
 		break;
 	case GUILE_POSE_C:
 		guile_pose_c(offset, camera_x_word, turned);
+		break;
+	case GUILE_FINAL_WIN:
+		offset = guile_final_win(offset);
+		break;
+	case FLIPPING:
+		offset = flipping(offset);
+		break;
+	case ZANGIEF_FINAL_WIN:
+		offset = zangief_final_win(offset);
+		break;
+	case REGION_ANIMATED:
+		offset = region_animated(offset);
+		break;
+	case FEI_FINAL_WIN:
+		offset = fei_final_win(offset);
+		break;
+	case HAWK_FINAL_WIN:
+		offset = hawk_final_win(offset);
+		break;
+	case CAMMY_FINAL_WIN:
+		offset = cammy_final_win(offset);
 		break;
 	default:
 		invalid_jump(player_effect_25_step_table_ADDRESS + (int16_t)offset);
@@ -864,4 +885,542 @@ void player_effect_25::guile_pose_c_move(uint32_t &cull_word, uint32_t &facing_s
 	}
 	set_low_word(facing_scratch, facing);
 	set_low_byte(turned, is_turned);
+}
+
+/* GUILE_FINAL_WIN (0x048AB8): the prop of Guile's final win, at his beaten opponent (guile::win_pose_walk): set up
+   once (guile_final_win_init), then culled every frame, its first frame included. 'jump_offset' step's jump-table
+   offset handed on and back (the original's D1). */
+uint32_t player_effect_25::guile_final_win(uint32_t jump_offset)
+{
+	const uint8_t state = object->state;
+
+	set_low_word(jump_offset, player_effect_25_step_variant_1a_table[state / 2u]);
+	cycles(40);
+	switch (state)
+	{
+	case INIT:
+		guile_final_win_init();
+		return cull(jump_offset);
+	case RUN:
+		return cull(jump_offset);
+	case FREE:
+	case FREE_2:
+		free();
+		return jump_offset;
+	default:
+		invalid_jump(player_effect_25_step_variant_1a_table_ADDRESS + (int16_t)jump_offset);
+	}
+}
+
+/* GUILE_FINAL_WIN's set-up: with spawn parameter 0, 0x3D behind its place (0x3D ahead facing the other way) and
+   0x16 lower, with its animation; else 0xC higher, turned round, with the other animation. Its owner is hidden
+   (onscreen 0) and it takes palette 0x1A over its own, or 0x1B when the byte at +0x3BD is set and the one at +0x3B1
+   clear. Those two, and the word at +0x39E the original also loads into A2 and never uses, are a player's
+   char_akuma, colour and opponent: the original reads them at those offsets from this object itself, past its
+   0xC0 bytes, and so does this. */
+void player_effect_25::guile_final_win_init(void)
+{
+	uint32_t anim_record = player_effect_25_guile_final_win_anim_record_ADDRESS;
+
+	object->state += 2u;
+	cycles((object->spawn_param != 0u) ? 38 : 36);
+	if (object->spawn_param == 0u)
+	{
+		object->pos_x -= 0x3Du;
+		cycles((object->facing == 0u) ? 42 : 40);
+		if (object->facing != 0u)
+		{
+			object->pos_x += 0x7Au;
+			cycles(20);
+		}
+		object->pos_y += 0x16u;
+		cycles(38);
+	}
+	else
+	{
+		object->pos_y -= 0xCu;
+		object->facing ^= 1u;
+		anim_record = player_effect_25_guile_final_win_turned_anim_record_ADDRESS;
+		cycles(48);
+	}
+	ram_ptr<struct player> owner = pointer_to((int16_t)object->owner);
+	owner->onscreen = 0u;
+	object->palette_override = 1u;
+	object->palette = 0x1Au;
+	const uint8_t akuma = mem_read8(address_of(object) + 0x3BDu);
+	cycles((akuma == 0u) ? 94 : 92);
+	if (akuma != 0u)
+	{
+		const uint8_t colour = mem_read8(address_of(object) + 0x3B1u);
+		cycles((colour != 0u) ? 22 : 20);
+		if (colour == 0u)
+		{
+			object->palette = 0x1Bu;
+			cycles(16);
+		}
+	}
+	cycles(18);
+	anim::install_resolved(rom_pointer(anim_record), object);
+}
+
+/* FLIPPING (0x048BFC): in list 0 with its animation, animated and drawn, turned round every 0x40 frames. 'jump_offset'
+   step's jump-table offset handed on and back, the frame slot of the animation's advance (the original's D1). */
+uint32_t player_effect_25::flipping(uint32_t jump_offset)
+{
+	const uint8_t state = object->state;
+	uint32_t ignored = 0;
+
+	set_low_word(jump_offset, player_effect_25_step_variant_1c_table[state / 2u]);
+	cycles(40);
+	switch (state)
+	{
+	case INIT:
+		object->state += 2u;
+		object->list_index = 0u;
+		object->timer = 0x40u;
+		cycles(66);
+		anim::install_resolved(rom_pointer(player_effect_25_flipping_anim_record_ADDRESS), object);
+		return jump_offset;
+	case RUN:
+		cycles(18);
+		anim::advance(object, jump_offset, ignored);
+		object->timer--;
+		cycles((object->timer != 0u) ? 26 : 24);
+		if (object->timer == 0u)
+		{
+			object->timer = 0x40u;
+			object->facing ^= 1u;
+			cycles(36);
+		}
+		return draw(jump_offset);
+	case FREE:
+	case FREE_2:
+		free();
+		return jump_offset;
+	default:
+		invalid_jump(player_effect_25_step_variant_1c_table_ADDRESS + (int16_t)jump_offset);
+	}
+}
+
+/* ZANGIEF_FINAL_WIN (0x048D78): the prop of Zangief's final win: set up with a companion object
+   (zangief_final_win_init), then it rises and bobs (zangief_final_win_run). 'jump_offset' step's jump-table offset
+   handed on and back (the original's D1). */
+uint32_t player_effect_25::zangief_final_win(uint32_t jump_offset)
+{
+	const uint8_t state = object->state;
+
+	set_low_word(jump_offset, player_effect_25_step_variant_1e_table[state / 2u]);
+	cycles(40);
+	switch (state)
+	{
+	case INIT:
+		zangief_final_win_init();
+		return jump_offset;
+	case RUN:
+		return zangief_final_win_run(jump_offset);
+	case FREE:
+	case FREE_2:
+		free();
+		return jump_offset;
+	default:
+		invalid_jump(player_effect_25_step_variant_1e_table_ADDRESS + (int16_t)jump_offset);
+	}
+}
+
+/* ZANGIEF_FINAL_WIN's set-up: in list 6; while an object is free, a companion of type 0x2D (OBJ_TYPE_2D, its
+   obj_work_80 clear) 0x10 below it facing its way, which becomes its owner; then its colours at 0x9003A0 and its
+   animation. */
+void player_effect_25::zangief_final_win_init(void)
+{
+	ram_ptr<struct object> companion = object;
+	uint32_t ignored = 0;
+	bool none_free = false;
+
+	object->state += 2u;
+	object->list_index = 6u;
+	cycles(50);
+	obj8_alloc(ignored, companion.address, none_free);
+	cycles(none_free ? 10 : 8);
+	if (!none_free)
+	{
+		companion->active = 1u;
+		companion->obj_type = OBJ_TYPE_2D;
+		companion->obj_work_80 = 0u;
+		object->owner = address_of(companion);
+		companion->pos_x = object->pos_x;
+		companion->pos_y = object->pos_y;
+		companion->pos_y += 0x10u;
+		companion->facing = object->facing;
+		cycles(140);
+	}
+	cycles(38);
+	copy_record_merge_bright(player_effect_25_zangief_final_win_data_ADDRESS, 0x9003A0u);
+	cycles(18);
+	anim::install_resolved(rom_pointer(player_effect_25_zangief_final_win_anim_record_ADDRESS), object);
+}
+
+/* ZANGIEF_FINAL_WIN's run: by its substate (the table at 0x048E0E, called), rises or bobs, then the wider cull
+   (obj_cull_service_wide). 'jump_offset' step's jump-table offset, then the substate's, handed on and back (the
+   original's D1). */
+uint32_t player_effect_25::zangief_final_win_run(uint32_t jump_offset)
+{
+	const uint8_t substate = object->substate;
+
+	set_low_word(jump_offset, player_effect_25_step_variant_1e_state_2_table[substate / 2u]);
+	cycles(48);
+	switch (substate)
+	{
+	case RISING:
+		zangief_final_win_rise();
+		break;
+	case BOBBING:
+		zangief_final_win_bob();
+		break;
+	default:
+		invalid_jump(player_effect_25_step_variant_1e_state_2_table_ADDRESS + (int16_t)jump_offset);
+	}
+	cycles(10);
+	return obj_cull_service_wide(jump_offset);
+}
+
+/* RISING: up 2 a frame with its owner (the companion) until at height 0x70 or less; then BOBBING, its timer 0xA and
+   its obj_work_80 6. */
+void player_effect_25::zangief_final_win_rise(void)
+{
+	cycles(((uint16_t)object->pos_y <= 0x70u) ? 26 : 24);
+	if ((uint16_t)object->pos_y > 0x70u)
+	{
+		object->pos_y -= 2u;
+		ram_ptr<struct object> owner = pointer_to((int16_t)object->owner);
+		owner->pos_y -= 2u;
+		cycles(60);
+		return;
+	}
+	object->substate += 2u;
+	object->timer = 0xAu;
+	object->obj_work_80 = 6u;
+	cycles(64);
+}
+
+/* BOBBING: every 0xA frames 2 up or down (bit 1 of its height flipped), and while its owner's obj_work_80 is clear
+   the owner is put 0x10 below it; its own obj_work_80 counts those down, and at 0 sets the owner's. */
+void player_effect_25::zangief_final_win_bob(void)
+{
+	object->timer--;
+	cycles((object->timer != 0u) ? 26 : 24);
+	if (object->timer != 0u)
+	{
+		cycles(16);
+		return;
+	}
+	object->timer = 0xAu;
+	object->pos_y ^= 2u;
+	ram_ptr<struct object> owner = pointer_to((int16_t)object->owner);
+	const uint8_t held = owner->obj_work_80;
+	cycles((held != 0u) ? 70 : 68);
+	if (held != 0u)
+	{
+		cycles(16);
+		return;
+	}
+	owner->pos_y = object->pos_y;
+	owner->pos_y += 0x10u;
+	object->obj_work_80--;
+	cycles((object->obj_work_80 != 0u) ? 66 : 64);
+	if (object->obj_work_80 == 0u)
+	{
+		owner->obj_work_80 = 1u;
+		cycles(16);
+	}
+	cycles(16);
+}
+
+/* REGION_ANIMATED (0x04906E): a picture by the board's region (region): its place from the table at 0x049082 and
+   its animation from the table at 0x049108, numbered by the frame timer (region_animated_frame); drawn, and
+   animated once scene_cue is set, numbered again by the timer every frame before. 'jump_offset' step's jump-table
+   offset handed on and back, the frame slot of the animation's advance (the original's D1). */
+uint32_t player_effect_25::region_animated(uint32_t jump_offset)
+{
+	const uint8_t state = object->state;
+	uint32_t ignored = 0;
+
+	set_low_word(jump_offset, player_effect_25_step_variant_20_table[state / 2u]);
+	cycles(40);
+	switch (state)
+	{
+	case INIT:
+	{
+		object->state += 2u;
+		object->list_index = 0u;
+		const uint16_t place = (uint16_t)(region + region);
+		object->pos_x = player_effect_25_region_animated_place_table[(int16_t)place / 2];
+		object->pos_y = player_effect_25_region_animated_place_table[(int16_t)place / 2 + 1];
+		object->plane_sel = 0xFFu;
+		cycles(176);
+		anim::install(region_animated_frame(), rom_pointer(player_effect_25_region_animated_anim_table_ADDRESS), object);
+		return jump_offset;
+	}
+	case RUN:
+	{
+		const uint8_t cue = scene_cue;
+		cycles((cue == 0u) ? 22 : 20);
+		if (cue != 0u)
+		{
+			cycles(18);
+			anim::advance(object, jump_offset, ignored);
+			cycles(10);
+			return draw(jump_offset);
+		}
+		cycles(76);
+		anim::install(region_animated_frame(), rom_pointer(player_effect_25_region_animated_anim_table_ADDRESS), object);
+		return draw(jump_offset);
+	}
+	case FREE:
+	case FREE_2:
+		free();
+		return jump_offset;
+	default:
+		invalid_jump(player_effect_25_step_variant_20_table_ADDRESS + (int16_t)jump_offset);
+	}
+}
+
+/* REGION_ANIMATED's animation number: half the frame timer (game_timer_d) and the region's first number (the table at
+   0x0490D4, by the region's word offset). */
+uint16_t player_effect_25::region_animated_frame(void)
+{
+	return (uint16_t)((game_timer_d >> 1) + player_effect_25_region_animated_first_table[(int16_t)region / 2]);
+}
+
+/* FEI_FINAL_WIN (0x04A51C): the prop of Fei Long's final win: comes in from a side (fei_final_win_init), then flies
+   towards its owner and lands (fei_final_win_run). 'jump_offset' step's jump-table offset handed on and back (the
+   original's D1). */
+uint32_t player_effect_25::fei_final_win(uint32_t jump_offset)
+{
+	const uint8_t state = object->state;
+
+	set_low_word(jump_offset, player_effect_25_step_variant_22_table[state / 2u]);
+	cycles(40);
+	switch (state)
+	{
+	case INIT:
+		fei_final_win_init();
+		return jump_offset;
+	case RUN:
+		return fei_final_win_run(jump_offset);
+	case FREE:
+	case FREE_2:
+		free();
+		return jump_offset;
+	default:
+		invalid_jump(player_effect_25_step_variant_22_table_ADDRESS + (int16_t)jump_offset);
+	}
+}
+
+/* FEI_FINAL_WIN's set-up: plane 0, 0x20 left of the screen at height 0x30, moving right at 0x100 (vertically 0x80,
+   accelerating 0x10), or from 0x1A0 right of the screen moving left when facing 0; its colours at 0x9003A0 and its
+   animation. */
+void player_effect_25::fei_final_win_init(void)
+{
+	object->state += 2u;
+	object->plane_sel = 0u;
+	object->unk0e = 0u;
+	object->pos_x = screen_x;
+	object->pos_x -= 0x20u;
+	object->pos_y = 0x30u;
+	object->vel_x = 0x100u;
+	object->accel_x = 0u;
+	object->vel_y = 0x80u;
+	object->accel_y = 0x10u;
+	cycles((object->facing != 0u) ? 190 : 188);
+	if (object->facing == 0u)
+	{
+		object->pos_x += 0x1C0u;
+		object->vel_x = 0u - object->vel_x;
+		cycles(36);
+	}
+	cycles(38);
+	copy_record_merge_bright(player_effect_25_fei_final_win_data_ADDRESS, 0x9003A0u);
+	cycles(18);
+	anim::install_resolved(rom_pointer(player_effect_25_fei_final_win_anim_record_ADDRESS), object);
+}
+
+/* FEI_FINAL_WIN's run: by its substate (the table at 0x04A5BE, called), flies, closes in or has landed, then is
+   culled. 'jump_offset' step's jump-table offset, then the substate's, handed on and back (the original's D1). */
+uint32_t player_effect_25::fei_final_win_run(uint32_t jump_offset)
+{
+	const uint8_t substate = object->substate;
+
+	set_low_word(jump_offset, player_effect_25_step_variant_22_state_2_table[substate / 2u]);
+	cycles(48);
+	switch (substate)
+	{
+	case FLYING:
+		jump_offset = fei_final_win_fly(jump_offset);
+		break;
+	case CLOSING:
+		jump_offset = fei_final_win_wait(jump_offset);
+		break;
+	case LANDED:
+		cycles(16);
+		break;
+	default:
+		invalid_jump(player_effect_25_step_variant_22_state_2_table_ADDRESS + (int16_t)jump_offset);
+	}
+	return cull(jump_offset);
+}
+
+/* FLYING: moves (apply_friction), its vertical motion started again (0x80, 0x10) each time it is back at height
+   0x30. With spawn parameter set it has landed (LANDED, the landing's animation); else it animates, CLOSING once
+   within 0x30 of its owner. The original reads the owner as a long (movea.l): the owner word as its high half and
+   the word after it (+0x28) as its low, so it is that 24-bit address's word +6 it measures from, and so does this.
+   'frame_slot' the frame slot of the animation's advance, handed back (the original's D1). */
+uint32_t player_effect_25::fei_final_win_fly(uint32_t frame_slot)
+{
+	uint32_t ignored = 0;
+
+	cycles(18);
+	apply_friction(object);
+	cycles((object->pos_y != 0x30u) ? 26 : 24);
+	if (object->pos_y == 0x30u)
+	{
+		object->vel_y = 0x80u;
+		object->accel_y = 0x10u;
+		cycles(32);
+	}
+	cycles((object->spawn_param == 0u) ? 22 : 20);
+	if (object->spawn_param != 0u)
+	{
+		object->substate = LANDED;
+		cycles(34);
+		anim::install_resolved(rom_pointer(player_effect_25_fei_final_win_landed_anim_record_ADDRESS), object);
+		return frame_slot;
+	}
+	const uint32_t owner = ((uint32_t)object->owner << 16 | mem_read16(address_of(object) + 0x28u)) & 0xFFFFFFu;
+	const uint16_t off = (uint16_t)(object->pos_x - mem_read16((owner + 6u) & 0xFFFFFFu) + 0x30u);
+	cycles((off > 0x60u) ? 66 : 64);
+	if (off <= 0x60u)
+	{
+		object->substate += 2u;
+		cycles(16);
+	}
+	cycles(10);
+	anim::advance(object, frame_slot, ignored);
+	return frame_slot;
+}
+
+/* CLOSING: animates until spawn parameter is set, then has landed (LANDED, the landing's animation). 'frame_slot' the
+   frame slot of the animation's advance, handed back (the original's D1). */
+uint32_t player_effect_25::fei_final_win_wait(uint32_t frame_slot)
+{
+	uint32_t ignored = 0;
+
+	cycles((object->spawn_param == 0u) ? 22 : 20);
+	if (object->spawn_param != 0u)
+	{
+		object->substate += 2u;
+		cycles(34);
+		anim::install_resolved(rom_pointer(player_effect_25_fei_final_win_landed_anim_record_ADDRESS), object);
+		return frame_slot;
+	}
+	cycles(10);
+	anim::advance(object, frame_slot, ignored);
+	return frame_slot;
+}
+
+/* HAWK_FINAL_WIN (0x04A702): the prop of T. Hawk's final win: set up once (plane 0, list 6, turned round, its colours
+   at 0x9003A0 and its animation, its owner hidden, final_win_palette), then culled every frame, its first frame
+   included. 'jump_offset' step's jump-table offset handed on and back (the original's D1). */
+uint32_t player_effect_25::hawk_final_win(uint32_t jump_offset)
+{
+	const uint8_t state = object->state;
+
+	set_low_word(jump_offset, player_effect_25_step_variant_24_table[state / 2u]);
+	cycles(40);
+	switch (state)
+	{
+	case INIT:
+	{
+		object->state += 2u;
+		object->plane_sel = 0u;
+		object->unk0e = 0u;
+		object->list_index = 6u;
+		object->facing ^= 1u;
+		cycles(122);
+		copy_record_merge_bright(player_effect_25_hawk_final_win_data_ADDRESS, 0x9003A0u);
+		cycles(26);
+		anim::install_resolved(rom_pointer(player_effect_25_hawk_final_win_anim_record_ADDRESS), object);
+		ram_ptr<struct player> owner = pointer_to((int16_t)object->owner);
+		owner->onscreen = 0u;
+		cycles(28);
+		final_win_palette(address_of(owner));
+		return cull(jump_offset);
+	}
+	case RUN:
+		return cull(jump_offset);
+	case FREE:
+	case FREE_2:
+		free();
+		return jump_offset;
+	default:
+		invalid_jump(player_effect_25_step_variant_24_table_ADDRESS + (int16_t)jump_offset);
+	}
+}
+
+/* CAMMY_FINAL_WIN (0x04A814): the prop of Cammy's final win: set up once (plane 0, list 6, turned round, its owner
+   hidden, its animation or with spawn parameter set the other, final_win_palette), then culled every frame, its
+   first frame included. 'jump_offset' step's jump-table offset handed on and back (the original's D1). */
+uint32_t player_effect_25::cammy_final_win(uint32_t jump_offset)
+{
+	const uint8_t state = object->state;
+
+	set_low_word(jump_offset, player_effect_25_step_variant_26_table[state / 2u]);
+	cycles(40);
+	switch (state)
+	{
+	case INIT:
+	{
+		uint32_t anim_record = player_effect_25_cammy_final_win_anim_record_ADDRESS;
+		object->state += 2u;
+		object->plane_sel = 0u;
+		object->unk0e = 0u;
+		object->list_index = 6u;
+		object->facing ^= 1u;
+		ram_ptr<struct player> owner = pointer_to((int16_t)object->owner);
+		owner->onscreen = 0u;
+		cycles((object->spawn_param == 0u) ? 142 : 140);
+		if (object->spawn_param != 0u)
+		{
+			anim_record = player_effect_25_cammy_final_win_b_anim_record_ADDRESS;
+			cycles(8);
+		}
+		cycles(18);
+		anim::install_resolved(rom_pointer(anim_record), object);
+		final_win_palette(address_of(owner));
+		return cull(jump_offset);
+	}
+	case RUN:
+		return cull(jump_offset);
+	case FREE:
+	case FREE_2:
+		free();
+		return jump_offset;
+	default:
+		invalid_jump(player_effect_25_step_variant_26_table_ADDRESS + (int16_t)jump_offset);
+	}
+}
+
+/* Palette 0x1A over the prop's own (palette_override). The original then tests the owner's index (+0x381) and
+   sets 0x1A again when it is set: the same palette either way. The original has this twice (HAWK_FINAL_WIN's
+   and CAMMY_FINAL_WIN's INIT). 'owner_address' the owner, a player. */
+void player_effect_25::final_win_palette(uint32_t owner_address)
+{
+	object->palette_override = 1u;
+	object->palette = 0x1Au;
+	const uint8_t index = mem_read8(owner_address + 0x381u);
+	cycles((index == 0u) ? 54 : 52);
+	if (index != 0u)
+	{
+		object->palette = 0x1Au;
+		cycles(16);
+	}
 }

@@ -4,7 +4,7 @@
  *                 the title screen's menu
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    28-11-2026
+ *    Modified:    29-11-2026
  *
  *    license:BSD-3-Clause
  *    A PC takes no coins, so the board is always on free play: the coinage setting the service menu calls Free
@@ -305,14 +305,17 @@ static bool blink_filter(int kind, uint8_t item)
 
 /* game/ladder.h: with Arcade order at Random, eight of the twelve regular characters (the bosses, M. Bison 8 to
    Vega 11, left out) other than the player's own, shuffled; the window's own random numbers, so the game's are
-   untouched. (A test aid: SSF2T_PROBE_LADDER logs each order made.) */
+   untouched. They come from the board's frame count as the character is chosen (as match_rules.cpp's stage does):
+   a player's press falls on any frame, and a control script's run is the same each time. (A test aid:
+   SSF2T_PROBE_LADDER logs each order made.) */
 #define BOSS_FIRST  8
 #define BOSS_LAST   11
 #define CHARACTERS  16
 
 static bool ladder_choice(uint8_t character, uint8_t opponents[8])
 {
-	static std::mt19937 random_numbers{ std::random_device{}() };
+	std::seed_seq seed{ (uint32_t)cps2_board.frame, (uint32_t)(cps2_board.frame >> 32), (uint32_t)character };
+	std::mt19937 random_numbers(seed);
 	uint8_t pool[CHARACTERS];
 	int count = 0;
 

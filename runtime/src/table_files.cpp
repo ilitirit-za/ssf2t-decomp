@@ -3,7 +3,7 @@
  *    Description: the program's tables read back from their text files (game/table_files.h)
  *    Version:     0.1.0
  *    Created:     25-11-2026
- *    Modified:    25-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  */
@@ -170,6 +170,18 @@ bool reader::next(std::string &comment, int &width, uint32_t &length, std::vecto
 	return true;
 }
 
+/* A path from a UTF-8 name, and a path's UTF-8 name (C++20 keeps UTF-8 in char8_t: the names here are char) */
+std::filesystem::path utf8_path(const char *name)
+{
+	return std::filesystem::path(reinterpret_cast<const char8_t *>(name));
+}
+
+std::string utf8_name(const std::filesystem::path &path)
+{
+	const std::u8string name = path.u8string();
+	return std::string(name.begin(), name.end());
+}
+
 } // namespace
 
 extern "C" const char *game_table_text_apply(const char *text, const char *where, uint8_t *data, uint8_t *deciphered,
@@ -217,10 +229,10 @@ extern "C" const char *game_table_folder_apply(const char *folder, uint8_t *data
 	namespace fs = std::filesystem;
 	std::error_code error;
 	problem.clear();
-	if (!fs::is_directory(fs::u8path(folder), error))
+	if (!fs::is_directory(utf8_path(folder), error))
 		return nullptr;
 	std::vector<fs::path> files;
-	for (fs::recursive_directory_iterator it(fs::u8path(folder), error), end; !error && it != end; it.increment(error))
+	for (fs::recursive_directory_iterator it(utf8_path(folder), error), end; !error && it != end; it.increment(error))
 		if (it->is_regular_file(error) && it->path().extension() == ".h")
 			files.push_back(it->path());
 	if (error)
@@ -232,7 +244,7 @@ extern "C" const char *game_table_folder_apply(const char *folder, uint8_t *data
 	for (const fs::path &file : files)
 	{
 		std::ifstream in(file, std::ios::binary);
-		const std::string name = file.u8string();
+		const std::string name = utf8_name(file);
 		if (!in.is_open())
 		{
 			problem = name + " cannot be read";

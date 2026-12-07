@@ -5,7 +5,7 @@
  *                 peer's attachment in chunks (attachment.h)
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    16-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    Every datagram starts with a magic number, the protocol's version, its kind and the sender's session id (a
@@ -20,6 +20,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace netplay::protocol
@@ -72,7 +73,7 @@ struct message
 std::vector<uint8_t> encode(const message &sent);
 
 // The message in a datagram; 'input_size' is the session's (an inputs message's inputs are that many bytes each)
-std::optional<message> decode(const uint8_t *data, size_t size, int input_size);
+std::optional<message> decode(std::span<const uint8_t> datagram, int input_size);
 
 } // namespace netplay::protocol
 

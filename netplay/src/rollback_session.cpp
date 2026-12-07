@@ -5,7 +5,7 @@
  *                 real input says the prediction was wrong
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    16-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    The engine is GGPO's, written for this library:
@@ -245,7 +245,7 @@ void rollback_session::poll(time_point at)
 	std::vector<uint8_t> datagram;
 	while (network.receive(from, datagram))
 	{
-		const auto got = protocol::decode(datagram.data(), datagram.size(), setup.input_size);
+		const auto got = protocol::decode(datagram, setup.input_size);
 		if (!got || state == phase::gone)
 			continue;
 		// (while connecting, the peer is whoever answers as the peer: the address it was given may name it otherwise,

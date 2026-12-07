@@ -3,7 +3,7 @@
  *    Description: the room's datagrams, encoded and decoded (netplay/room_protocol.h)
  *    Version:     0.1.0
  *    Created:     24-11-2026
- *    Modified:    24-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    One list of each kind's fields (fields(), below) serves both ways: an encoder and a decoder with the same
@@ -36,7 +36,7 @@ struct encoder
 	{
 		const size_t count = values.size() < limit ? values.size() : limit;
 		out.u8(uint8_t(count));
-		out.raw(values.data(), count);
+		out.raw(std::span(values).first(count));
 	}
 	template <typename each_fn, typename T>
 	void list(std::vector<T> &values, size_t limit, each_fn each)
@@ -50,13 +50,13 @@ struct encoder
 	{
 		const size_t count = frame_bytes ? values.size() / frame_bytes : 0;
 		out.u16(uint16_t(count));
-		out.raw(values.data(), count * frame_bytes);
+		out.raw(std::span(values).first(count * frame_bytes));
 	}
 	void blob(std::vector<uint8_t> &values, size_t limit)
 	{
 		const size_t count = values.size() < limit ? values.size() : limit;
 		out.u16(uint16_t(count));
-		out.raw(values.data(), count);
+		out.raw(std::span(values).first(count));
 	}
 };
 
@@ -64,7 +64,7 @@ struct decoder
 {
 	wire::reader in;
 	bool &bad = in.bad;
-	decoder(const uint8_t *data, size_t size) : in(data, size) {}
+	explicit decoder(std::span<const uint8_t> data) : in(data) {}
 	void u8(uint8_t &value) { value = in.u8(); }
 	void u16(uint16_t &value) { value = in.u16(); }
 	void u32(uint32_t &value) { value = in.u32(); }
@@ -81,7 +81,7 @@ struct decoder
 			return;
 		}
 		values.resize(count);
-		in.raw(values.data(), count);
+		in.raw(values);
 	}
 	template <typename each_fn, typename T>
 	void list(std::vector<T> &values, size_t limit, each_fn each)
@@ -107,7 +107,7 @@ struct decoder
 			return;
 		}
 		values.resize(count * frame_bytes);
-		in.raw(values.data(), values.size());
+		in.raw(values);
 	}
 	void blob(std::vector<uint8_t> &values, size_t limit)
 	{
@@ -118,7 +118,7 @@ struct decoder
 			return;
 		}
 		values.resize(count);
-		in.raw(values.data(), count);
+		in.raw(values);
 	}
 };
 
@@ -295,10 +295,10 @@ void fields(io_t &io, message &m)
 
 } // namespace
 
-bool is_room(const uint8_t *data, size_t size)
+bool is_room(std::span<const uint8_t> datagram)
 {
-	return size >= 4 && (uint32_t(data[0]) | uint32_t(data[1]) << 8 | uint32_t(data[2]) << 16
-		| uint32_t(data[3]) << 24) == magic;
+	return datagram.size() >= 4 && (uint32_t(datagram[0]) | uint32_t(datagram[1]) << 8 | uint32_t(datagram[2]) << 16
+		| uint32_t(datagram[3]) << 24) == magic;
 }
 
 std::vector<uint8_t> encode(const message &sent, const hash_key &key)
@@ -313,9 +313,11 @@ std::vector<uint8_t> encode(const message &sent, const hash_key &key)
 	return io.out.out;
 }
 
-std::optional<message> decode(const uint8_t *data, size_t size, const hash_key &key)
+std::optional<message> decode(std::span<const uint8_t> datagram, const hash_key &key)
 {
-	if (size < header_size + tag_size || !is_room(data, size) || data[4] != version)
+	const uint8_t *data = datagram.data();
+	const size_t size = datagram.size();
+	if (size < header_size + tag_size || !is_room(datagram) || data[4] != version)
 		return std::nullopt;
 	const size_t body = size - tag_size;
 	uint64_t tag = 0;
@@ -323,7 +325,7 @@ std::optional<message> decode(const uint8_t *data, size_t size, const hash_key &
 		tag = tag << 8 | data[body + size_t(index)];
 	if (siphash24(key, data, body) != tag)
 		return std::nullopt;
-	decoder io(data, body);
+	decoder io(datagram.first(body));
 	io.in.at = header_size;
 	message got;
 	got.type = kind(data[5]);

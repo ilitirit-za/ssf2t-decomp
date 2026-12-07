@@ -5,7 +5,7 @@
  *                 matches, the players' confirmed inputs streamed to the host and fed to spectators, results
  *    Version:     0.1.0
  *    Created:     24-11-2026
- *    Modified:    24-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    Every datagram: the magic ("S2NR": a socket shared with the session's "S2NP" and STUN tells them apart by it),
@@ -28,6 +28,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -190,10 +191,10 @@ struct message
 };
 
 std::vector<uint8_t> encode(const message &sent, const hash_key &key);
-std::optional<message> decode(const uint8_t *data, size_t size, const hash_key &key);
+std::optional<message> decode(std::span<const uint8_t> datagram, const hash_key &key);
 
 // True when the datagram is one of this protocol's (its magic), whatever else it holds
-bool is_room(const uint8_t *data, size_t size);
+bool is_room(std::span<const uint8_t> datagram);
 
 // Words for the player
 const char *refusal_text(refusal value);

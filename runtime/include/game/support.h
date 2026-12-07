@@ -5,7 +5,7 @@
  *                 arithmetic where the IR does not spell it out
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    07-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    For the CPS2 board, with what its kernel's tasks need.
@@ -369,10 +369,8 @@ template <typename T> struct ram_ptr
 	ram_ptr() = default;
 	ram_ptr(decltype(nullptr)) {}
 	explicit ram_ptr(uint32_t at) : address(at) {}
-	template <typename U, typename std::enable_if<!ram_view<U, T>::value, int>::type = 0>
-	explicit ram_ptr(const ram_ptr<U> &other) : address(other.address) {}
-	template <typename U, typename std::enable_if<ram_view<U, T>::value, int>::type = 0>
-	ram_ptr(const ram_ptr<U> &other) : address(other.address) {}
+	/* (from a pointer to a structure that starts with a T without a cast, from another with one) */
+	template <typename U> explicit(!ram_view<U, T>::value) ram_ptr(const ram_ptr<U> &other) : address(other.address) {}
 	/* (the address of a place inside a structure the C reaches, &object->owner: its 24 bits, as 0xFF....) */
 	template <typename U> explicit ram_ptr(U *place) : address(CPS2_WORK_RAM + (uint32_t)(CPS2_WORK_RAM_SIZE
 		- sizeof(U) - (size_t)((const uint8_t *)place - cps2_board.work_ram))) {}
@@ -387,8 +385,7 @@ template <typename T> struct ram_ptr
 	ram_ptr &operator--() { address -= sizeof(T); return *this; }
 	ram_ptr operator++(int) { ram_ptr was = *this; address += sizeof(T); return was; }
 	ram_ptr operator--(int) { ram_ptr was = *this; address -= sizeof(T); return was; }
-	bool operator==(const ram_ptr &other) const { return address == other.address; }
-	bool operator!=(const ram_ptr &other) const { return address != other.address; }
+	bool operator==(const ram_ptr &other) const = default;
 	explicit operator bool() const { return address != 0; }
 };
 
@@ -417,15 +414,12 @@ template <typename T> struct ram_ref
 	T &operator*() const { return *operator->(); }
 	operator ram_ptr<T>() const { return ram_ptr<T>(address); }
 	/* (to the view a T starts with without a cast, to another structure with one: as ram_ptr converts) */
-	template <typename U, typename std::enable_if<ram_view<T, U>::value, int>::type = 0>
-	operator ram_ptr<U>() const { return ram_ptr<U>(address); }
-	template <typename U, typename std::enable_if<!ram_view<T, U>::value && !std::is_same<T, U>::value, int>::type = 0>
-	explicit operator ram_ptr<U>() const { return ram_ptr<U>(address); }
+	template <typename U> requires (!std::is_same_v<T, U>)
+	explicit(!ram_view<T, U>::value) operator ram_ptr<U>() const { return ram_ptr<U>(address); }
 	ram_ref &operator=(const ram_ptr<T> &pointer) { address = pointer.address; return *this; }
 	ram_ref &operator=(const ram_ref &other) { address = other.address; return *this; }
 	template <typename U> ram_ref &operator=(const ram_ref<U> &other) { address = other.address; return *this; }
 	bool operator==(const ram_ptr<T> &other) const { return address == other.address; }
-	bool operator!=(const ram_ptr<T> &other) const { return address != other.address; }
 };
 
 template <typename T> static inline uint32_t address_of(const ram_ref<T> &reference)
@@ -455,8 +449,7 @@ template <typename T> struct rom_ptr
 	rom_ptr &operator--() { address -= sizeof(T); return *this; }
 	rom_ptr operator++(int) { rom_ptr was = *this; address += sizeof(T); return was; }
 	rom_ptr operator--(int) { rom_ptr was = *this; address -= sizeof(T); return was; }
-	bool operator==(const rom_ptr &other) const { return address == other.address; }
-	bool operator!=(const rom_ptr &other) const { return address != other.address; }
+	bool operator==(const rom_ptr &other) const = default;
 	explicit operator bool() const { return address != 0; }
 };
 

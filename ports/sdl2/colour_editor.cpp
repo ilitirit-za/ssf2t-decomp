@@ -3,7 +3,7 @@
  *    Description: the colour editor (colour_editor.h)
  *    Version:     0.1.0
  *    Created:     28-11-2026
- *    Modified:    28-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    The screen is laid out on a page of 1280 x 720 scaled to the picture: the characters down the left; the
@@ -523,9 +523,9 @@ void choose_custom(int index)
 void forget_custom_steps(void)
 {
 	for (std::vector<edit> *steps : { &undos, &redos })
-		steps->erase(std::remove_if(steps->begin(), steps->end(), [](const edit &step) {
+		std::erase_if(*steps, [](const edit &step) {
 			return step.character == character && step.colour >= COLOURS_INDICES;
-		}), steps->end());
+		});
 }
 
 void start_naming(void)

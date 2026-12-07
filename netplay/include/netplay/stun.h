@@ -5,7 +5,7 @@
  *                 for every destination (a cone) or not (symmetric)
  *    Version:     0.1.0
  *    Created:     24-11-2026
- *    Modified:    24-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    The client sends through mux_transport::stun() (the game's socket, so the mapping found is the game's), to each
@@ -25,6 +25,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -35,16 +36,16 @@ constexpr uint32_t magic_cookie = 0x2112A442u;
 using transaction = std::array<uint8_t, 12>;
 
 // Whether a datagram is a STUN message (the cookie at bytes 4..7, the first two bits zero)
-bool is_stun(const uint8_t *data, size_t size);
+bool is_stun(std::span<const uint8_t> datagram);
 
 std::vector<uint8_t> binding_request(const transaction &id);
 // A binding success response's mapped address ("a.b.c.d:port" / "[v6]:port") for the transaction 'id'; nothing for
 // anything else (another transaction, an error response, no address)
-std::optional<address> parse_binding_response(const uint8_t *data, size_t size, const transaction &id);
+std::optional<address> parse_binding_response(std::span<const uint8_t> datagram, const transaction &id);
 // (for fake servers) a binding success response with XOR-MAPPED-ADDRESS for 'mapped'
 std::vector<uint8_t> binding_response(const transaction &id, const address &mapped);
 // (for fake servers) the transaction of a binding request, when it is one
-std::optional<transaction> parse_binding_request(const uint8_t *data, size_t size);
+std::optional<transaction> parse_binding_request(std::span<const uint8_t> datagram);
 
 enum class mapping_behaviour
 {

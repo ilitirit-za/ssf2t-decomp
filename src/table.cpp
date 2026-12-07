@@ -659,6 +659,17 @@ const void *player_effect_25_step_variant_16_state_0_table_data;
 const void *player_effect_25_step_variant_16_state_2_table_data;
 const void *player_effect_25_step_variant_18_table_data;
 const void *player_effect_25_step_variant_18_state_2_table_data;
+const void *player_effect_25_step_variant_1a_table_data;
+const void *player_effect_25_step_variant_1c_table_data;
+const void *player_effect_25_step_variant_1e_table_data;
+const void *player_effect_25_step_variant_1e_state_2_table_data;
+const void *player_effect_25_step_variant_20_table_data;
+const void *player_effect_25_region_animated_place_table_data;
+const void *player_effect_25_region_animated_first_table_data;
+const void *player_effect_25_step_variant_22_table_data;
+const void *player_effect_25_step_variant_22_state_2_table_data;
+const void *player_effect_25_step_variant_24_table_data;
+const void *player_effect_25_step_variant_26_table_data;
 const void *claw_drop_28_step_table_data;
 const void *claw_drop_28_step_state_2_table_data;
 const void *ending_obj_2a_step_table_data;
@@ -4122,6 +4133,17 @@ const game_table game_tables[] =
 	{ "player_effect_25_step_variant_16_state_2_table", 0x04887Cu, &player_effect_25_step_variant_16_state_2_table_data, 2, 1 },
 	{ "player_effect_25_step_variant_18_table", 0x048966u, &player_effect_25_step_variant_18_table_data, 2, 1 },
 	{ "player_effect_25_step_variant_18_state_2_table", 0x0489F0u, &player_effect_25_step_variant_18_state_2_table_data, 2, 1 },
+	{ "player_effect_25_step_variant_1a_table", 0x048AC4u, &player_effect_25_step_variant_1a_table_data, 2, 1 },
+	{ "player_effect_25_step_variant_1c_table", 0x048C08u, &player_effect_25_step_variant_1c_table_data, 2, 1 },
+	{ "player_effect_25_step_variant_1e_table", 0x048D84u, &player_effect_25_step_variant_1e_table_data, 2, 1 },
+	{ "player_effect_25_step_variant_1e_state_2_table", 0x048E0Eu, &player_effect_25_step_variant_1e_state_2_table_data, 2, 1 },
+	{ "player_effect_25_step_variant_20_table", 0x04907Au, &player_effect_25_step_variant_20_table_data, 2, 1 },
+	{ "player_effect_25_region_animated_place_table", 0x049082u, &player_effect_25_region_animated_place_table_data, 2, 1 },
+	{ "player_effect_25_region_animated_first_table", 0x0490D4u, &player_effect_25_region_animated_first_table_data, 2, 1 },
+	{ "player_effect_25_step_variant_22_table", 0x04A528u, &player_effect_25_step_variant_22_table_data, 2, 1 },
+	{ "player_effect_25_step_variant_22_state_2_table", 0x04A5BEu, &player_effect_25_step_variant_22_state_2_table_data, 2, 1 },
+	{ "player_effect_25_step_variant_24_table", 0x04A70Eu, &player_effect_25_step_variant_24_table_data, 2, 1 },
+	{ "player_effect_25_step_variant_26_table", 0x04A820u, &player_effect_25_step_variant_26_table_data, 2, 1 },
 	{ "claw_drop_28_step_table", 0x04A9E2u, &claw_drop_28_step_table_data, 2, 1 },
 	{ "claw_drop_28_step_state_2_table", 0x04AAD4u, &claw_drop_28_step_state_2_table_data, 2, 1 },
 	{ "ending_obj_2a_step_table", 0x04AE74u, &ending_obj_2a_step_table_data, 2, 1 },
@@ -7046,4 +7068,4 @@ const game_table game_tables[] =
 	{ "attract_intro_5b_orbit_place_data_2", 0x2F9876u, &attract_intro_5b_orbit_place_data_2_data, 2, 0 },
 };
 
-const size_t game_table_count = 3458;
+const size_t game_table_count = 3469;
