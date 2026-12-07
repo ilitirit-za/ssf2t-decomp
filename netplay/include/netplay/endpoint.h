@@ -4,7 +4,7 @@
  *                 kind of address one is (private, loopback, link-local), without the system's socket library
  *    Version:     0.1.0
  *    Created:     24-11-2026
- *    Modified:    24-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    An invite code carries its candidates as bytes, and the room tells LAN addresses from public ones: both need the
@@ -29,7 +29,7 @@ struct endpoint
 	std::array<uint8_t, 16> ip{};    // IPv4: the first four bytes
 	uint16_t port = 0;
 
-	bool operator==(const endpoint &other) const { return v6 == other.v6 && ip == other.ip && port == other.port; }
+	bool operator==(const endpoint &other) const = default;
 };
 
 // "a.b.c.d:port" or "[v6]:port" (an IPv4-mapped IPv6 address is taken as IPv4); nothing for anything else
