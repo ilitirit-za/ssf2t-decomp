@@ -2,7 +2,7 @@
 # Description: Super Street Fighter II Turbo, decompiled: the game, the board's runtime, the window and netplay
 # Version:     0.1.0
 # Created:     07-11-2026
-# Modified:    07-11-2026
+# Modified:    07-12-2026
 cmake_minimum_required(VERSION 3.20)
 project(ssf2t C CXX)
 
@@ -18,8 +18,8 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 	set(CMAKE_BUILD_TYPE Release)
 endif()
 
-# The program, its runtime and the window are C++17
-set(CMAKE_CXX_STANDARD 17)
+# The program, its runtime, the window and netplay are C++20
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # The CPS2 board's model, the ROM set's reader and its cipher, the control scripts
@@ -48,7 +48,6 @@ add_library(ssf2t_netplay STATIC netplay/src/input_queue.cpp netplay/src/protoco
 	netplay/src/invite_code.cpp netplay/src/sockets.cpp netplay/src/port_mapping.cpp netplay/src/stun.cpp
 	netplay/src/discovery.cpp netplay/src/room_protocol.cpp netplay/src/room.cpp netplay/src/attachment.cpp)
 target_include_directories(ssf2t_netplay PUBLIC netplay/include)
-set_target_properties(ssf2t_netplay PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 find_package(Threads REQUIRED)
 target_link_libraries(ssf2t_netplay PUBLIC Threads::Threads)
 if(WIN32)
@@ -92,7 +91,6 @@ if(SSF2T_GAME_SOURCES)
 		target_link_libraries(ssf2t_netplay_game PUBLIC ssf2t_sound ssf2t_netplay)
 		target_include_directories(ssf2t_sound PUBLIC src runtime/include)
 		target_link_libraries(ssf2t_sound PUBLIC ssf2t_game)
-		set_target_properties(ssf2t_sound PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 		if(NOT MSVC)
 			target_compile_options(ssf2t_sound PRIVATE -fno-strict-aliasing -Wno-unused-variable
 				-Wno-unused-but-set-variable -Wno-unused-parameter)
