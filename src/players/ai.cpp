@@ -17,6 +17,47 @@
  *    (tests with their ends and elses, phase and mode changes) run on the way.
  */
 #include "game.h"
+#include "game/program.h"
+
+struct game_ai_seen_state &ai_seen(ram_ptr<struct player> player)
+{
+	return game_ai_seen[(address_of(player) & 0xFFFFFFu) == 0xFF844Eu ? 0 : 1];
+}
+
+/* What the computer player sees of its opponent, at the start of its turn: its attack flag, its being in the air,
+   each of its projectiles (a new one begins again), and its being within the close reach box at the last turn's check
+   (close_check marks that one itself); each with the board's frame it began. Nothing with no delay */
+void ai_reaction_observe(ram_ptr<struct player> player)
+{
+	if (game_ai_reaction_delay <= 0)
+		return;
+	struct game_ai_seen_state &seen = ai_seen(player);
+	const ram_ptr<struct player> opponent = pointer_to((int16_t)player->opponent);
+	const uint32_t now = (uint32_t)program_frames();
+	const auto look = [now](uint8_t &was, uint32_t &since, bool on) {
+		if (on && !was)
+			since = now;
+		was = on;
+	};
+	look(seen.attack, seen.attack_since, opponent->attack_flag != 0u || opponent->cpu_attack_flag != 0u);
+	look(seen.air, seen.air_since, opponent->air_state != 0u);
+	for (int slot = 0; slot < 2; slot++)
+	{
+		const uint16_t projectile = mem_read16((int16_t)player->opponent + (slot ? 0x2AEu : 0x1D4u));
+		if (projectile != seen.projectile[slot])
+			seen.projectile_since[slot] = now;
+		seen.projectile[slot] = projectile;
+	}
+	if (!seen.close_seen)
+		seen.close = 0u;
+	seen.close_seen = 0u;
+}
+
+/* Whether what began at the board's frame 'since' is taken yet: always with no delay */
+bool ai_reaction_taken(uint32_t since)
+{
+	return game_ai_reaction_delay <= 0 || (uint32_t)program_frames() - since >= (uint32_t)game_ai_reaction_delay;
+}
 
 /* Whether the opponent (player_2) is within this player's reach at the rank ai_reach_rank, the reach being
    ai_reach_data's word for the opponent's character (Akuma's as 0x10) and the rank. p_zero false when the
@@ -1255,7 +1296,8 @@ void ai::op_opponent_airborne_start(uint16_t script_opcode, ram_ptr<struct playe
 	player_2->ai_script_y_limit += 0x28u;
 	p_player = pointer_to((int16_t)player_2->opponent);
 	cycles((p_player->air_state == 0u) ? 94 : 96);
-	if (p_player->air_state == 0u)
+	/* (a port's reaction delay: in the air only once it has lasted) */
+	if (p_player->air_state == 0u || !ai_reaction_taken(ai_seen(player_2).air_since))
 	{
 		ai(player_2).phase_restart(jump_word, pick_scratch, limit_scratch, operand_scratch, p_player.address);
 		return;
@@ -2859,7 +2901,15 @@ void ai::close_check(ram_ptr<struct player> player_2, uint32_t &box_width, uint3
 				dy = (uint16_t)(dy - player->pos_y + half_height);
 				half_height = (uint16_t)(half_height * 2u);
 				cycles((half_height < dy) ? 34 : 32);
-				if (half_height < dy)
+				struct game_ai_seen_state &seen = ai_seen(player_2);
+				if (half_height >= dy)
+				{
+					/* (a port's reaction delay: within the box, taken once it has lasted) */
+					if (!seen.close)
+						seen.close_since = (uint32_t)program_frames();
+					seen.close = seen.close_seen = 1u;
+				}
+				if (half_height < dy || !ai_reaction_taken(seen.close_since))
 					cycles(20);
 				else
 				{

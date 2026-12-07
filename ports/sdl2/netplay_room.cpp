@@ -29,6 +29,8 @@
 #include "board_io.h"
 #include "colours.h"
 #include "palette_choice.h"
+#include "replay.h"
+#include "akuma_choice.h"
 #include "controls.h"
 #include "frontend.h"
 #include "match_rules.h"
@@ -90,6 +92,7 @@ struct match_state
 {
 	match_rules_state rules;
 	palette_choice_state palettes;
+	akuma_choice_state akuma;
 	uint8_t decided;          // a player at two rounds in the result's frame
 	uint8_t winner;           // the side with two rounds (2: both, a draw)
 	uint8_t spare[2];
@@ -225,6 +228,7 @@ private:
 	match_state state;
 	int turbo = 0, difficulty = 0;
 	std::map<uint32_t, std::vector<uint8_t>> starts;    // the matches' first state, by the host's options
+	std::map<uint32_t, int32_t> prerolls;               // the frames run to it from the power-on (a replay's)
 	bool hash_before_frame = false;         // (spectating) the picture's hash at the frame's start
 
 	std::optional<netplay::rooms::match_info> pending_play, pending_watch;
@@ -270,6 +274,7 @@ void room_run::before_frame(game_inputs &inputs)
 		}
 	}
 	palette_choice_frame(&state.palettes, &inputs);
+	akuma_choice_frame(&state.akuma, &inputs);
 	match_rules_frame(&state.rules, &inputs);
 	modes_versus_joins(&inputs.in2);
 	// (the test aid's fight: player 2's life at its last point now and then, so that rounds end quickly)
@@ -290,13 +295,17 @@ const std::vector<uint8_t> &room_run::start_state(uint32_t options)
 	frontend_online_power_on(options);
 	std::memset(&state, 0, sizeof(state));
 	match_rules_start(&state.rules);
+	state.akuma.banned = uint8_t(options >> 11 & 1u);    // (the host's Akuma, kept in the matches' first state)
 	game.frame = 0;
 	const uint8_t none[4] = { 0, 0, 0, 0 };
 	game_runner_drawing(0);
+	int32_t &preroll = prerolls[options];
+	preroll = 0;
 	for (int frame = 0; frame < 4000 && !(ram8(RAM_SELECT_STATE) == 2 && ram8(RAM_PLAYERS_IN_PLAY) == 3
 		&& ram8(RAM_DEMO_INPUT_MODE) == 0); frame++)
 	{
 		game.advance(none, false);
+		preroll++;
 		if (frame % 8 == 0)
 			room->poll(clock_type::now());
 	}
@@ -604,9 +613,7 @@ bool room_run::start_room()
 			return false;
 		}
 		// (the game's options for every match: the host's, as a direct match has them)
-		config.options = uint32_t(port_settings.turbo) | uint32_t(port_settings.difficulty) << 4
-			| uint32_t(port_settings.arcade_timing != 0) << 8 | uint32_t(port_settings.reduced_frame_delay != 0) << 9
-			| uint32_t(port_settings.long_select_time != 0) << 10;
+		config.options = settings_host_options();
 		room = netplay::rooms::room::host(*mux, config, found.candidates);
 		wait_members = aids.wait_members;
 		held = true;
@@ -1020,8 +1027,16 @@ void room_run::play(const netplay::rooms::match_info &match)
 	pending_play.reset();
 	const std::vector<uint8_t> &first = start_state(match.setup.options);
 	colours_choice_state(&state.palettes);
+	akuma_choice_use(&state.akuma);
 	game.load(first);
 	hash_before_frame = false;
+	// (the match kept as a replay: the frames before it, then every frame's inputs and a hash now and then)
+	replay_data replay;
+	replay.options = match.setup.options;
+	replay.preroll = prerolls[match.setup.options];
+	replay.flags = aids.test_fight ? REPLAY_FLAG_TEST_FIGHT : 0;
+	game.input_log = &replay.inputs;
+	game.hash_log = &replay.hashes;
 	netplay::settings setup = match.setup;
 	setup.attachment = colours_encode();    // (this player's colour sets, straight to the opponent too)
 	auto session = netplay::make_session(netplay::engine::rollback, setup, game, &room->session_transport(),
@@ -1153,6 +1168,24 @@ void room_run::play(const netplay::rooms::match_info &match)
 			"%.1f ms\n", match.id, stats.current, stats.confirmed, stats.rollbacks, stats.frames_rolled_back,
 			stats.round_trip_ms);
 	}
+	{
+		// the replay: the frames every player's input is known for
+		const int32_t confirmed = session->stats().confirmed;
+		game.input_log = nullptr;
+		game.hash_log = nullptr;
+		const size_t frames = confirmed >= 0 ? size_t(confirmed) + 1 : 0;
+		if (replay.inputs.size() > frames * 4)
+			replay.inputs.resize(frames * 4);
+		for (auto at = replay.hashes.begin(); at != replay.hashes.end();)
+			at = at->first > confirmed ? replay.hashes.erase(at) : std::next(at);
+		for (int side = 0; side < 2; side++)
+			replay.names[side] = side == match.side ? std::string(request.name) : match.names[side];
+		replay.colours[match.side] = colours_encode();
+		if (const std::vector<uint8_t> *peer = session->peer_attachment() ? session->peer_attachment()
+			: room->attachment_of(match.players[1 - match.side]))
+			replay.colours[1 - match.side] = *peer;
+		frontend_save_replay(replay);
+	}
 	room->attach(static_cast<netplay::session *>(nullptr));
 	session->leave();
 	session.reset();
@@ -1167,6 +1200,7 @@ void room_run::watch(const netplay::rooms::match_info &match)
 	pending_watch.reset();
 	const std::vector<uint8_t> &first = start_state(match.setup.options);
 	colours_choice_state(&state.palettes);
+	akuma_choice_use(&state.akuma);
 	game.load(first);
 	auto watching = std::make_unique<netplay::spectator_session>(match.setup, game);
 	room->attach(watching.get());

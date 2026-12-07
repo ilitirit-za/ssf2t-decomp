@@ -3,7 +3,7 @@
  *    Description: the game as the netplay library sees it (game/netplay_game.h)
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    16-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  */
@@ -21,9 +21,18 @@ void ssf2t_netplay_game::advance(const uint8_t *inputs, bool)
 	const uint16_t pads[2] = { uint16_t(inputs[0] | inputs[1] << 8), uint16_t(inputs[2] | inputs[3] << 8) };
 	game_inputs board;
 	cps2_inputs_from_pads(pads, &board.in0, &board.in1, &board.in2);
+	if (input_log && frame >= 0)
+	{
+		const size_t at = size_t(frame) * 2u * input_size;
+		if (input_log->size() < at + 2u * input_size)
+			input_log->resize(at + 2u * input_size);
+		std::memcpy(input_log->data() + at, inputs, 2u * input_size);
+	}
 	if (before_frame)
 		before_frame(board);
 	game_runner_frame(&board);
+	if (hash_log && frame >= 0 && frame % replay_hash_interval == 0)
+		(*hash_log)[frame] = cps2_state_hash();
 	if (keep_log)
 		log[frame] = checksum();
 	frame++;

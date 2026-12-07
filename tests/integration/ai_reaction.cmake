@@ -1,0 +1,30 @@
+# The AI reaction delay (game/ai_reaction.h) on a control script's fight against the computer in the window
+# (offscreen): at 20 frames the computer must play otherwise than with it off (the setting takes), and with run-ahead's
+# 2 frames, which saves and loads the game's state every frame, the same as without (the computer's ages are saved
+# with the state)
+file(REMOVE_RECURSE ${OUT})
+set(ENV{SDL_VIDEODRIVER} offscreen)
+set(ENV{SDL_AUDIODRIVER} dummy)
+foreach(run "0 0" "20 0" "20 2")
+	separate_arguments(run)
+	list(GET run 0 delay)
+	list(GET run 1 ahead)
+	set(home ${OUT}/${delay}_${ahead})
+	file(WRITE ${home}/ssf2t-decomp/ssf2t/settings.ini "boot=skip\nai_reaction_delay=${delay}\nrunahead=${ahead}\n")
+	execute_process(COMMAND ${CMAKE_COMMAND} -E env XDG_DATA_HOME=${home} ${EMULATOR} ${WINDOW} --rom ${ROM}
+		--script ${SCRIPT} --fast --frames ${FRAMES} --hashes ${home}/hashes.txt RESULT_VARIABLE result
+		ERROR_VARIABLE errors TIMEOUT 600)
+	if(NOT result EQUAL 0)
+		message(FATAL_ERROR "the window failed (delay ${delay}, run-ahead ${ahead}): ${errors}")
+	endif()
+endforeach()
+file(READ ${OUT}/0_0/hashes.txt off)
+file(READ ${OUT}/20_0/hashes.txt delayed)
+file(READ ${OUT}/20_2/hashes.txt delayed_ahead)
+if(off STREQUAL "" OR off STREQUAL delayed)
+	message(FATAL_ERROR "the computer plays the same with a 20 frame reaction delay")
+endif()
+if(NOT delayed STREQUAL delayed_ahead)
+	message(FATAL_ERROR "with the reaction delay the game plays otherwise with run-ahead (its ages not in the state)")
+endif()
+message(STATUS "the reaction delay changes the computer's play, and plays the same with run-ahead")

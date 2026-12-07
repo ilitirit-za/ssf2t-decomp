@@ -2153,13 +2153,17 @@ void threat_pick(ram_ptr<struct player> player_2, uint32_t &front_side, uint32_t
 	uint16_t projectile = mem_read16((int16_t)player_2->opponent + 0x1D4u);
 	cycles((projectile != 0u) ? 34 : 32);
 	bool has_projectile = projectile != 0u;
+	int slot = 0;
 	if (!has_projectile)
 	{
 		projectile = mem_read16((int16_t)player_2->opponent + 0x2AEu);
 		cycles((projectile == 0u) ? 34 : 32);
 		has_projectile = projectile != 0u;
+		slot = 1;
 	}
-	if (has_projectile)
+	/* (a port's reaction delay: a projectile, and below an attack, seen only once it has lasted) */
+	const struct game_ai_seen_state &seen = ai_seen(player_2);
+	if (has_projectile && ai_reaction_taken(seen.projectile_since[slot]))
 	{
 		p_player = pointer_to((int16_t)projectile);
 		const uint8_t state = mem_read8(address_of(p_player) + 2u);
@@ -2207,7 +2211,7 @@ void threat_pick(ram_ptr<struct player> player_2, uint32_t &front_side, uint32_t
 	const uint8_t rank = ANIM_RECORD(p_player->anim_ptr)->ai_reach_rank;
 	set_low_byte(p_ai_reach_rank, rank);
 	cycles((int8_t)rank < 0 ? 38 : 36);
-	if ((int8_t)rank < 0)
+	if ((int8_t)rank < 0 || !ai_reaction_taken(seen.attack_since))
 	{
 		cycles(20);
 		p_zero = true;

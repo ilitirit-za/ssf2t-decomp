@@ -4,7 +4,7 @@
  *                 a stack of its own, the frames, the status register and the interrupts, and its data
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    07-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    On the CPS2 board. The program runs with frame timing by default (game/frame.h): instructions take no time, and the board moves on to the
@@ -30,9 +30,11 @@
 #include "game/music.h"
 #include "game/blink.h"
 #include "game/ladder.h"
+#include "game/select_place.h"
 #include "game/audio_tweaks.h"
 #include "game/frame_delay.h"
 #include "game/select_time.h"
+#include "game/ai_reaction.h"
 #include "game/life_bar.h"
 #include "host/tasks.h"
 
@@ -51,11 +53,14 @@ game_reversal_request game_reversal_hook;    /* (game/reversal.h: a port's, NULL
 game_input_filter game_input_hook;           /* (game/input_hook.h: likewise) */
 int game_frame_delay_reduced;                /* (game/frame_delay.h: a port's choice, 0 the original's) */
 int game_select_time_long;                   /* (game/select_time.h: likewise) */
+int game_ai_reaction_delay;                  /* (game/ai_reaction.h: likewise) */
+struct game_ai_seen_state game_ai_seen[2];
 /* (game/audio_tweaks.h: the window's changes to the chip's mixing, none of them on at the start) */
 game_audio_tweaks game_audio = { 0, 0u, -1, 100, 0, 100, 100, 100, 100, 100 };
 game_music_choice game_music_hook;           /* (game/music.h: likewise) */
 game_blink_filter game_blink_hook;           /* (game/blink.h: the window's menus') */
 game_ladder_choice game_ladder_hook;         /* (game/ladder.h: the window's Arcade order) */
+game_select_place_choice game_select_place_hook;    /* (game/select_place.h: the window's Akuma place) */
 game_life_bar_hold game_life_bar_hook;       /* (game/life_bar.h: Training Mode's infinite health) */
 
 static uint32_t status = 0x2700u;           /* the status register's system byte, as the reset leaves it */
@@ -465,6 +470,7 @@ void program_reset(void)
 	status = 0x2700u;
 	depth = 0;
 	interrupts = 0;
+	memset(game_ai_seen, 0, sizeof(game_ai_seen));
 	program_cycles = RESET_CYCLES;
 	stopped_task = NULL;
 	taking_due = false;
@@ -549,6 +555,18 @@ extern "C" void program_state_load(const void *from)
 	in += sizeof(stopped_task);
 	memcpy(&taking_due, in, sizeof(taking_due));
 	update_due_at();
+}
+
+extern "C" size_t ai_reaction_state_save(void *into, size_t room)
+{
+	if (into && sizeof(game_ai_seen) <= room)
+		memcpy(into, game_ai_seen, sizeof(game_ai_seen));
+	return sizeof(game_ai_seen);
+}
+
+extern "C" void ai_reaction_state_load(const void *from)
+{
+	memcpy(game_ai_seen, from, sizeof(game_ai_seen));
 }
 
 uint64_t program_frames(void)

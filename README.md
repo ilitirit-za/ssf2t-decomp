@@ -9,19 +9,98 @@ netplay. It plays exactly as the arcade board does: the same frames, the same pi
 
 ## Building
 
-Needs CMake 3.20+, a C++20 compiler (GCC, Clang or MSVC) and SDL2. With Vulkan and `glslc` found, the window also
-gets its Vulkan display backend; without them it uses SDL's renderer.
+What it needs:
+
+| | Needed | What for |
+|---|---|---|
+| CMake 3.20 or newer | yes | the build |
+| A C++20 compiler: GCC 11+, Clang 14+ or Visual Studio 2022 | yes | everything |
+| SDL2 (or sdl2-compat) | for the window | without it only the extractor, the headless runners and the tests are built (`No SDL2: no window` when configuring) |
+| Vulkan headers and loader, and `glslc` | no | the Vulkan display backend and its shaders; without them the window uses SDL's renderer, with the same pictures |
+| git | no | the version and build number in the title (`v0.1.0 build N (commit)`); without it, the version alone |
+| Wine | no | running a MinGW cross build's tests on Linux |
+
+The build type is Release unless you choose another (`-DCMAKE_BUILD_TYPE=Debug`). Whatever the build folder, the
+executables are written to `build/bin` in the source tree: `ssf2t` (the game), `ssf2t_extract` (the asset
+extractor), the headless runners and the test programs. `-DSSF2T_TESTS=OFF` leaves the tests out.
+
+### Linux
+
+Install the tools and libraries:
 
 ```bash
+# Arch, CachyOS, Manjaro
+sudo pacman -S --needed base-devel cmake git sdl2 vulkan-headers vulkan-icd-loader shaderc
+# Debian 12, Ubuntu 22.04 and newer
+sudo apt install build-essential cmake git libsdl2-dev libvulkan-dev glslc
+# Fedora
+sudo dnf install gcc-c++ cmake git SDL2-devel vulkan-loader-devel vulkan-headers glslc
+```
+
+(The Vulkan and `glslc` packages can be left out: see above.) Then build:
+
+```bash
+git clone <this repository> ssf2t-turbo && cd ssf2t-turbo
 cmake -S . -B build
 cmake --build build -j
 ```
 
-The executables are in `build/bin`: `ssf2t` (the game), `ssf2t_extract` (the asset extractor) and the headless
-runners used by the tests.
+The configure step reports what it found; the window is `build/bin/ssf2t`. `cmake --install build --prefix ~/.local`
+puts it in your menu (below).
 
-Windows: build with MSVC as above (see `.github/workflows/windows.yml`), or cross-compile from Linux with MinGW
-(`cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake`).
+### Windows, with Visual Studio
+
+1. Install Visual Studio 2022 (Community is enough) with the **Desktop development with C++** workload; it brings
+   the compiler, CMake and MASM (the x64 build assembles `runtime/src/tasks_win64.asm` with it). Install
+   [git](https://git-scm.com/) too, for the version number.
+2. Download SDL2's Visual C++ development package, `SDL2-devel-2.x.y-VC.zip`, from
+   [SDL's releases](https://github.com/libsdl-org/SDL/releases) (an SDL2 release, not SDL3) and unpack it, for
+   example to `C:\SDL2`.
+3. Optional, for the Vulkan backend: the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home#windows), which brings the
+   headers, the loader and `glslc` and sets `VULKAN_SDK`, so CMake finds it by itself.
+4. In a **Developer PowerShell for VS 2022** (or x64 Native Tools Command Prompt), from the source folder:
+
+```powershell
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DSDL2_DIR=C:/SDL2/cmake
+cmake --build build --config Release -j
+copy C:\SDL2\lib\x64\SDL2.dll build\bin\
+```
+
+`SDL2_DIR` is the `cmake` folder of the unpacked package (adjust it to where you put it). The game needs `SDL2.dll`
+beside `ssf2t.exe`; `font.bmp`, `icons.bmp` and `ssf2t.bmp` are copied there by the build. Opening the folder in
+Visual Studio (File, Open, Folder) works too, with `SDL2_DIR` set in its CMake settings. Without SDL2 the build
+still makes the extractor and the tests (that is what `.github/workflows/windows.yml` does on every push).
+
+### Windows, cross-compiled from Linux with MinGW-w64
+
+This makes a `ssf2t.exe` with SDL2 and the C++ runtime linked in, so it runs with nothing beside it but its three
+`.bmp` files. (It uses SDL's renderer: there is no Vulkan backend in this build.)
+
+1. Install MinGW-w64 and SDL2 built for it:
+
+```bash
+# Arch: the compiler, and SDL2 for MinGW from the AUR
+sudo pacman -S --needed mingw-w64-gcc wine
+yay -S mingw-w64-sdl2    # (or another AUR helper)
+# Debian, Ubuntu: the compiler, then SDL2's MinGW development package
+sudo apt install g++-mingw-w64-x86-64-posix wine
+```
+
+   Where there is no package of SDL2 for MinGW, download `SDL2-devel-2.x.y-mingw.tar.gz` from
+   [SDL's releases](https://github.com/libsdl-org/SDL/releases), unpack it and install it into the compiler's root
+   with `sudo make cross CROSS_PATH=/usr` in its folder (it goes to `/usr/x86_64-w64-mingw32`, where
+   `cmake/mingw-w64.cmake` looks). On Debian and Ubuntu choose the POSIX threads compiler if asked
+   (`sudo update-alternatives --config x86_64-w64-mingw32-g++`): the build uses `std::thread`.
+
+2. Build it in a folder of its own:
+
+```bash
+cmake -S . -B build/win -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake
+cmake --build build/win -j
+```
+
+The executables land in `build/bin` beside the Linux ones, as `.exe`. With Wine installed, `ctest --test-dir
+build/win` runs the tests under it.
 
 ### Installing
 
@@ -64,13 +143,18 @@ Escape or F1 opens the options (display, sound, controls, game settings).
   Custom colours of your own too, as many as you like for each character (New copies the colours shown, Rename
   names them). Saved in the assets' `palettes` folder, drawn over the game's and sent to the other players in
   netplay.
+- **Akuma on the select screen:** he has his own place, right of M. Bison's at the end of the bottom row, with his
+  portrait as the arcade draws it (a silhouette) shrunk to the grid's size; move onto it with Right from M. Bison and
+  choose him with any button, like any other character. It uses the game's own Akuma code underneath (Start and the
+  three punches, done for you), so he is the game's Akuma in every way. Works online too, unless the host's Online
+  screen says Akuma is not allowed.
 - **Custom colours on the select screen:** hold Select and press Left or Right while choosing a character to step
   through its custom colours (or none: the button's colours, as ever); while Select is held a panel shows the
   colour and the character in it, and nothing is over the game's screen once it is let go. Each player's choice is
   remembered for each character, and used whichever button chooses it. The computer's characters keep the game's
   colours. Works online too.
-  Samples to start from are in `samples/palettes` (Ryu's Purple Gi and Sakura): copy them into the assets' folder,
-  `cp -r samples/palettes assets/`.
+  Samples to start from are in `samples/palettes` (Ryu's Purple Gi and Sakura, Akuma's White Gi): copy them into
+  the assets' folder, `cp -r samples/palettes assets/`.
   The mouse works all of it; on the keyboard Tab moves between its parts (the arrows work the one framed), Page
   Up/Down change the character, Home/End the colour, Space plays the animation, `[` `]` step its frames and `,` `.`
   the animations, N finds a frame using the chosen colour, C compares, B changes the backdrop, R/G/U raise red, green
@@ -80,6 +164,15 @@ Escape or F1 opens the options (display, sound, controls, game settings).
 - **Frame delay:** Original, or Reduced: the game hands each frame's sprites and scrolling to the video one frame
   sooner, so what you press is on the screen 16.8 ms earlier (2 frames for movement, 3 for attacks, rather than 3
   and 4). The game itself plays the same; in netplay both players take the host's setting.
+- **AI reaction delay:** Off, 5, 10, 15 or 20 frames. The computer player normally answers an attack, a projectile
+  or a jump in the frame it starts; with a delay it notices each of them only once it has lasted that many frames
+  (about 83 ms to 333 ms), so quick attacks can land before it reacts. Off plays exactly as the arcade. Offline only
+  (there is no computer player online).
+- **Run-ahead:** Off, 1 frame or 2 frames. Offline, each frame the game is run that many frames further on the
+  inputs as they are and that picture is shown, then put back: what you press shows 1 or 2 frames (16.8 ms each)
+  sooner. It adds to Reduced frame delay (the two take frames off different parts of the lag), and the game plays
+  exactly the same with it (an integration test holds it to that). Not in netplay (rollback is netplay's own) or
+  Training Mode.
 - **Select time:** Original, or 60 seconds: the character select's clock starts at 60 rather than the arcade's 25,
   which gives about 61 seconds to choose instead of 26 before the game picks the character under the cursor.
   Nothing else of the screen changes; in netplay both players take the host's setting.
@@ -92,6 +185,26 @@ Escape or F1 opens the options (display, sound, controls, game settings).
   the board plays it.
 - **Netplay:** rollback netplay, direct (`--host PORT` / `--join HOST:PORT`) or in rooms of up to eight players with
   invite codes and no server (winner stays, the others spectate). See [docs/netplay-rooms.md](docs/netplay-rooms.md).
+- **Replays:** every netplay match, direct or in a room, is kept by both players as a replay in the game's folder
+  (`replays/`, beside `settings.ini`), named for when it was played and both players' online names
+  (`2026-12-07_15-28-52_Ryu_vs_Ken.ssf2trp`; P1 and P2 for a player without one). Replays on the title menu lists
+  them, newest first: Enter watches one, Delete deletes it. Watching: Space pauses, Tab held runs fast, Left held
+  rewinds, and while paused Left and Right (or `,` and `.`) step one frame back or on; Escape asks whether to end it
+  (Y or N). A replay is the host's options and every frame's inputs, a few kilobytes; it is checked against the game's
+  state as it plays, so a build that plays it otherwise says so. `--replay FILE` watches one from the command line. A
+  sample to try it on: `samples/replays/Ryu_vs_Ken_sample.ssf2trp`, two minutes of generated play (copy it into
+  `replays/` to see it in the list).
+- **Replay takeover:** while watching, Enter opens the takeover panel (or 1 and 2 at once): after the Takeover
+  countdown (Options, Game: 3 seconds by default, 0 to 10) you play Player 1 or Player 2 from that frame on with
+  your controls (either player's bindings), the other side keeps to the replay's inputs while they last. Escape
+  cancels the countdown, or asks whether to end the play. A game controller works the replay by its bindings: Start
+  opens the panel (which can also end the replay), a light attack pauses, Left and Right step; in a panel a light
+  attack chooses and a medium one goes back.
+- **Online name:** the Online screen's Name, for rooms and direct matches alike: shown to the others and used in the
+  replays' file names.
+- **Version:** the window's title and the bottom left corner of the title and attract screens show the version and
+  build number (`v0.1.0 build 20 (70fad04)`: the latest tag, the commits so far and the commit, with `+` after it
+  for a build with changes not committed); a replay records the build that made it.
 - **Editable tables:** `python3 tools/extract_tables.py assets` writes the program's data tables into
   `assets/tables/` as C arrays; the game reads them back, so a value changed there changes the game. Netplay peers
   whose tables differ do not connect.

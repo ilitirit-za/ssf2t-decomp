@@ -3,12 +3,13 @@
  *    Description: the players' choice of a custom colour on the character select screen (palette_choice.h)
  *    Version:     0.1.0
  *    Created:     28-11-2026
- *    Modified:    28-11-2026
+ *    Modified:    30-11-2026
  *
  *    license:BSD-3-Clause
  */
 #include "palette_choice.h"
 
+#include "akuma_choice.h"
 #include "board_io.h"
 #include "cps2/pads.h"
 
@@ -47,7 +48,9 @@ bool palette_choice_frame(palette_choice_state *state, game_inputs *inputs)
 			continue;
 		}
 		const uint8_t pressed = (uint8_t)(held & ~state->last_pad[side]);
-		const int character = ram8(RAM_PLAYER(side) + PLAYER_AKUMA) ? 16 : ram8(RAM_PLAYER(side) + PLAYER_CHARACTER);
+		/* (Akuma armed on Ryu: Akuma's colours, akuma_choice.h) */
+		const int character = ram8(RAM_PLAYER(side) + PLAYER_AKUMA) || akuma_choice_armed(side) ? 16
+			: ram8(RAM_PLAYER(side) + PLAYER_CHARACTER);
 		state->holding[side] = 1;
 		state->last_pad[side] = held;
 		if (character < PALETTE_CHOICE_CHARACTERS && (pressed & (CPS2_PAD_LEFT | CPS2_PAD_RIGHT)))

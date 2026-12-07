@@ -13,6 +13,7 @@
 
 #include "game/registers.h"
 #include "game/support.h"
+#include "game/ai_reaction.h"
 #include "ram.h"
 
 /* the values of fields the C writes by name (the profile's FIELD_VALUES) */
@@ -1263,6 +1264,11 @@ void cpu_state_hit(uint32_t &frame_word, uint32_t &loader_facing, uint32_t &fram
 void cpu_state_thrown(uint32_t &frame_word, uint32_t &loader_facing, uint32_t &sound_third, uint32_t &kept_word, uint32_t &anim_record, uint32_t &anim_loader, uint32_t &p_player);
 void jump_in_check(ram_ptr<struct player> player_2, uint32_t &roll_mask, ram_ref<struct player> p_player, bool &p_zero);
 void threat_pick(ram_ptr<struct player> player_2, uint32_t &front_side, uint32_t &front_x, uint32_t &p_ai_reach_rank, ram_ref<struct player> p_player, bool &p_zero);
+/* (a port's reaction delay, game/ai_reaction.h) what the computer player 'player' sees, looked at the start of each
+   of its turns; and whether what began at the board's frame 'since' is taken yet (always, with no delay) */
+struct game_ai_seen_state &ai_seen(ram_ptr<struct player> player);
+void ai_reaction_observe(ram_ptr<struct player> player);
+bool ai_reaction_taken(uint32_t since);
 
 /* players/cpu_characters.cpp: the CPU characters' actions */
 void akuma_win_pose(uint16_t index_word, ram_ptr<struct player> player, uint32_t &frame_word, uint32_t &loader_facing, uint32_t &third, uint32_t &anim_record, uint32_t &anim_loader);

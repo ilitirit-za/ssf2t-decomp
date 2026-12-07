@@ -3,7 +3,7 @@
  *    Description: the window port's settings: their defaults, their names, and settings.ini
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    07-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    The file is "name=value" lines: display, width, height, aspect, sound (sequencer or timed), renderer (auto,
@@ -11,7 +11,9 @@
  *    or mmpx), present (low_latency or vsync), menu_font
  *    (game or modern), turbo (0-4),
  *    difficulty (1-8), timing (arcade or fixed), frame_delay (original or reduced), select_time (original or
- *    long), dsp (on or off), dsp_voices_off, dsp_pan_width, dsp_filter (on or off), dsp_echo_feedback,
+ *    long), runahead (0, 1 or 2), ai_reaction_delay (0, 5, 10, 15 or 20 frames),
+ *    replay_countdown (0-10 seconds), dsp (on or off), dsp_voices_off, dsp_pan_width,
+ *    dsp_filter (on or off), dsp_echo_feedback,
  *    dsp_echo_length, dsp_wet, dsp_dry and dsp_volume (the DSP panel's, percentages), training_* (Training
  *    Mode's panel, one a value: training_health, training_meter, training_stage, training_music,
  *    training_position, training_dummy, training_guard, training_guard_style, training_damage,
@@ -19,7 +21,8 @@
  *    training_recording_slot), boot (skip or show),
  *    attract_sound (on or off), arcade_order
  *    (original or random), netplay_address, netplay_port, netplay_delay, netplay_mode (room, code or
- *    direct), netplay_name, netplay_room_port, netplay_port_mapping and netplay_stun (on or off) (the Online screen's), and for each player N
+ *    direct), netplay_name, netplay_room_port, netplay_port_mapping and netplay_stun (on or off), netplay_akuma
+ *    (allowed or banned) (the Online screen's), and for each player N
  *    (1 or 2) pN.gamepad (auto, none, or the controller's SDL GUID and which of the controllers with it, from 0,
  *    "GUID/N"; a number, the plug-in order this once kept, reads as auto)
  *    and pN.ACTION.key / pN.ACTION.pad, a key by SDL's name for it and a game controller's input by SDL's
@@ -120,6 +123,9 @@ void settings_defaults(settings *into)
 	into->arcade_timing = 1;
 	into->reduced_frame_delay = 0;
 	into->long_select_time = 0;
+	into->runahead = 0;
+	into->replay_countdown = 3;
+	into->ai_reaction_delay = 0;
 	{
 		game_audio_tweaks none;    /* (the chip's own mixing: game/audio_tweaks.h) */
 
@@ -141,10 +147,11 @@ void settings_defaults(settings *into)
 	into->netplay_port = 7000;
 	into->netplay_delay = 2;
 	into->netplay_mode = 0;
-	snprintf(into->netplay_name, sizeof(into->netplay_name), "Player");
+	into->netplay_name[0] = '\0';
 	into->netplay_room_port = 47744;
 	into->netplay_port_mapping = 1;
 	into->netplay_stun = 1;
+	into->netplay_akuma = 1;
 	for (int player = 0; player < PLAYERS; player++)
 		settings_default_controls(into, player);
 }
@@ -182,6 +189,13 @@ const char *settings_turbo_name(int turbo)
 const char *settings_timing_name(int arcade_timing)
 {
 	return arcade_timing ? "Arcade" : "Fixed";
+}
+
+uint32_t settings_host_options(void)
+{
+	return (uint32_t)port_settings.turbo | (uint32_t)port_settings.difficulty << 4
+		| (uint32_t)(port_settings.arcade_timing != 0) << 8 | (uint32_t)(port_settings.reduced_frame_delay != 0) << 9
+		| (uint32_t)(port_settings.long_select_time != 0) << 10 | (uint32_t)(port_settings.netplay_akuma == 0) << 11;
 }
 
 const char *settings_difficulty_name(int difficulty)
@@ -339,13 +353,19 @@ static void read_line(char *line)
 	else if (!strcmp(name, "netplay_mode"))
 		port_settings.netplay_mode = !strcmp(value, "code") ? 1 : !strcmp(value, "direct") ? 2 : 0;
 	else if (!strcmp(name, "netplay_name"))
-		snprintf(port_settings.netplay_name, sizeof(port_settings.netplay_name), "%.24s", value);
+	{
+		/* (Player was the name every settings file was given before a name could be left empty: nobody's own) */
+		snprintf(port_settings.netplay_name, sizeof(port_settings.netplay_name), "%.24s",
+			strcmp(value, "Player") ? value : "");
+	}
 	else if (!strcmp(name, "netplay_room_port"))
 		port_settings.netplay_room_port = atoi(value);
 	else if (!strcmp(name, "netplay_port_mapping"))
 		port_settings.netplay_port_mapping = strcmp(value, "off") != 0;
 	else if (!strcmp(name, "netplay_stun"))
 		port_settings.netplay_stun = strcmp(value, "off") != 0;
+	else if (!strcmp(name, "netplay_akuma"))
+		port_settings.netplay_akuma = strcmp(value, "banned") != 0;
 	else if (!strcmp(name, "boot"))
 		port_settings.skip_boot = strcmp(value, "show") != 0;
 	else if (!strcmp(name, "attract_sound"))
@@ -358,6 +378,12 @@ static void read_line(char *line)
 		port_settings.reduced_frame_delay = !strcmp(value, "reduced");
 	else if (!strcmp(name, "select_time"))
 		port_settings.long_select_time = !strcmp(value, "long");
+	else if (!strcmp(name, "runahead"))
+		port_settings.runahead = atoi(value);
+	else if (!strcmp(name, "ai_reaction_delay"))
+		port_settings.ai_reaction_delay = atoi(value);
+	else if (!strcmp(name, "replay_countdown"))
+		port_settings.replay_countdown = atoi(value);
 	else if (!strcmp(name, "dsp"))
 		port_settings.dsp_on = !strcmp(value, "on");
 	else if (!strcmp(name, "dsp_voices_off"))
@@ -441,8 +467,13 @@ bool settings_file_load(const char *path)
 		port_settings.netplay_delay = 2;
 	if (port_settings.netplay_room_port <= 0 || port_settings.netplay_room_port > 65535)
 		port_settings.netplay_room_port = 47744;
-	if (!port_settings.netplay_name[0])
-		snprintf(port_settings.netplay_name, sizeof(port_settings.netplay_name), "Player");
+	if (port_settings.runahead < 0 || port_settings.runahead > 2)
+		port_settings.runahead = 0;
+	if (port_settings.ai_reaction_delay < 0 || port_settings.ai_reaction_delay > 20
+		|| port_settings.ai_reaction_delay % 5 != 0)
+		port_settings.ai_reaction_delay = 0;
+	if (port_settings.replay_countdown < 0 || port_settings.replay_countdown > 10)
+		port_settings.replay_countdown = 3;
 	if (port_settings.difficulty < 0 || port_settings.difficulty >= DIFFICULTIES)
 		port_settings.difficulty = SETTINGS_DIFFICULTY_DEFAULT;
 	return true;
@@ -462,10 +493,11 @@ bool settings_file_save(const char *path)
 	fprintf(file, "turbo=%d\ndifficulty=%d\ntiming=%s\nboot=%s\nattract_sound=%s\n", port_settings.turbo,
 		port_settings.difficulty + 1, port_settings.arcade_timing ? "arcade" : "fixed",
 		port_settings.skip_boot ? "skip" : "show", port_settings.attract_sound ? "on" : "off");
-	fprintf(file, "arcade_order=%s\nframe_delay=%s\nselect_time=%s\n",
+	fprintf(file, "arcade_order=%s\nframe_delay=%s\nrunahead=%d\nreplay_countdown=%d\nselect_time=%s\n",
 		port_settings.random_ladder ? "random" : "original",
-		port_settings.reduced_frame_delay ? "reduced" : "original",
-		port_settings.long_select_time ? "long" : "original");
+		port_settings.reduced_frame_delay ? "reduced" : "original", port_settings.runahead,
+		port_settings.replay_countdown, port_settings.long_select_time ? "long" : "original");
+	fprintf(file, "ai_reaction_delay=%d\n", port_settings.ai_reaction_delay);
 	fprintf(file, "dsp=%s\ndsp_voices_off=%u\ndsp_pan_width=%d\ndsp_filter=%s\n",
 		port_settings.dsp_on ? "on" : "off", port_settings.dsp_voices_off, port_settings.dsp_pan_width,
 		port_settings.dsp_filter_off ? "off" : "on");
@@ -480,6 +512,7 @@ bool settings_file_save(const char *path)
 		port_settings.netplay_mode == 1 ? "code" : port_settings.netplay_mode == 2 ? "direct" : "room",
 		port_settings.netplay_name, port_settings.netplay_room_port, port_settings.netplay_port_mapping ? "on" : "off",
 		port_settings.netplay_stun ? "on" : "off");
+	fprintf(file, "netplay_akuma=%s\n", port_settings.netplay_akuma ? "allowed" : "banned");
 	for (int player = 0; player < PLAYERS; player++)
 	{
 		const int gamepad = port_settings.gamepad[player];

@@ -5,7 +5,7 @@
  *                 the portraits, and the linked games' select
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    23-11-2026
+ *    Modified:    07-12-2026
  *
  *    Super Street Fighter II Turbo (arcade, Capcom 1994): the game's 68000 program, decompiled into C++ and
  *    maintained by hand.
@@ -15,6 +15,7 @@
  *    chooser as a parameter (so `player` there is the opponent), the others on select(chooser).
  */
 #include "game.h"
+#include "game/select_place.h"
 #include "game/select_time.h"
 
 namespace
@@ -2065,6 +2066,13 @@ uint32_t select::player_pick_by_side_run(uint32_t jump_offset, ram_ptr<struct ob
 	const uint16_t place = (uint16_t)((uint32_t)player->character << 2);
 	object->pos_x = player_pick_by_side_state_2_data[place / 2u];
 	object->pos_y = select_player_pick_by_side_run_pos_y[place / 2u];
+	/* (a port's place past the grid, right of M. Bison's: game/select_place.h, no time of the 68000's) */
+	if (game_select_place_hook && game_select_place_hook(player->index))
+	{
+		const uint16_t bison = (uint16_t)(CHAR_DICTATOR << 2);
+		object->pos_x = (uint16_t)(player_pick_by_side_state_2_data[bison / 2u] + 0x20u);
+		object->pos_y = select_player_pick_by_side_run_pos_y[bison / 2u];
+	}
 	const uint8_t demo = demo_input_mode;
 	cycles((demo != 0u) ? 92 : 90);
 	if (demo != 0u)

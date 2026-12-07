@@ -4,7 +4,7 @@
  *                 the title screen's menu
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    29-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    A PC takes no coins, so the board is always on free play: the coinage setting the service menu calls Free
@@ -54,7 +54,7 @@
 
 enum
 {
-	MENU_ARCADE, MENU_VERSUS, MENU_TRAINING, MENU_ONLINE, MENU_COLOURS, MENU_OPTIONS, MENU_ROWS
+	MENU_ARCADE, MENU_VERSUS, MENU_TRAINING, MENU_ONLINE, MENU_REPLAYS, MENU_COLOURS, MENU_OPTIONS, MENU_ROWS
 };
 
 static game_mode mode = MODE_NONE;
@@ -65,7 +65,7 @@ static bool joining;                  /* the mode's Start presses, until its pla
 static int join_frames;
 static bool was_in_play;              /* somebody was in play since the mode began */
 static uint16_t last_menu_pad;        /* the menu's controls last frame, for their edges */
-static bool options_wanted, online_wanted, colours_wanted, enter_key;
+static bool options_wanted, online_wanted, replays_wanted, colours_wanted, enter_key;
 static bool disabled;
 
 /* ---- the board's controls by player ---- */
@@ -158,6 +158,11 @@ static bool menu_up(void)
 		&& (cps2_board.in2 & CPS2_TEST) != 0;
 }
 
+bool modes_menu_up(void)
+{
+	return menu_up();
+}
+
 static void begin(game_mode chosen)
 {
 	mode = chosen;
@@ -174,6 +179,8 @@ static void choose(void)
 		options_wanted = true;
 	else if (row == MENU_ONLINE)
 		online_wanted = true;
+	else if (row == MENU_REPLAYS)
+		replays_wanted = true;
 	else if (row == MENU_COLOURS)
 		colours_wanted = true;
 	else
@@ -364,6 +371,19 @@ bool modes_take_options(void)
 	return taken;
 }
 
+bool modes_take_replays(void)
+{
+	const bool taken = replays_wanted;
+
+	replays_wanted = false;
+	return taken;
+}
+
+bool modes_in_training(void)
+{
+	return !disabled && mode == MODE_TRAINING;
+}
+
 bool modes_take_online(void)
 {
 	const bool taken = online_wanted;
@@ -433,7 +453,7 @@ void modes_enable(bool on)
 
 void modes_draw(void)
 {
-	static const char *const names[MENU_ROWS] = { "ARCADE MODE", "VS MODE", "TRAINING MODE", "ONLINE", "COLOUR EDITOR",
+	static const char *const names[MENU_ROWS] = { "ARCADE MODE", "VS MODE", "TRAINING MODE", "ONLINE", "REPLAYS", "COLOUR EDITOR",
 		"OPTIONS" };
 	static const SDL_Color normal = { 220, 220, 220, 255 }, chosen = { 255, 210, 40, 255 };
 	int out_width = 0, out_height = 0, scale, line, top;

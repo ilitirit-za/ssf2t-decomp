@@ -1,0 +1,35 @@
+# Run-ahead (ports/sdl2/main.cpp's run_ahead) on a control script's run in the window (offscreen), with each frame
+# delay: the game must play the same with 2 frames of run-ahead as without (the state hash of every frame the same),
+# and the picture shown at a frame must be the picture shown 2 frames later without it (the frames run ahead are the
+# frames to come, while the inputs stay as they are). A picture 2 frames on without run-ahead must differ (or the
+# test would prove nothing)
+file(REMOVE_RECURSE ${OUT})
+set(ENV{SDL_VIDEODRIVER} offscreen)
+set(ENV{SDL_AUDIODRIVER} dummy)
+foreach(delay original reduced)
+	foreach(ahead 0 2)
+		set(home ${OUT}/${delay}${ahead})
+		file(WRITE ${home}/ssf2t-decomp/ssf2t/settings.ini "frame_delay=${delay}\nrunahead=${ahead}\nboot=skip\n")
+		execute_process(COMMAND ${CMAKE_COMMAND} -E env XDG_DATA_HOME=${home} ${EMULATOR} ${WINDOW} --rom ${ROM}
+			--script ${SCRIPT} --fast --frames 3000 --hashes ${home}/hashes.txt --screenshot 2600 ${home}/2600.bmp
+			--screenshot 2602 ${home}/2602.bmp RESULT_VARIABLE result ERROR_VARIABLE errors TIMEOUT 600)
+		if(NOT result EQUAL 0)
+			message(FATAL_ERROR "the window failed (${delay} frame delay, run-ahead ${ahead}): ${errors}")
+		endif()
+	endforeach()
+	file(READ ${OUT}/${delay}0/hashes.txt without)
+	file(READ ${OUT}/${delay}2/hashes.txt with)
+	if(NOT without STREQUAL with OR without STREQUAL "")
+		message(FATAL_ERROR "the game plays otherwise with run-ahead (${delay} frame delay)")
+	endif()
+	file(SHA256 ${OUT}/${delay}2/2600.bmp ahead)
+	file(SHA256 ${OUT}/${delay}0/2602.bmp later)
+	file(SHA256 ${OUT}/${delay}0/2600.bmp now)
+	if(NOT ahead STREQUAL later)
+		message(FATAL_ERROR "with run-ahead the picture at 2600 is not the picture at 2602 (${delay} frame delay)")
+	endif()
+	if(now STREQUAL later)
+		message(FATAL_ERROR "the pictures at 2600 and 2602 are the same: the test proves nothing (${delay} frame delay)")
+	endif()
+	message(STATUS "${delay} frame delay: the same game with run-ahead, its picture 2 frames on")
+endforeach()

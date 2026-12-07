@@ -6,7 +6,7 @@
  *                 working the players' Start buttons for them
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    28-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  */
@@ -34,10 +34,19 @@ void modes_draw(void);
 bool modes_key(const SDL_KeyboardEvent *key);
 /* The frame need not be shown or waited for (a mode's start, worked unseen) */
 bool modes_fast(void);
+
+/* Whether the title and attract screens' menu is up (the version is shown under it then) */
+bool modes_menu_up(void);
 /* The menu chose Options: the window opens the options screen once (and clears it) */
 bool modes_take_options(void);
 /* The menu chose Online: the window opens the netplay screen once (and clears it) */
 bool modes_take_online(void);
+
+/* Whether the title menu's Replays was chosen since the last call */
+bool modes_take_replays(void);
+
+/* Whether Training Mode is on */
+bool modes_in_training(void);
 /* The menu chose Colour Editor: the window opens the colour editor once (and clears it) */
 bool modes_take_colour_editor(void);
 /* Free play and these game settings (the service menu's turbo and difficulty) into the work RAM */

@@ -4121,6 +4121,7 @@ void cpu_state_machine_head(uint8_t ai_probe_result, uint32_t &frame_word, uint3
 				p_player = player;
 				return;
 			}
+			ai_reaction_observe(player);    /* (a port's reaction delay: game/ai_reaction.h) */
 			cycles(18);
 			ai(player).phase_1_timer(frame_word, loader_facing);
 			cycles(18);

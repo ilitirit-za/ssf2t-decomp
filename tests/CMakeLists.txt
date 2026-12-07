@@ -120,6 +120,13 @@ if(TARGET ssf2t_netplay_game AND EXISTS ${SSF2T_TEST_ROM})
 	target_link_libraries(match_rules PRIVATE ssf2t_netplay_game)
 	add_test(NAME integration.match_rules COMMAND ${SSF2T_TEST_EMULATOR} $<TARGET_FILE:match_rules> --rom ${SSF2T_TEST_ROM})
 	set_tests_properties(integration.match_rules PROPERTIES LABELS integration TIMEOUT 600)
+	# Akuma on the select screen (ports/sdl2/akuma_choice.cpp, akuma_place.cpp): his place right of M. Bison's and the
+	# game's own code, allowed and not allowed by a netplay host, under rollbacks
+	add_executable(akuma_choice integration/akuma_choice.cpp ${CMAKE_SOURCE_DIR}/ports/sdl2/akuma_choice.cpp
+		${CMAKE_SOURCE_DIR}/ports/sdl2/akuma_place.cpp ${CMAKE_SOURCE_DIR}/ports/sdl2/palette_choice.cpp)
+	target_link_libraries(akuma_choice PRIVATE ssf2t_netplay_game)
+	add_test(NAME integration.akuma_choice COMMAND ${SSF2T_TEST_EMULATOR} $<TARGET_FILE:akuma_choice> --rom ${SSF2T_TEST_ROM})
+	set_tests_properties(integration.akuma_choice PROPERTIES LABELS integration TIMEOUT 600)
 endif()
 
 # the window's menus from a game controller (a virtual one of SDL's): no ROM set needed
@@ -166,4 +173,14 @@ if(TARGET ssf2t AND TARGET ssf2t_netplay_game AND EXISTS ${SSF2T_TEST_ROM})
 		COMMAND ${CMAKE_COMMAND} "-DEMULATOR=${SSF2T_TEST_EMULATOR}" -DWINDOW=$<TARGET_FILE:ssf2t> -DROM=${SSF2T_TEST_ROM} -DPORT=47210
 			-DOUT=${CMAKE_CURRENT_BINARY_DIR}/window_room -P ${CMAKE_CURRENT_SOURCE_DIR}/integration/window_room.cmake)
 	set_tests_properties(integration.window_room PROPERTIES LABELS integration TIMEOUT 450)
+	# run-ahead in the window: the same game with it, the picture 2 frames on
+	add_test(NAME integration.runahead COMMAND ${CMAKE_COMMAND} -DWINDOW=$<TARGET_FILE:ssf2t> -DROM=${SSF2T_TEST_ROM}
+		-DEMULATOR=${SSF2T_TEST_EMULATOR} -DSCRIPT=${CMAKE_SOURCE_DIR}/tests/controls/versus_1.txt
+		-DOUT=${CMAKE_CURRENT_BINARY_DIR}/runahead -P ${CMAKE_CURRENT_SOURCE_DIR}/integration/runahead.cmake)
+	set_tests_properties(integration.runahead PROPERTIES LABELS integration TIMEOUT 900)
+	# the AI reaction delay: the computer's play changed, and the same with run-ahead
+	add_test(NAME integration.ai_reaction COMMAND ${CMAKE_COMMAND} -DWINDOW=$<TARGET_FILE:ssf2t> -DROM=${SSF2T_TEST_ROM}
+		-DEMULATOR=${SSF2T_TEST_EMULATOR} -DSCRIPT=${CMAKE_SOURCE_DIR}/tests/controls/cpu_fight_2.txt -DFRAMES=4000
+		-DOUT=${CMAKE_CURRENT_BINARY_DIR}/ai_reaction -P ${CMAKE_CURRENT_SOURCE_DIR}/integration/ai_reaction.cmake)
+	set_tests_properties(integration.ai_reaction PROPERTIES LABELS integration TIMEOUT 900)
 endif()

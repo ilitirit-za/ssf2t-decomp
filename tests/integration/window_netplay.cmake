@@ -1,6 +1,6 @@
 # Two windows (offscreen, SDL_VIDEODRIVER=offscreen) in a netplay match on this machine, host and guest, each with its
 # own settings folder: the game's picture at the same frame of the match must be the same on both (its hash: the
-# windows themselves may differ in size)
+# windows themselves may differ in size); each keeps the match as a replay, which must play back as it was played
 file(REMOVE_RECURSE ${OUT})
 file(MAKE_DIRECTORY ${OUT}/host ${OUT}/guest)
 set(ENV{SDL_VIDEODRIVER} offscreen)
@@ -33,3 +33,7 @@ if(NOT desync EQUAL -1)
 	message(FATAL_ERROR "the windows went out of step")
 endif()
 message(STATUS "both windows show the same picture")
+# and each kept the match as a replay (no names given: P1 and P2) that plays as it was played
+include(${CMAKE_CURRENT_LIST_DIR}/check_replays.cmake)
+check_replays(P1_vs_P2 ${OUT}/host ${OUT}/guest)
+check_replay_controls(${OUT}/host)

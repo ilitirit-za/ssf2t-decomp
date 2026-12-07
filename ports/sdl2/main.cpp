@@ -4,12 +4,12 @@
  *                 the board's pace, around the decompiled program on the board model
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    28-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  *    Usage: ssf2t [--assets FOLDER | --rom FOLDER or ZIP] [--script FILE [--fast]] [--frames N] [--hashes FILE]
  *                 [--plain | --mode arcade|vs|training|colours] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max]
- *                 [--record BASE]
+ *                 [--record BASE] [--replay FILE]
  *
  *    The 68000 program is the decompiled C (src/) on the board model (cps2/machine.h), as the headless checker
  *    runs it (runtime/src/headless.cpp): this file only wraps it. When each
@@ -41,6 +41,8 @@
  *    --plain (no free play, no menu: the board as the arcade's) they are the headless checker's. The test aids:
  *    --mode chooses a mode as soon as the menu is up, --screenshot writes the window's picture after a frame
  *    (SDL_VIDEODRIVER=offscreen runs it with no window), --key presses a key (by SDL's name) after a frame,
+ *    --replay watches a replay (replay.h) from the start, saying whether it played as recorded (with --fast the window
+ *    quits after it, else the game goes on);
  *    --record writes every frame shown, its picture onto BASE.argb and its sound onto BASE.pcm (footage),
  *    --online-menu opens the Online screen after a frame. A room (netplay_room.h): --host-room, or --join-code CODE
  *    (--spectate to watch only), with --name, --room-port, --no-stun, --no-port-mapping; its test aids --code-file,
@@ -53,7 +55,11 @@
 #include "game/audio_tweaks.h"
 #include "game/frame_delay.h"
 #include "game/select_time.h"
+#include "game/ai_reaction.h"
 #include "palette_choice.h"
+#include "akuma_choice.h"
+#include "akuma_place.h"
+#include "build_info.h"
 #include "select_colours.h"
 #include "controls.h"
 #include "frontend.h"
@@ -61,6 +67,8 @@
 #include "modes.h"
 #include "netplay_menu.h"
 #include "netplay_room.h"
+#include "replay.h"
+#include "replay_menu.h"
 #include "options.h"
 #include "settings.h"
 #include "training.h"
@@ -85,13 +93,18 @@
 #include <SDL.h>
 
 #include <inttypes.h>
+#include <iterator>
+#include <map>
+#include <time.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#define SSF2T_STRING_OF(x) #x
+#define SSF2T_STRING(x)    SSF2T_STRING_OF(x)
 #ifndef TITLE    /* (the build can give another) */
-#define TITLE               "Super Street Fighter II Turbo"
+#define TITLE               "Super Street Fighter II Turbo " SSF2T_VERSION_TEXT
 #endif
 #define QUEUE_FRAMES_MAX    6          /* sound queued beyond this many frames is dropped */
 #define QUEUE_FRAMES_PANEL  2          /* and while the DSP panel is up (dsp_editor.h), beyond these */
@@ -101,7 +114,7 @@
 
 #define USAGE "Usage: ssf2t [--rom FOLDER or ZIP] [--script FILE [--fast]] [--frames N] [--hashes FILE]\n" \
 	"             [--plain | --mode arcade|vs|training|colours] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max]\n" \
-	"             [--record BASE]\n" \
+	"             [--record BASE] [--replay FILE]\n" \
 	"             [--host PORT | --join ADDRESS:PORT] [--delay FRAMES] [--picture-hash FRAME]\n" \
 	"             [--host-room [--name NAME] | --join-code CODE [--spectate]] [--room-port PORT] [--no-stun]\n" \
 	"             [--no-port-mapping]"
@@ -121,6 +134,13 @@ static FILE *hashes;
 static uint16_t scripted[3];          /* the inputs as the script has them (the modes change the board's) */
 static bool restart_pending;          /* the board starts again once the program has stopped */
 static bool netplay_pending;          /* a netplay match, once the program has stopped (netplay_wanted) */
+static bool replay_pending;           /* a replay to watch, once the program has stopped (replay_wanted) */
+static std::string replay_wanted;
+static bool replay_aid;               /* --replay: watched from the start (with --fast, a test's, the window quits
+                                         after it) */
+static bool runahead_pending;         /* (run-ahead) the frames ahead to run, once the program has stopped */
+static std::vector<uint8_t> runahead_state;    /* the state they start from, put back after them */
+static std::string replays_folder(void);
 static bool netplay_running;          /* a netplay match is on: the chip's own sound, whatever the DSP panel says */
 static int state_pending;             /* (training) 1 save, 2 load a state, once the program has stopped */
 static int state_pending_slot;
@@ -132,6 +152,12 @@ static uint64_t online_menu_at;       /* --online-menu: the Online screen opened
 static const match_rules_state *netplay_rules;    /* during a match: its rules' state (who asked for the choice) */
 static char netplay_ping[96];         /* during a match: the round trip to the other player, shown at the bottom */
 static char netplay_banner[128];      /* during a room's match: a line at the top (spectating, the result) */
+static struct
+{
+	const char *rows[4];    /* a replay's takeover panel: its rows (none: not up) and the chosen one */
+	int count, chosen;
+	char big[8];            /* the takeover's countdown, large in the middle */
+} replay_panel;
 static uint64_t run_frame;            /* the frames since the window began, across the board's restarts (the
                                          board's own count until the first) */
 /* the test aids: a frame's picture into a file, and a key pressed (an SDL event) after a frame */
@@ -242,6 +268,7 @@ static bool screenshot_due(void)
    frames a second run; a paused menu's frame has a frame's silence (a test aid, for footage) */
 static FILE *record_picture, *record_sound;
 static double record_owed;    /* (a paused menu's silence: the samples a frame owes, carried between frames) */
+static bool record_held;      /* (a replay held still: its frames are silent in the window, so in the recording) */
 
 static void record_frame(bool paused)
 {
@@ -287,11 +314,63 @@ static void draw_banner(void)
 	if (!netplay_banner[0] || !frontend_font.sheet)
 		return;
 	display_output_size(&width, &height);
-	const int text_width = letters_width(&frontend_font, netplay_banner, 1);
-	const SDL_Rect band = { (width - text_width) / 2 - 6, 2, text_width + 12, LETTERS_CELL + 4 };
+	const int scale = SDL_max(1, height / 540);    /* (larger in a large window, as the version's) */
+	const int text_width = letters_width(&frontend_font, netplay_banner, scale);
+	const SDL_Rect band = { (width - text_width) / 2 - 6 * scale, 2 * scale, text_width + 12 * scale,
+		(LETTERS_CELL + 4) * scale };
 
 	display_fill(band, shade);
-	letters_draw(&frontend_font, netplay_banner, 4, 1, yellow, width);
+	letters_draw(&frontend_font, netplay_banner, 4 * scale, scale, yellow, width);
+}
+
+/* (a replay) the takeover panel's rows on a dark box in the middle, or its countdown large */
+static void draw_replay_panel(void)
+{
+	static const SDL_Color white = { 255, 255, 255, 255 }, yellow = { 255, 220, 64, 255 }, shade = { 0, 0, 0, 190 };
+	int width = 0, height = 0;
+
+	if ((!replay_panel.count && !replay_panel.big[0]) || !frontend_font.sheet)
+		return;
+	display_output_size(&width, &height);
+	const int scale = SDL_max(1, height / 360), line = (LETTERS_CELL + 6) * scale;
+	if (replay_panel.count)
+	{
+		int widest = 0;
+		for (int row = 0; row < replay_panel.count; row++)
+			widest = SDL_max(widest, letters_width(&frontend_font, replay_panel.rows[row], scale));
+		const int top = (height - replay_panel.count * line) / 2;
+		display_fill(SDL_Rect{ (width - widest) / 2 - 12 * scale, top - 8 * scale, widest + 24 * scale,
+			replay_panel.count * line + 12 * scale }, shade);
+		for (int row = 0; row < replay_panel.count; row++)
+			letters_draw(&frontend_font, replay_panel.rows[row], top + row * line, scale,
+				row == replay_panel.chosen ? yellow : white, width);
+	}
+	if (replay_panel.big[0] && frontend_title_font.sheet)
+	{
+		const int big = SDL_max(2, height / 120);
+		letters_draw(&frontend_title_font, replay_panel.big, (height - LETTERS_CELL * big) / 2, big, yellow, width);
+	}
+}
+
+/* (the title and attract screens) the version and build number in the picture's bottom left corner, small and dim */
+static void draw_version(void)
+{
+	static const SDL_Color dim = { 170, 170, 170, 255 }, shade = { 0, 0, 0, 120 };
+	int width = 0, height = 0;
+
+	if (!modes_menu_up() || !frontend_font.sheet)
+		return;
+	display_output_size(&width, &height);
+	const SDL_Rect place = picture_place(width, height);
+	const int scale = SDL_max(1, place.h / 540), margin = place.h / 100 + 2;
+	const char *text = "v" SSF2T_VERSION " build " SSF2T_STRING(SSF2T_BUILD) " " SSF2T_COMMIT;
+	const int text_width = letters_width(&frontend_font, text, scale);
+	const SDL_Rect band = { place.x + margin - 3 * scale, place.y + place.h - margin - LETTERS_CELL * scale - 2 * scale,
+		text_width + 6 * scale, LETTERS_CELL * scale + 4 * scale };
+
+	display_fill(band, shade);
+	letters_draw_at(&frontend_font, text, place.x + margin, place.y + place.h - margin - LETTERS_CELL * scale, scale,
+		dim);
 }
 
 static void show_frame(void)
@@ -341,10 +420,12 @@ static void show_frame(void)
 			}
 	}
 	draw_banner();
+	draw_replay_panel();
+	draw_version();
 	for (int index = 0; index < screenshot_count; index++)
 		if (screenshots[index].frame == run_frame)
 			save_screenshot(screenshots[index].text);
-	record_frame(false);
+	record_frame(record_held);
 	display_present();
 }
 
@@ -685,6 +766,7 @@ static bool run_training_panel(void)
 
 static bool plain_run;
 static palette_choice_state local_choice;    /* (the select screen's custom colours, offline: folded at once) */
+static akuma_choice_state local_akuma;       /* (and Akuma by Left on Ryu: akuma_choice.h) */
 
 /* The players' custom colour choices on the select screen (palette_choice.h), on the board's inputs as the modes
    left them: each step taken into the player's choice at once (colours.h, which writes palettes/chosen.txt) */
@@ -702,6 +784,7 @@ static void choose_palettes(void)
 					colours_choose_steps(side, character, local_choice.steps[side][character]);
 					local_choice.steps[side][character] = 0;
 				}
+	akuma_choice_frame(&local_akuma, &inputs);
 	cps2_board.in0 = inputs.in0;
 	cps2_board.in1 = inputs.in1;
 	cps2_board.in2 = inputs.in2;
@@ -731,6 +814,50 @@ static void read_inputs(uint64_t frame)
 	choose_palettes();
 }
 
+/* Run-ahead (the Game page's): at a frame's end, with the next frame's inputs read, the state is saved, the next
+   frames are run on those inputs (the same inputs held: what a player does next is not known), unheard and only the
+   last drawn, and that last one's picture is shown; then the state is put back and the frame runs as ever, heard.
+   The game itself plays as it did, a state saved and loaded changing nothing; what is seen is 1 or 2 frames sooner,
+   with Reduced frame delay too (each takes frames off a different part of the lag). Offline only, and not in
+   Training Mode (its aids keep their own state frame by frame), --plain, --record (its sound is the real frames'),
+   or without save states (the timed sound board). A control script's run plays the same with it as without (its
+   state hashes the same: an integration test holds it to that), and its screenshots are the pictures shown */
+static void on_frame_done(void);
+
+static bool runahead_wanted(bool unseen)
+{
+	return port_settings.runahead > 0 && !unseen && !plain_run && !record_picture && !netplay_running
+		&& !modes_in_training() && game_state_supported();
+}
+
+static void ahead_frame_done(void)
+{
+	cs_end_frame(cps2_board.cycles);    /* (the frame's sound closed, not queued: only the real frames are heard) */
+	program_stop();
+}
+
+static void run_ahead(void)
+{
+	const size_t size = game_state_save(NULL, 0);
+	if (runahead_state.size() < size)
+		runahead_state.resize(size);
+	game_state_save(runahead_state.data(), size);
+	program_frame_done = ahead_frame_done;
+	const int frames = SDL_clamp(port_settings.runahead, 1, 2);
+	for (int frame = 1; frame <= frames; frame++)
+	{
+		const bool last = frame == frames;
+		program_vblank_start = last ? video_draw : NULL;
+		program_raster_line = last ? video_draw_to_line : NULL;
+		program_run();
+	}
+	show_frame();
+	game_state_load(runahead_state.data());
+	program_frame_done = on_frame_done;
+	program_vblank_start = video_draw;
+	program_raster_line = video_draw_to_line;
+}
+
 static void on_frame_done(void)
 {
 	const uint64_t frame = cps2_board.frame;
@@ -742,10 +869,28 @@ static void on_frame_done(void)
 	if (hashes)
 		fprintf(hashes, "%" PRIu64 " %016" PRIx64 "\n", frame, cps2_state_hash());
 	unseen = modes_fast();
-	if (!unseen || screenshot_due())
+	const bool ahead = runahead_wanted(unseen);    /* (run-ahead: the picture shown is a frame ahead's, below) */
+	if ((!unseen || screenshot_due()) && !ahead)
 		show_frame();
 	if (modes_take_options())
 		options_wanted = true;
+	if (modes_take_replays())
+	{
+		if (audio)
+			SDL_PauseAudioDevice(audio, 1);
+		std::string chosen;
+		const bool start = replay_menu_run(replays_folder(), chosen);
+		if (audio)
+			SDL_PauseAudioDevice(audio, 0);
+		next_frame = 0;
+		if (start)
+		{
+			replay_wanted = chosen;
+			replay_pending = true;
+			program_stop();
+			return;
+		}
+	}
 	if (modes_take_online() || (online_menu_at && run_frame == online_menu_at))
 	{
 		if (audio)
@@ -795,6 +940,11 @@ static void on_frame_done(void)
 	/* the next frame's inputs, read after the wait, just before it runs: what they change is on the screen a frame
 	   sooner than if they were read before the wait */
 	read_inputs(frame);
+	if (ahead)
+	{
+		runahead_pending = true;    /* (the frames ahead run from the window's own task: run_ahead) */
+		program_stop();
+	}
 }
 
 /* The board as the window starts it, and again for a restart (the EEPROM's cells kept, or the ones given) */
@@ -805,6 +955,7 @@ static void apply_timing(void)
 	program_cycle_timing(!plain_run && port_settings.arcade_timing ? 2 : 0);
 	game_frame_delay_reduced = !plain_run && port_settings.reduced_frame_delay;    /* (game/frame_delay.h) */
 	game_select_time_long = !plain_run && port_settings.long_select_time;          /* (game/select_time.h) */
+	game_ai_reaction_delay = plain_run || netplay_running ? 0 : port_settings.ai_reaction_delay;    /* (offline) */
 	dsp_editor_apply(netplay_running);    /* (the DSP panel's mixing: none of it in a netplay match) */
 }
 
@@ -814,6 +965,7 @@ static void start_board(bool again, const uint16_t *given_cells = NULL)
 
 	memcpy(cells, given_cells ? given_cells : cps2_board.eeprom.cells, sizeof(cells));
 	modes_board_started();
+	akuma_place_enable(!plain_run);    /* (Akuma's place on the select screen: the window's, not the arcade's) */
 	/* (frame timing: the EEPROM's writes take no time) */
 	cps2_board.eeprom_instant = true;
 	cps2_reset();
@@ -838,6 +990,97 @@ static void start_board(bool again, const uint16_t *given_cells = NULL)
 /* ---- netplay: a match against a player elsewhere (netplay/, game/netplay_game.h) ---- */
 
 #define NETPLAY_GAME_ID 0x53463254u    /* "SF2T": the build's game; peers of another do not connect */
+
+/* An online match's own state beside the game's (saved and loaded with it, in its checksum): its rules, the players'
+   custom colour steps on the select screen, and Akuma's choice. Rooms keep the same and more (netplay_room.cpp) */
+struct netplay_port_state
+{
+	match_rules_state rules;
+	palette_choice_state palettes;
+	akuma_choice_state akuma;
+};
+
+/* The port's state at a match's start for the host's options */
+static void netplay_port_start(netplay_port_state &port, uint32_t options)
+{
+	memset(&port, 0, sizeof(port));
+	match_rules_start(&port.rules);
+	palette_choice_start(&port.palettes);
+	akuma_choice_start(&port.akuma);
+	port.akuma.banned = (uint8_t)(options >> 11 & 1u);    /* (the host's Akuma) */
+}
+
+/* The online match's rules at a frame's start: the host's turbo and difficulty, the colour steps, Akuma's choice, the
+   match's own rules (the next match at once, or the choice again when asked) and the joins. A room's matches run the
+   same (netplay_room.cpp's before_frame), and so does a replay */
+static void netplay_rules_frame(netplay_port_state &port, uint32_t options, game_inputs &inputs)
+{
+	modes_apply_game_settings((int)(options & 0xF), (int)(options >> 4 & 0xF));
+	palette_choice_frame(&port.palettes, &inputs);
+	akuma_choice_frame(&port.akuma, &inputs);
+	match_rules_frame(&port.rules, &inputs);
+	modes_versus_joins(&inputs.in2);
+}
+
+/* A direct match's attachment: this player's name (0xFE, its length, its bytes), then their colour sets */
+#define NAME_MARK 0xFE
+static std::vector<uint8_t> named_attachment(void)
+{
+	const size_t length = SDL_min(strlen(port_settings.netplay_name), (size_t)24);
+	std::vector<uint8_t> out = { NAME_MARK, (uint8_t)length };
+
+	out.insert(out.end(), port_settings.netplay_name, port_settings.netplay_name + length);
+	const std::vector<uint8_t> colours = colours_encode();
+	out.insert(out.end(), colours.begin(), colours.end());
+	return out;
+}
+
+/* The other player's attachment taken apart: their name (empty without one) and their colour sets */
+static void split_attachment(const std::vector<uint8_t> &got, std::string &name, std::vector<uint8_t> &colours)
+{
+	if (got.size() >= 2 && got[0] == NAME_MARK && got.size() >= 2u + got[1])
+	{
+		name.assign(got.begin() + 2, got.begin() + 2 + got[1]);
+		colours.assign(got.begin() + 2 + got[1], got.end());
+	}
+	else
+	{
+		name.clear();
+		colours = got;
+	}
+}
+
+/* ---- replays (replay.h) ---- */
+
+static std::string replays_folder(void)
+{
+	return std::string(own_folder ? own_folder : "") + "replays";
+}
+
+void frontend_save_replay(replay_data &replay)
+{
+	replay.game_id = NETPLAY_GAME_ID ^ game_assets_variant();
+	replay.build = SSF2T_VERSION_TEXT;
+	replay.made = (uint64_t)time(NULL);
+	std::string path, problem;
+	if (replay.frames() == 0)
+		return;
+	if (replay_save(replay, replays_folder(), path, problem))
+		fprintf(stderr, "replay: saved %s (%d frames)\n", path.c_str(), replay.frames());
+	else
+		fprintf(stderr, "replay: %s\n", problem.c_str());
+}
+
+/* The frames a match's recording keeps: those every player's input is known for (a mispredicted frame past them is
+   left out) */
+static void replay_trim(replay_data &replay, int32_t confirmed)
+{
+	const size_t frames = confirmed >= 0 ? (size_t)confirmed + 1 : 0;
+	if (replay.inputs.size() > frames * 4)
+		replay.inputs.resize(frames * 4);
+	for (auto at = replay.hashes.begin(); at != replay.hashes.end();)
+		at = at->first > confirmed ? replay.hashes.erase(at) : std::next(at);
+}
 
 /* A message over the last frame until a key, a button or 'seconds' */
 static void netplay_message(const char *title, const char *line, int seconds)
@@ -887,10 +1130,8 @@ static void run_netplay(const netplay_request *request)
 	setup.input_size = ssf2t_netplay_game::input_size;
 	setup.input_delay = request->delay;
 	setup.game_id = NETPLAY_GAME_ID ^ game_assets_variant();    /* (changed tables: another game) */
-	setup.options = (uint32_t)port_settings.turbo | (uint32_t)port_settings.difficulty << 4
-		| (uint32_t)(port_settings.arcade_timing != 0) << 8 | (uint32_t)(port_settings.reduced_frame_delay != 0) << 9
-		| (uint32_t)(port_settings.long_select_time != 0) << 10;
-	setup.attachment = colours_encode();    /* (this player's colour sets, for the other's picture) */
+	setup.options = settings_host_options();
+	setup.attachment = named_attachment();    /* (this player's name and colour sets, for the other's picture) */
 	ssf2t_netplay_game game;
 	auto session = netplay::make_session(netplay::engine::rollback, setup, game, socket.get(),
 		netplay::peer{ request->host ? std::string() : std::string(request->address), {} });
@@ -945,26 +1186,23 @@ static void run_netplay(const netplay_request *request)
 	program_cycle_timing((session->options() >> 8 & 1u) ? 2 : 0);    /* (the host's timing, as its speed) */
 	game_frame_delay_reduced = (int)(session->options() >> 9 & 1u);    /* (and the host's frame delay) */
 	game_select_time_long = (int)(session->options() >> 10 & 1u);      /* (and the host's select time) */
+	game_ai_reaction_delay = 0;    /* (no computer player online: the original's, on both sides) */
 	/* (the match's own rules: the next match at once with the same characters, or the choice again when asked) */
 	/* (and the players' custom colour choices on the select screen, by their steps alone: palette_choice.h) */
-	static struct
-	{
-		match_rules_state rules;
-		palette_choice_state palettes;
-	} port;
+	(void)turbo;
+	(void)difficulty;
+	static netplay_port_state port;
 	static match_rules_state &rules = port.rules;
-	memset(&port, 0, sizeof(port));
-	match_rules_start(&port.rules);
-	palette_choice_start(&port.palettes);
+	const uint32_t options = session->options();
+	netplay_port_start(port, options);
 	colours_choice_state(&port.palettes);
+	akuma_choice_use(&port.akuma);
 	game.port_state = &port;
 	game.port_state_size = sizeof(port);
-	game.before_frame = [turbo, difficulty](game_inputs &inputs) {
-		modes_apply_game_settings(turbo, difficulty);
-		palette_choice_frame(&port.palettes, &inputs);
-		match_rules_frame(&rules, &inputs);
-		modes_versus_joins(&inputs.in2);
-	};
+	game.before_frame = [options](game_inputs &inputs) { netplay_rules_frame(port, options, inputs); };
+	/* (the match kept as a replay: the frames before it, then every frame's inputs and a hash now and then) */
+	replay_data replay;
+	replay.options = options;
 	netplay_menu_show_status("ONLINE", "Starting the match", NULL);
 	{
 		/* (undrawn, and the session kept alive meanwhile: the peer hears from this side as it boots) */
@@ -975,11 +1213,14 @@ static void run_netplay(const netplay_request *request)
 			&& ram8(RAM_DEMO_INPUT_MODE) == 0); frame++)
 		{
 			game.advance(none, false);
+			replay.preroll++;
 			if (frame % 8 == 0)
 				session->poll(netplay::clock::now());
 		}
 		game_runner_drawing(1);
 		game.frame = 0;
+		game.input_log = &replay.inputs;
+		game.hash_log = &replay.hashes;
 		fprintf(stderr, "netplay: the match starts with players in play %u, demo %u, select %u\n",
 			ram8(RAM_PLAYERS_IN_PLAY), ram8(RAM_DEMO_INPUT_MODE), ram8(RAM_SELECT_STATE));
 	}
@@ -1043,7 +1284,17 @@ static void run_netplay(const netplay_request *request)
 		}
 		/* (each side in its player's colours: the other's as its sets come) */
 		colours_side_local(setup.local_player, 0);
-		colours_side_from(1 - setup.local_player, session->peer_attachment());
+		static std::vector<uint8_t> peer_colours;
+		std::string peer_name;
+		if (const std::vector<uint8_t> *got = session->peer_attachment())
+		{
+			split_attachment(*got, peer_name, peer_colours);
+			colours_side_from(1 - setup.local_player, &peer_colours);
+			replay.names[1 - setup.local_player] = peer_name;
+			replay.colours[1 - setup.local_player] = peer_colours;
+		}
+		else
+			colours_side_from(1 - setup.local_player, NULL);
 		const uint16_t pad = controls_pad(0);
 		const uint8_t input[2] = { (uint8_t)pad, (uint8_t)(pad >> 8) };
 		if (session->advance(input) == netplay::advance_result::ran)
@@ -1066,9 +1317,16 @@ static void run_netplay(const netplay_request *request)
 			stats.current, stats.confirmed, stats.rollbacks, stats.frames_rolled_back, stats.stalls, stats.round_trip_ms);
 	}
 	session->leave();
+	game.input_log = NULL;
+	game.hash_log = NULL;
+	replay.names[setup.local_player] = port_settings.netplay_name;
+	replay.colours[setup.local_player] = colours_encode();
+	replay_trim(replay, session->stats().confirmed);
+	frontend_save_replay(replay);
 	colours_side_local(0, 0);
 	colours_side_local(1, 1);
 	colours_choice_state(&local_choice);
+	akuma_choice_use(&local_akuma);
 	netplay_ping[0] = '\0';
 	netplay_rules = NULL;
 	netplay_running = false;
@@ -1076,6 +1334,362 @@ static void run_netplay(const netplay_request *request)
 	modes_enable(true);
 	/* (offline again: the player's own EEPROM, the board from its power-on) */
 	memcpy(cps2_board.eeprom.cells, own_cells, sizeof(own_cells));
+	start_board(true);
+	program_frame_done = on_frame_done;
+	program_vblank_start = video_draw;
+	program_raster_line = video_draw_to_line;
+}
+
+/* A replay's way back (stepping and rewinding): the state before every REPLAY_KEY_INTERVAL'th frame, kept as the
+   replay first runs it, and the states before each frame of the stretch last gone back into, so that going back a
+   frame at a time is a state loaded (the first step into a stretch runs it from its key, unseen) */
+#define REPLAY_KEY_INTERVAL 60
+struct replay_history
+{
+	std::map<int32_t, std::vector<uint8_t>> keys;
+	int32_t stretch_base = -1;
+	std::vector<std::vector<uint8_t>> stretch;
+};
+
+/* A replay watched: the board from its power-on with the host's options, the frames before the match run unseen,
+   then the match's frames on the players' recorded inputs, each in its player's colours, the board's state hash
+   compared where the replay has one (a build that runs otherwise is told where it parted). Space pauses, Tab held
+   runs fast, Left held rewinds, and paused Left and Right step a frame back and on; Escape asks whether to end it
+   (Y or N). Enter opens the takeover panel (1 and 2 take over at once): after the Takeover countdown setting's
+   seconds the player plays that side from there with their controls (either player's bindings), the other side on
+   the replay's inputs while they last, until Escape (asked too). A game controller works it by the bindings: Start
+   the panel (which can end the replay too), a light attack pauses, Left and Right step. The board starts again
+   offline afterwards */
+static void run_replay(const std::string &path)
+{
+	replay_data replay;
+	std::string problem;
+
+	if (!replay_load(path, replay, problem))
+	{
+		netplay_message("REPLAY", ("The replay " + problem).c_str(), 4);
+		quit_wanted |= replay_aid && fast;
+		return;
+	}
+	if (replay.game_id != (NETPLAY_GAME_ID ^ game_assets_variant()))
+		fprintf(stderr, "replay: made by another build (%s): it may run otherwise\n", replay.build.c_str());
+	uint16_t own_cells[CPS2_EEPROM_WORDS];
+	memcpy(own_cells, cps2_board.eeprom.cells, sizeof(own_cells));
+	frontend_online_power_on(replay.options);
+	netplay_running = true;
+	dsp_editor_apply(netplay_running);
+	modes_enable(false);
+	static netplay_port_state port;
+	static std::vector<uint8_t> colours[2];
+	const uint32_t options = replay.options;
+	const bool test_fight = (replay.flags & REPLAY_FLAG_TEST_FIGHT) != 0;
+	netplay_port_start(port, options);
+	colours_choice_state(&port.palettes);
+	akuma_choice_use(&port.akuma);
+	for (int side = 0; side < 2; side++)
+	{
+		colours[side] = replay.colours[side];
+		colours_side_from(side, colours[side].empty() ? NULL : &colours[side]);
+	}
+	ssf2t_netplay_game game;
+	game.port_state = &port;
+	game.port_state_size = sizeof(port);
+	game.before_frame = [options, test_fight](game_inputs &inputs) {
+		netplay_rules_frame(port, options, inputs);
+		/* (the rooms' test aid, as the room ran it: player 2's life at its last point now and then in a round) */
+		if (test_fight && ram16(RAM_CURR_GAMESTATE) == 0x0A && cps2_board.frame % 120 == 0)
+			set_ram16(RAM_PLAYER(1) + PLAYER_LIFE, 0xFFFF);
+	};
+	{
+		const uint8_t none[4] = { 0, 0, 0, 0 };
+		game_runner_drawing(0);
+		for (int32_t frame = 0; frame < replay.preroll; frame++)
+			game.advance(none, false);
+		game_runner_drawing(1);
+		game.frame = 0;
+	}
+	netplay_rules = &port.rules;
+	const std::string who = replay_name(replay, 0) + " vs " + replay_name(replay, 1);
+	const int32_t frames = replay.frames();
+	int checked = 0, parted_at = -1;
+	int32_t frame = 0, reached = 0;    /* the next frame to run, and the furthest the replay has been */
+	int taker = -1;                    /* the side a player has taken over, once they play it */
+	replay_history history;
+
+	/* frame 'frame' run on its recorded inputs, or with the player's controls on the side they took over */
+	auto step = [&]() {
+		uint8_t inputs[4] = { 0, 0, 0, 0 };
+		if (frame < frames)
+			memcpy(inputs, &replay.inputs[(size_t)frame * 4], 4);
+		if (taker >= 0)
+		{
+			const uint16_t pad = controls_pad(0) | controls_pad(1);    /* (either player's bindings) */
+			inputs[taker * 2] = (uint8_t)pad;
+			inputs[taker * 2 + 1] = (uint8_t)(pad >> 8);
+		}
+		else if (frame % REPLAY_KEY_INTERVAL == 0 && !history.keys.count(frame))
+			game.save(history.keys[frame]);
+		game.advance(inputs, false);
+		const auto expected = replay.hashes.find(frame);
+		if (taker < 0 && expected != replay.hashes.end())
+		{
+			checked += frame >= reached;
+			if (expected->second != cps2_state_hash() && parted_at < 0)
+			{
+				parted_at = frame;
+				fprintf(stderr, "replay: out of step at frame %d (the build plays it otherwise)\n", frame);
+			}
+		}
+		frame++;
+		reached = SDL_max(reached, frame);
+	};
+	/* the replay back (or on, to where it has been) to 'target' frames run, its picture drawn: the state before the
+	   frame before from the stretch's, made from the key before it where it has none yet */
+	auto go_to = [&](int32_t target) {
+		const int32_t before = target - 1, base = before / REPLAY_KEY_INTERVAL * REPLAY_KEY_INTERVAL;
+		if (history.stretch_base != base)
+		{
+			history.stretch_base = base;
+			history.stretch.clear();
+		}
+		if ((size_t)(before - base) < history.stretch.size())
+		{
+			game.load(history.stretch[(size_t)(before - base)]);
+			frame = before;
+		}
+		else
+		{
+			if (history.stretch.empty())
+			{
+				game.load(history.keys[base]);
+				frame = base;
+			}
+			else
+			{
+				game.load(history.stretch.back());
+				frame = base + (int32_t)history.stretch.size() - 1;
+			}
+			game_runner_drawing(0);
+			for (;;)
+			{
+				if ((size_t)(frame - base) == history.stretch.size())
+					game.save(history.stretch.emplace_back());
+				if (frame == before)
+					break;
+				step();
+			}
+		}
+		game_runner_drawing(1);
+		step();
+	};
+
+	static const char *const takeover_rows[] = { "Take over Player 1", "Take over Player 2", "End the replay",
+		"Back to the replay" };
+	static const char *const asking_rows[] = { "End the replay?", "Yes (Y)", "No (N)" };
+	bool going = true, paused = false, choosing = false, asking = false;
+	int counting = -1;      /* the side a countdown is for */
+	int count_frames = 0;    /* (the countdown's frames shown, 60 a second: the board's pace) */
+	next_frame = 0;
+	controls_menu_reset();
+	while ((frame < frames || taker >= 0) && going && !quit_wanted)
+	{
+		SDL_Event event;
+		int stepping = 0, take = -1, answer = -1;    /* (take: a panel row chosen; answer: 1 ends, 0 keeps on) */
+		bool ask = false;
+		push_keys();
+		while (SDL_PollEvent(&event))
+		{
+			controls_event(&event);
+			if (event.type == SDL_QUIT)
+				quit_wanted = true;
+			else if (event.type == SDL_KEYDOWN)
+			{
+				const SDL_Keycode key = event.key.keysym.sym;
+				const bool fresh = !event.key.repeat;
+				if (key == SDLK_F11 || (key == SDLK_RETURN && (event.key.keysym.mod & KMOD_ALT)))
+				{
+					if (fresh)
+					{
+						frontend_toggle_full_screen();
+						frontend_save_settings();
+					}
+				}
+				else if (asking)
+				{
+					if (key == SDLK_UP || key == SDLK_DOWN)
+						replay_panel.chosen = 3 - replay_panel.chosen;
+					else if ((key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_SPACE) && fresh)
+						answer = replay_panel.chosen == 1;
+					else if (key == SDLK_y && fresh)
+						answer = 1;
+					else if ((key == SDLK_n || key == SDLK_ESCAPE) && fresh)
+						answer = 0;
+				}
+				else if (taker >= 0)
+					ask |= key == SDLK_ESCAPE && fresh;
+				else if (counting >= 0)
+				{
+					if (key == SDLK_ESCAPE && fresh)
+						counting = -1;
+				}
+				else if (choosing)
+				{
+					if (key == SDLK_UP || key == SDLK_DOWN)
+						replay_panel.chosen = (replay_panel.chosen + (key == SDLK_UP ? 3 : 1)) % 4;
+					else if ((key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_SPACE) && fresh)
+						take = replay_panel.chosen;
+					else if (key == SDLK_ESCAPE && fresh)
+						take = 3;
+					else if ((key == SDLK_1 || key == SDLK_2) && fresh)
+						take = key == SDLK_1 ? 0 : 1;
+				}
+				else if (key == SDLK_ESCAPE && fresh)
+					ask = true;
+				else if (key == SDLK_SPACE && fresh)
+					paused = !paused;
+				else if ((key == SDLK_RETURN || key == SDLK_KP_ENTER) && fresh)
+				{
+					choosing = true;
+					replay_panel.chosen = 0;
+				}
+				else if ((key == SDLK_1 || key == SDLK_2) && fresh)
+					take = key == SDLK_1 ? 0 : 1;
+				else if (paused && (key == SDLK_RIGHT || key == SDLK_PERIOD))
+					stepping = 1;
+				else if (paused && (key == SDLK_LEFT || key == SDLK_COMMA))
+					stepping = -1;
+			}
+		}
+		if (taker < 0 || asking)
+		{
+			/* (a game controller's, by the players' bindings: Start the panel, a punch pauses, Left and Right step;
+			   in a panel the directions move, a light attack chooses and a medium one goes back) */
+			const unsigned actions = controls_menu_actions();
+			if (asking)
+			{
+				if (actions & (MENU_UP | MENU_DOWN))
+					replay_panel.chosen = 3 - replay_panel.chosen;
+				if (actions & (MENU_CHOOSE | MENU_START))
+					answer = replay_panel.chosen == 1;
+				else if (actions & MENU_BACK)
+					answer = 0;
+			}
+			else if (counting >= 0)
+				counting = (actions & MENU_BACK) ? -1 : counting;
+			else if (choosing)
+			{
+				if (actions & (MENU_UP | MENU_DOWN))
+					replay_panel.chosen = (replay_panel.chosen + ((actions & MENU_UP) ? 3 : 1)) % 4;
+				if (actions & (MENU_CHOOSE | MENU_START))
+					take = replay_panel.chosen;
+				else if (actions & MENU_BACK)
+					take = 3;
+			}
+			else if (actions & MENU_START)
+			{
+				choosing = true;
+				replay_panel.chosen = 0;
+			}
+			else if (actions & MENU_CHOOSE)
+				paused = !paused;
+			else if (paused && (actions & (MENU_LEFT | MENU_RIGHT)))
+				stepping = (actions & MENU_RIGHT) ? 1 : -1;
+		}
+		if (take >= 0)
+		{
+			choosing = false;
+			if (take < 2)
+			{
+				counting = take;
+				count_frames = 0;
+			}
+			ask |= take == 2;
+		}
+		if (ask)
+		{
+			asking = true;
+			replay_panel.chosen = 2;    /* (No, at first) */
+			controls_menu_reset();
+		}
+		if (answer >= 0)
+		{
+			asking = false;
+			going = answer == 0;
+			controls_menu_reset();
+		}
+		if (counting >= 0
+			&& count_frames >= port_settings.replay_countdown * 60)
+		{
+			taker = counting;
+			counting = -1;
+			paused = false;
+			controls_menu_reset();
+			fprintf(stderr, "replay: player %d taken over at frame %d\n", taker + 1, frame);
+		}
+		const Uint8 *held = SDL_GetKeyboardState(NULL);
+		const bool hurrying = taker < 0 && held[SDL_SCANCODE_TAB] != 0;
+		const bool held_still = paused || choosing || asking || counting >= 0;
+		const bool rewinding = taker < 0 && !held_still && held[SDL_SCANCODE_LEFT] != 0;
+		if (taker < 0 && (stepping < 0 || rewinding))
+		{
+			if (frame > 1)
+				go_to(frame - 1);
+		}
+		else if (stepping > 0 || !held_still)
+		{
+			step();
+			if (!hurrying && !held_still)
+				queue_sound();
+		}
+		run_frame++;    /* (still, as a menu's frames count: --key and --screenshot go by them) */
+		replay_panel.count = asking ? 3 : choosing ? 4 : 0;
+		for (int row = 0; row < replay_panel.count; row++)
+			replay_panel.rows[row] = asking ? asking_rows[row] : takeover_rows[row];
+		replay_panel.big[0] = '\0';
+		if (counting >= 0)
+		{
+			const int left = port_settings.replay_countdown - count_frames++ / 60;
+			snprintf(replay_panel.big, sizeof(replay_panel.big), "%d", SDL_clamp(left, 1, 99));
+		}
+		const int seconds = (int)(SDL_min(frame, frames) / 60), total = (int)(frames / 60);
+		if (taker >= 0)
+			snprintf(netplay_banner, sizeof(netplay_banner), "PLAYER %d: YOU  PLAYER %d: %s  Escape stops",
+				taker + 1, 2 - taker, frame < frames ? "THE REPLAY" : "IDLE");
+		else if (counting >= 0)
+			snprintf(netplay_banner, sizeof(netplay_banner), "TAKING OVER PLAYER %d  Escape cancels", counting + 1);
+		else
+			snprintf(netplay_banner, sizeof(netplay_banner), "%s %s  %d:%02d / %d:%02d%s",
+				paused ? "PAUSED" : rewinding ? "REWIND" : "REPLAY", who.c_str(), seconds / 60, seconds % 60,
+				total / 60, total % 60, parted_at >= 0 ? "  (out of step)" : "");
+		record_held = held_still;
+		if (!hurrying || frame % 4 == 0 || held_still)
+			show_frame();
+		if (frames_wanted && (uint64_t)frame >= frames_wanted)
+			break;
+		if (!fast && !hurrying)
+			wait_for_frame();
+		else if (held_still)
+			SDL_Delay(16);
+	}
+	replay_panel.count = 0;
+	replay_panel.big[0] = '\0';
+	record_held = false;
+	fprintf(stderr, "replay: %s, %d frames, %d hashes checked, %s\n", who.c_str(), frames, checked,
+		parted_at < 0 ? "all matched" : "out of step");
+	if (replay_aid && fast)
+		quit_wanted = true;
+	netplay_banner[0] = '\0';
+	netplay_rules = NULL;
+	colours_side_local(0, 0);
+	colours_side_local(1, 1);
+	colours_choice_state(&local_choice);
+	akuma_choice_use(&local_akuma);
+	netplay_running = false;
+	dsp_editor_apply(netplay_running);
+	modes_enable(true);
+	memcpy(cps2_board.eeprom.cells, own_cells, sizeof(own_cells));
+	if (audio)
+		SDL_ClearQueuedAudio(audio);
 	start_board(true);
 	program_frame_done = on_frame_done;
 	program_vblank_start = video_draw;
@@ -1105,6 +1719,7 @@ void frontend_online_power_on(uint32_t options)
 	program_cycle_timing((options >> 8 & 1u) ? 2 : 0);    /* (the host's timing, as its speed) */
 	game_frame_delay_reduced = (int)(options >> 9 & 1u);    /* (and the host's frame delay) */
 	game_select_time_long = (int)(options >> 10 & 1u);      /* (and the host's select time) */
+	game_ai_reaction_delay = 0;    /* (no computer player online: the original's, on every side) */
 }
 
 void frontend_online_end(void)
@@ -1112,6 +1727,7 @@ void frontend_online_end(void)
 	colours_side_local(0, 0);
 	colours_side_local(1, 1);
 	colours_choice_state(&local_choice);
+	akuma_choice_use(&local_akuma);
 	netplay_ping[0] = '\0';
 	netplay_banner[0] = '\0';
 	netplay_rules = NULL;
@@ -1265,6 +1881,11 @@ int main(int argc, char **argv)
 			rom = argv[++index];
 		else if (!strcmp(argv[index], "--script") && has_value)
 			script_path = argv[++index];
+		else if (!strcmp(argv[index], "--replay") && has_value)
+		{
+			replay_wanted = argv[++index];
+			replay_pending = replay_aid = true;
+		}
 		else if (!strcmp(argv[index], "--frames") && has_value)
 			frames_wanted = strtoull(argv[++index], NULL, 10);
 		else if (!strcmp(argv[index], "--hashes") && has_value)
@@ -1409,6 +2030,7 @@ int main(int argc, char **argv)
 	{
 		colours_load(assets_used);    /* (the colour sets: --plain's picture is the board's own) */
 		colours_choice_state(&local_choice);
+		akuma_choice_use(&local_akuma);
 	}
 	if (game_assets_tables().tables)
 		fprintf(stderr, "Tables: %u read from the assets' tables folder, %u bytes of the program changed\n",
@@ -1469,10 +2091,30 @@ int main(int argc, char **argv)
 	program_vblank_start = video_draw;
 	program_raster_line = video_draw_to_line;
 	program_frame_done = on_frame_done;
-	if (!netplay_pending)
-		program_run();    /* (--host and --join go straight to the match) */
-	while ((restart_pending || netplay_pending || state_pending) && !quit_wanted)
+	if (!netplay_pending && !replay_pending)
+		program_run();    /* (--host, --join and --replay go straight to the match) */
+	while ((restart_pending || netplay_pending || state_pending || replay_pending || runahead_pending) && !quit_wanted)
 	{
+		if (runahead_pending)
+		{
+			runahead_pending = false;
+			run_ahead();
+			program_run();    /* (on with the real frame, from where it stopped) */
+			continue;
+		}
+		if (replay_pending)
+		{
+			replay_pending = false;
+			if (audio)
+				SDL_ClearQueuedAudio(audio);
+			run_replay(replay_wanted);
+			if (quit_wanted)
+				break;
+			modes_restarted();
+			next_frame = 0;
+			program_run();
+			continue;
+		}
 		if (state_pending)
 		{
 			const int slot = SDL_clamp(state_pending_slot, 0, 3);

@@ -3,7 +3,7 @@
  *    Description: the character select screen's panel of a player's custom colour (select_colours.h)
  *    Version:     0.1.0
  *    Created:     28-11-2026
- *    Modified:    28-11-2026
+ *    Modified:    30-11-2026
  *
  *    license:BSD-3-Clause
  */
@@ -16,6 +16,7 @@
 #include "frontend.h"
 #include "letters.h"
 #include "palette_choice.h"
+#include "akuma_choice.h"
 
 #include <algorithm>
 #include <vector>
@@ -120,7 +121,8 @@ void select_colours_draw(SDL_Rect place)
 	{
 		if (!palette_choice_choosing(side))
 			continue;
-		const int character = ram8(RAM_PLAYER(side) + PLAYER_AKUMA) ? 16 : ram8(RAM_PLAYER(side) + PLAYER_CHARACTER);
+		const int character = ram8(RAM_PLAYER(side) + PLAYER_AKUMA) || akuma_choice_armed(side) ? 16
+			: ram8(RAM_PLAYER(side) + PLAYER_CHARACTER);
 		/* (only while the side holds Select: the screen is the game's own until it is asked for) */
 		if (!state->holding[side] || character >= COLOURS_CHARACTERS)
 			continue;
