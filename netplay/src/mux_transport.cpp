@@ -3,7 +3,7 @@
  *    Description: one socket for the session, the room and STUN (netplay/mux_transport.h)
  *    Version:     0.1.0
  *    Created:     24-11-2026
- *    Modified:    24-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  */
@@ -17,11 +17,11 @@ namespace netplay
 
 mux_transport::mux_transport(transport &inner, size_t queue_limit) : inner(inner), queue_limit(queue_limit) {}
 
-mux_transport::channel mux_transport::classify(const uint8_t *data, size_t size)
+mux_transport::channel mux_transport::classify(std::span<const uint8_t> datagram)
 {
-	if (rooms::is_room(data, size))
+	if (rooms::is_room(datagram))
 		return channel::room;
-	if (stun::is_stun(data, size))
+	if (stun::is_stun(datagram))
 		return channel::stun;
 	return channel::session;
 }
@@ -38,7 +38,7 @@ void mux_transport::pump()
 	std::vector<uint8_t> data;
 	while (inner.receive(from, data))
 	{
-		const channel kind = classify(data.data(), data.size());
+		const channel kind = classify(data);
 		queue &into = kind == channel::room ? room_queue : kind == channel::stun ? stun_queue : session_queue;
 		if (into.size() >= queue_limit)
 			into.pop_front();

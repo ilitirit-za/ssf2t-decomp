@@ -3,7 +3,7 @@
  *    Description: STUN binding requests and responses, and the client (netplay/stun.h)
  *    Version:     0.1.0
  *    Created:     24-11-2026
- *    Modified:    24-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  */
@@ -12,6 +12,7 @@
 #include "netplay/endpoint.h"
 #include "netplay/siphash.h"
 
+#include <algorithm>
 #include <cstring>
 
 namespace netplay::stun
@@ -50,8 +51,10 @@ std::vector<uint8_t> header(uint16_t type, uint16_t length, const transaction &i
 
 } // namespace
 
-bool is_stun(const uint8_t *data, size_t size)
+bool is_stun(std::span<const uint8_t> datagram)
 {
+	const uint8_t *data = datagram.data();
+	const size_t size = datagram.size();
 	return size >= 20 && (data[0] & 0xC0) == 0 && get32(data + 4) == magic_cookie && get16(data + 2) % 4 == 0
 		&& size_t(get16(data + 2)) + 20 == size;
 }
@@ -61,12 +64,12 @@ std::vector<uint8_t> binding_request(const transaction &id)
 	return header(binding_request_type, 0, id);
 }
 
-std::optional<transaction> parse_binding_request(const uint8_t *data, size_t size)
+std::optional<transaction> parse_binding_request(std::span<const uint8_t> datagram)
 {
-	if (!is_stun(data, size) || get16(data) != binding_request_type)
+	if (!is_stun(datagram) || get16(datagram.data()) != binding_request_type)
 		return std::nullopt;
 	transaction id;
-	std::memcpy(id.data(), data + 8, 12);
+	std::ranges::copy(datagram.subspan(8, 12), id.begin());
 	return id;
 }
 
@@ -89,10 +92,13 @@ std::vector<uint8_t> binding_response(const transaction &id, const address &mapp
 	return out;
 }
 
-std::optional<address> parse_binding_response(const uint8_t *data, size_t size, const transaction &id)
+std::optional<address> parse_binding_response(std::span<const uint8_t> datagram, const transaction &id)
 {
-	if (!is_stun(data, size) || get16(data) != binding_success_type || std::memcmp(data + 8, id.data(), 12) != 0)
+	if (!is_stun(datagram) || get16(datagram.data()) != binding_success_type
+		|| !std::ranges::equal(datagram.subspan(8, 12), id))
 		return std::nullopt;
+	const uint8_t *data = datagram.data();
+	const size_t size = datagram.size();
 	std::optional<address> plain;
 	size_t at = 20;
 	while (at + 4 <= size)
@@ -168,7 +174,7 @@ void client::poll(time_point now)
 			pending &each = asked[index];
 			if (each.answered)
 				continue;
-			if (const auto seen = parse_binding_response(data.data(), data.size(), each.id))
+			if (const auto seen = parse_binding_response(data, each.id))
 			{
 				each.answered = true;
 				answers_[index].second = *seen;

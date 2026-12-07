@@ -1701,7 +1701,7 @@ void room::poll(time_point at)
 	std::vector<uint8_t> data;
 	while (mux.room().receive(from, data))
 	{
-		const auto got = decode(data.data(), data.size(), invitation_.secret);
+		const auto got = decode(data, invitation_.secret);
 		if (!got)
 			continue;
 		switch (got->type)

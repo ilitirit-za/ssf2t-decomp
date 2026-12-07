@@ -44,7 +44,7 @@ struct counting_transport final : transport
 	{
 		if (!inner->receive(from, data))
 			return false;
-		if (mux_transport::classify(data.data(), data.size()) == mux_transport::channel::session)
+		if (mux_transport::classify(data) == mux_transport::channel::session)
 			session_datagrams++;
 		return true;
 	}
@@ -326,8 +326,8 @@ TEST(every_kind_round_trips_and_forgeries_are_refused)
 	for (const message &sent : samples)
 	{
 		const std::vector<uint8_t> bytes = encode(sent, key);
-		CHECK(is_room(bytes.data(), bytes.size()));
-		const auto got = decode(bytes.data(), bytes.size(), key);
+		CHECK(is_room(bytes));
+		const auto got = decode(bytes, key);
 		CHECK(got.has_value());
 		if (!got)
 		{
@@ -339,21 +339,21 @@ TEST(every_kind_round_trips_and_forgeries_are_refused)
 		// another key, a changed byte anywhere, a byte short: refused
 		hash_key other = key;
 		other[0] ^= 1;
-		CHECK(!decode(bytes.data(), bytes.size(), other));
+		CHECK(!decode(bytes, other));
 		for (size_t at = 0; at < bytes.size(); at += 5)
 		{
 			std::vector<uint8_t> changed = bytes;
 			changed[at] ^= 0x10;
-			CHECK(!decode(changed.data(), changed.size(), key));
+			CHECK(!decode(changed, key));
 		}
-		CHECK(!decode(bytes.data(), bytes.size() - 1, key));
+		CHECK(!decode(std::span(bytes).first(bytes.size() - 1), key));
 	}
 	// a roster's names, the join's candidates: over their limits refused at encode's end too (cut, not overflowing)
 	message long_name;
 	long_name.type = kind::join;
 	long_name.name = std::string(200, 'x');
 	const auto bytes = encode(long_name, key);
-	const auto back = decode(bytes.data(), bytes.size(), key);
+	const auto back = decode(bytes, key);
 	CHECK(back && back->name.size() == max_name);
 }
 

@@ -3,7 +3,7 @@
  *    Description: a room's invite code written and read (netplay/invite_code.h)
  *    Version:     0.1.0
  *    Created:     24-11-2026
- *    Modified:    24-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  */
@@ -104,7 +104,7 @@ std::string encode_invite(const invite &made)
 	wire::writer out;
 	out.u8(invite_version);
 	out.u32(made.game_id);
-	out.raw(made.secret.data(), made.secret.size());
+	out.raw(made.secret);
 	out.u32(uint32_t(made.expires));
 	out.u8(0);
 	std::vector<endpoint> kept;
@@ -118,7 +118,7 @@ std::string encode_invite(const invite &made)
 	for (const endpoint &each : kept)
 	{
 		out.u8(each.v6 ? 6 : 4);
-		out.raw(each.ip.data(), each.v6 ? 16 : 4);
+		out.raw(std::span(each.ip).first(each.v6 ? 16 : 4));
 		out.u16(each.port);
 	}
 	out.u32(uint32_t(siphash24(checksum_key, out.out.data(), out.out.size())));
@@ -152,7 +152,7 @@ bool decode_invite(const std::string &text, uint32_t game_id, uint64_t now_unix,
 		problem = invite_problem::bad_checksum;
 		return false;
 	}
-	wire::reader in(bytes.data(), body);
+	wire::reader in{ std::span(bytes).first(body) };
 	const uint8_t version = in.u8();
 	if (version > invite_version)
 	{
@@ -160,7 +160,7 @@ bool decode_invite(const std::string &text, uint32_t game_id, uint64_t now_unix,
 		return false;
 	}
 	got.game_id = in.u32();
-	in.raw(got.secret.data(), got.secret.size());
+	in.raw(got.secret);
 	got.expires = in.u32();
 	in.u8();    // (flags)
 	const uint8_t count = in.u8();
@@ -176,7 +176,7 @@ bool decode_invite(const std::string &text, uint32_t game_id, uint64_t now_unix,
 			break;
 		}
 		each.v6 = family == 6;
-		in.raw(each.ip.data(), each.v6 ? 16 : 4);
+		in.raw(std::span(each.ip).first(each.v6 ? 16 : 4));
 		each.port = in.u16();
 		got.candidates.push_back(to_text(each));
 	}

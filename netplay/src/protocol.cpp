@@ -3,7 +3,7 @@
  *    Description: the rollback engine's datagrams, encoded and decoded (netplay/protocol.h)
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    16-11-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
  */
@@ -26,12 +26,12 @@ struct writer
 
 struct reader
 {
-	const uint8_t *data;
-	size_t size, at = 0;
+	std::span<const uint8_t> data;
+	size_t at = 0;
 	bool bad = false;
 	uint8_t u8()
 	{
-		if (at >= size)
+		if (at >= data.size())
 		{
 			bad = true;
 			return 0;
@@ -102,9 +102,9 @@ std::vector<uint8_t> encode(const message &sent)
 	return out.out;
 }
 
-std::optional<message> decode(const uint8_t *data, size_t size, int input_size)
+std::optional<message> decode(std::span<const uint8_t> datagram, int input_size)
 {
-	reader in{ data, size };
+	reader in{ datagram };
 	message got;
 	if (in.u32() != magic || in.u8() != version || in.bad)
 		return std::nullopt;
@@ -135,9 +135,10 @@ std::optional<message> decode(const uint8_t *data, size_t size, int input_size)
 		if (in.bad || got.input_size != input_size || count > max_inputs_per_datagram || got.start < 0)
 			return std::nullopt;
 		const size_t bytes = size_t(count) * size_t(input_size);
-		if (in.at + bytes > size)
+		if (in.at + bytes > datagram.size())
 			return std::nullopt;
-		got.input_bytes.assign(data + in.at, data + in.at + bytes);
+		const auto inputs = datagram.subspan(in.at, bytes);
+		got.input_bytes.assign(inputs.begin(), inputs.end());
 		in.at += bytes;
 		break;
 	}
@@ -154,9 +155,10 @@ std::optional<message> decode(const uint8_t *data, size_t size, int input_size)
 		got.total = in.u32();
 		got.offset = in.u32();
 		const uint16_t bytes = in.u16();
-		if (in.bad || in.at + bytes > size)
+		if (in.bad || in.at + bytes > datagram.size())
 			return std::nullopt;
-		got.blob.assign(data + in.at, data + in.at + bytes);
+		const auto blob = datagram.subspan(in.at, bytes);
+		got.blob.assign(blob.begin(), blob.end());
 		in.at += bytes;
 		break;
 	}
@@ -169,7 +171,7 @@ std::optional<message> decode(const uint8_t *data, size_t size, int input_size)
 	default:
 		return std::nullopt;
 	}
-	if (in.bad || in.at != size)
+	if (in.bad || in.at != datagram.size())
 		return std::nullopt;
 	return got;
 }
