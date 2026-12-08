@@ -84,6 +84,8 @@ typedef struct
 	display_mode display;
 	int width, height;    /* the window's size, or the full screen's mode; 0 for the default */
 	aspect_kind aspect;
+	int integer_scale;    /* the picture a whole number of times the game's lines (and with square pixels its
+	                         columns too), a border round it; not with Fill */
 	sound_board_kind sound;    /* the board the sound program runs on, from the next start */
 	display_kind renderer;          /* the display's backend (display.h), from the next start */
 	display_shader shader;          /* the game pass's */

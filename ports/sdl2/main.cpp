@@ -172,7 +172,10 @@ static char settings_path[1100], eeprom_path[1100];
 
 /* ---- the picture ---- */
 
-/* The picture's place in the window: as large as it fits, in the settings' shape; or with Fill the whole window */
+/* The picture's place in the window: as large as it fits, in the settings' shape; or with Fill the whole window. With
+   Integer scaling as large as fits a whole number of times the game's lines (with square pixels its columns too, so
+   every pixel is the same size; else the width keeps the shape), a border round it; a window too small for once
+   its size takes the picture as large as it fits */
 static SDL_Rect picture_place(int out_width, int out_height)
 {
 	const double shape = port_settings.aspect == ASPECT_4_3 ? 4.0 / 3.0
@@ -181,6 +184,23 @@ static SDL_Rect picture_place(int out_width, int out_height)
 
 	if (port_settings.aspect == ASPECT_FILL)
 		return SDL_Rect{ 0, 0, out_width, out_height };
+	if (port_settings.integer_scale)
+	{
+		int times = out_height / VIDEO_HEIGHT;
+		const auto width_at = [&](int n) {
+			return port_settings.aspect == ASPECT_PIXELS ? VIDEO_WIDTH * n : (int)(VIDEO_HEIGHT * n * shape + 0.5);
+		};
+		while (times > 0 && width_at(times) > out_width)
+			times--;
+		if (times > 0)
+		{
+			place.w = width_at(times);
+			place.h = VIDEO_HEIGHT * times;
+			place.x = (out_width - place.w) / 2;
+			place.y = (out_height - place.h) / 2;
+			return place;
+		}
+	}
 	place.w = out_width;
 	place.h = (int)(out_width / shape + 0.5);
 	if (place.h > out_height)

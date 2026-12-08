@@ -6,7 +6,7 @@
  *    Modified:    08-12-2026
  *
  *    license:BSD-3-Clause
- *    The file is "name=value" lines: display, width, height, aspect (4:3, pixels, stretch or fill), sound
+ *    The file is "name=value" lines: display, width, height, aspect (4:3, pixels, stretch or fill), integer_scale (on or off), sound
  *    (sequencer or timed), renderer (auto,
  *    vulkan or sdl), shader (sharp, nearest, scanlines, crt, jinc2
  *    or mmpx), present (low_latency or vsync), menu_font
@@ -332,6 +332,8 @@ static void read_line(char *line)
 		port_settings.height = SDL_max(0, atoi(value));
 	else if (!strcmp(name, "aspect"))
 		port_settings.aspect = (aspect_kind)index_of(aspect_keys, ASPECTS, value, port_settings.aspect);
+	else if (!strcmp(name, "integer_scale"))
+		port_settings.integer_scale = !strcmp(value, "on");
 	else if (!strcmp(name, "sound"))
 		port_settings.sound = (sound_board_kind)index_of(sound_keys, SOUND_BOARDS, value, port_settings.sound);
 	else if (!strcmp(name, "renderer"))
@@ -489,6 +491,7 @@ bool settings_file_save(const char *path)
 	fprintf(file, "# Super Street Fighter II Turbo's window: its settings (the options screen writes them)\n");
 	fprintf(file, "display=%s\nwidth=%d\nheight=%d\naspect=%s\nsound=%s\n", display_keys[port_settings.display],
 		port_settings.width, port_settings.height, aspect_keys[port_settings.aspect], sound_keys[port_settings.sound]);
+	fprintf(file, "integer_scale=%s\n", port_settings.integer_scale ? "on" : "off");
 	fprintf(file, "renderer=%s\nshader=%s\npresent=%s\nmenu_font=%s\n", renderer_keys[port_settings.renderer],
 		shader_keys[port_settings.shader], present_keys[port_settings.present], menu_font_keys[port_settings.menu_font]);
 	fprintf(file, "turbo=%d\ndifficulty=%d\ntiming=%s\nboot=%s\nattract_sound=%s\n", port_settings.turbo,
