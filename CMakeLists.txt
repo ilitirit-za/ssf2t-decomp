@@ -152,11 +152,12 @@ if(SDL2_FOUND AND TARGET ssf2t_sound)
 		BYPRODUCTS ${CMAKE_BINARY_DIR}/generated/build_info.h VERBATIM)
 	add_dependencies(ssf2t ssf2t_build_info)
 	target_include_directories(ssf2t PRIVATE ${CMAKE_BINARY_DIR}/generated)
-	# the display's Vulkan backend where the build finds Vulkan and a shader compiler (ports/sdl2/display_vulkan.cpp,
-	# its shaders compiled to SPIR-V into the build), SDL's renderer alone otherwise
-	find_package(Vulkan QUIET)
-	find_program(SSF2T_GLSLC glslc)
-	if(Vulkan_FOUND AND SSF2T_GLSLC)
+	# the display's Vulkan backend where the build finds a shader compiler, glslc (ports/sdl2/display_vulkan.cpp, its
+	# shaders compiled to SPIR-V into the build), SDL's renderer alone otherwise. Vulkan is not linked: its headers are
+	# ports/sdl2/third_party/vulkan-headers, and its functions are looked up as the window opens, so a machine without
+	# Vulkan runs the window on SDL's renderer
+	find_program(SSF2T_GLSLC glslc HINTS $ENV{VULKAN_SDK}/bin $ENV{VULKAN_SDK}/Bin)
+	if(SSF2T_GLSLC)
 		set(shader_outputs "")
 		foreach(shader game.vert game.frag overlay.vert overlay.frag)
 			add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/shaders/${shader}.inc
@@ -173,7 +174,7 @@ if(SDL2_FOUND AND TARGET ssf2t_sound)
 				-Wno-missing-field-initializers)
 		endif()
 		target_include_directories(ssf2t PRIVATE ${CMAKE_BINARY_DIR}/shaders)
-		target_link_libraries(ssf2t PRIVATE Vulkan::Vulkan)
+		target_include_directories(ssf2t SYSTEM PRIVATE ${CMAKE_SOURCE_DIR}/ports/sdl2/third_party/vulkan-headers/include)
 	else()
 		target_sources(ssf2t PRIVATE ports/sdl2/display_vulkan_none.cpp)
 	endif()

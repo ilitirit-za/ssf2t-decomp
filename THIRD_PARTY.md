@@ -59,6 +59,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - **Audio decoders** (custom music, `ports/sdl2/third_party/`, their sources and revisions in its README.md):
   `stb_vorbis.c` (Ogg Vorbis), Sean Barrett, public domain or MIT; `dr_mp3.h` (MP3) and `dr_flac.h` (FLAC), David
   Reid, public domain (Unlicense) or MIT No Attribution. Each file's own licence is at its end.
+- **Vulkan headers** (`ports/sdl2/third_party/vulkan-headers/`, vulkan-sdk-1.4.363.0): The Khronos Group, Apache-2.0
+  OR MIT (its `LICENSE.md` and the two licence texts beside it).
 
 ## The game
 
