@@ -138,7 +138,7 @@ Escape or F1 opens the options (display, sound, controls, game settings).
   (damage, inputs, frame data, the game's own boxes) and save states with shortcuts. The panel's options are kept in
   `settings.ini` as the panel is closed, so a session starts where the last one left off; Recording and the
   reversals' answers are a session's own (the recordings themselves are not saved, and what a reversal answers with
-  is player 2's character's move list).
+  is player 2's character's move list). Every option is explained in [docs/training-mode.md](docs/training-mode.md).
 - **Colour Editor:** any character's colours (each of its twelve: the six buttons, Start, held, old and computer)
   changed over the character drawn large, in any frame of its animations, from the game's data: pick a colour from
   the palettes or by clicking the character, set its red, green and blue, compare with the game's, undo and redo.
