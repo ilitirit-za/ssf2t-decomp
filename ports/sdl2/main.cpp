@@ -60,6 +60,7 @@
 #include "akuma_choice.h"
 #include "akuma_place.h"
 #include "soundtrack.h"
+#include "update_check.h"
 #include "build_info.h"
 #include "select_colours.h"
 #include "controls.h"
@@ -907,6 +908,7 @@ static void on_frame_done(void)
 	run_frame++;
 	cs_end_frame(cps2_board.cycles);
 	queue_sound();
+	update_check_frame();
 	if (hashes)
 		fprintf(hashes, "%" PRIu64 " %016" PRIx64 "\n", frame, cps2_state_hash());
 	unseen = modes_fast();
@@ -2131,6 +2133,10 @@ int main(int argc, char **argv)
 	open_audio();
 	soundtrack_start(own_folder, OUTPUT_RATE);    /* (custom music: music.ini and music/ beside settings.ini) */
 	soundtrack_enable(!plain_run);
+	/* (the check for updates: in a person's session, not a script's, a test's or a replay's run; SSF2T_UPDATE_URL, a
+	   test's, has it anyway) */
+	if ((!fast && !plain_run && !script_path && !frames_wanted && !replay_aid) || getenv("SSF2T_UPDATE_URL"))
+		update_check_start();
 	program_vblank_start = video_draw;
 	program_raster_line = video_draw_to_line;
 	program_frame_done = on_frame_done;

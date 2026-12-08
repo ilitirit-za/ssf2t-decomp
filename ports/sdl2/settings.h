@@ -122,6 +122,9 @@ typedef struct
 	int netplay_port;             /* the port hosted on */
 	int netplay_delay;            /* frames of input delay, 0-8 */
 	int netplay_mode;             /* the Online screen's mode: 0 host a room, 1 join with a code, 2 direct (IP) */
+	int update_check;             /* Check for updates (update_check.h): GitHub asked at most once a day */
+	long long update_checked;     /* when it last was (seconds since 1970), 0 never */
+	char update_latest[24];       /* the latest release it was told ("v0.3.0"), "" none yet */
 	char netplay_name[32];        /* the online name: a room's, the other player's in a direct match, and in the replays'
 	                                 file names (24 characters at most; none: Player in a room, P1 or P2 in a replay) */
 	int netplay_room_port;        /* the UDP port a room's game uses (47744; another when it is taken) */

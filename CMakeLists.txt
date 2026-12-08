@@ -136,6 +136,7 @@ if(SDL2_FOUND AND TARGET ssf2t_sound)
 		ports/sdl2/akuma_choice.cpp
 		ports/sdl2/akuma_place.cpp
 		ports/sdl2/soundtrack.cpp
+		ports/sdl2/update_check.cpp
 		ports/sdl2/sound_watch.cpp
 		ports/sdl2/music_stream.cpp
 		ports/sdl2/music_decoders.c
@@ -199,6 +200,8 @@ if(SDL2_FOUND AND TARGET ssf2t_sound)
 		# rc or MinGW's windres; SDL gives the first icon of the resources to the window as well)
 		enable_language(RC)
 		target_sources(ssf2t PRIVATE ports/sdl2/icon/ssf2t.rc)
+		# (the check for updates' HTTPS: WinHTTP, Windows' own)
+		target_link_libraries(ssf2t PRIVATE winhttp)
 	endif()
 	# (the audio decoders, as they are upstream: ports/sdl2/third_party; their warnings are not this project's)
 	set_source_files_properties(ports/sdl2/music_decoders.c PROPERTIES COMPILE_OPTIONS "$<IF:$<C_COMPILER_ID:MSVC>,/w,-w>")

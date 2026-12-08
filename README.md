@@ -237,6 +237,11 @@ Escape or F1 opens the options (display, sound, controls, game settings).
 - **Version:** the window's title and the bottom left corner of the title and attract screens show the version and
   build number (`v0.1.0 build 20 (70fad04)`: the latest tag, the commits so far and the commit, with `+` after it
   for a build with changes not committed); a replay records the build that made it.
+- **Check for updates:** at most once a day, as the game starts, GitHub is asked for the latest release (its API,
+  over HTTPS: WinHTTP on Windows, libcurl elsewhere when it is installed); a newer one adds a row to the title menu
+  ("V0.3.0 AVAILABLE") that opens its page in the browser. Nothing is downloaded or installed. Options, Game, Check for
+  updates turns it off; with it on, GitHub sees the address the request comes from, as with any web page. A check
+  that cannot be made (no connection) is only noted in the log.
 - **Editable tables:** `python3 tools/extract_tables.py assets` writes the program's data tables into
   `assets/tables/` as C arrays; the game reads them back, so a value changed there changes the game. Netplay peers
   whose tables differ do not connect.

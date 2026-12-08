@@ -62,7 +62,7 @@ enum
 enum
 {
 	GAME_TURBO, GAME_DIFFICULTY, GAME_AI_REACTION, GAME_TIMING, GAME_FRAME_DELAY, GAME_RUNAHEAD, GAME_COUNTDOWN,
-	GAME_SELECT_TIME, GAME_BOOT, GAME_LADDER, GAME_BACK,
+	GAME_SELECT_TIME, GAME_BOOT, GAME_LADDER, GAME_UPDATES, GAME_BACK,
 	GAME_ROWS
 };
 enum
@@ -320,6 +320,8 @@ static void step_game(int step)
 		port_settings.skip_boot = !port_settings.skip_boot;
 	else if (row == GAME_LADDER)
 		port_settings.random_ladder = !port_settings.random_ladder;
+	else if (row == GAME_UPDATES)
+		port_settings.update_check = !port_settings.update_check;
 	else
 		return;
 	changed = true;
@@ -926,6 +928,7 @@ static void draw_game(void)
 		true, 45);
 	option_row(&place, GAME_BOOT, "Boot screens", port_settings.skip_boot ? "Skip" : "Show", true, 45);
 	option_row(&place, GAME_LADDER, "Arcade order", port_settings.random_ladder ? "Random" : "Original", true, 45);
+	option_row(&place, GAME_UPDATES, "Check for updates", port_settings.update_check ? "On" : "Off", true, 45);
 	plain_row(&place, GAME_BACK, "Back");
 	centred(&place, row == GAME_TURBO ? "The speed: from the next match (Free select: the players choose it)"
 		: row == GAME_DIFFICULTY ? "The computer's strength"
@@ -937,6 +940,7 @@ static void draw_game(void)
 		: row == GAME_SELECT_TIME ? "60 seconds: longer to choose a character, the game's 25 else (online: the host's)"
 		: row == GAME_BOOT ? "Skip: the checks and the warning unseen, straight to the attract"
 		: row == GAME_LADDER ? "Random: the first eight opponents at random, no mirror match; then the bosses"
+		: row == GAME_UPDATES ? "Once a day, GitHub asked for the latest release: a newer one shown on the title menu"
 		: "Free play is always on",
 		place.top + (GAME_ROWS + 1) * place.line, dim);
 }
