@@ -18,7 +18,7 @@ What it needs:
 | CMake 3.20 or newer | yes | the build |
 | A C++20 compiler: GCC 11+, Clang 14+ or Visual Studio 2022 | yes | everything |
 | SDL2 (or sdl2-compat) | for the window | without it only the extractor, the headless runners and the tests are built (`No SDL2: no window` when configuring) |
-| Vulkan headers and loader, and `glslc` | no | the Vulkan display backend and its shaders; without them the window uses SDL's renderer, with the same pictures |
+| `glslc` (the shader compiler) | no | the Vulkan display backend's shaders; without it the window uses SDL's renderer alone, with the same pictures. Vulkan's headers come with the source (`ports/sdl2/third_party/vulkan-headers`) and Vulkan is not linked: the game looks for it as the window opens, and a machine without it runs on SDL's renderer |
 | git | no | the version and build number in the title (`v0.1.0 build N (commit)`); without it, the version alone |
 | Wine | no | running a MinGW cross build's tests on Linux |
 
@@ -32,14 +32,15 @@ Install the tools and libraries:
 
 ```bash
 # Arch, CachyOS, Manjaro
-sudo pacman -S --needed base-devel cmake git sdl2 vulkan-headers vulkan-icd-loader shaderc
+sudo pacman -S --needed base-devel cmake git sdl2 shaderc
 # Debian 12, Ubuntu 22.04 and newer
-sudo apt install build-essential cmake git libsdl2-dev libvulkan-dev glslc
+sudo apt install build-essential cmake git libsdl2-dev glslc
 # Fedora
-sudo dnf install gcc-c++ cmake git SDL2-devel vulkan-loader-devel vulkan-headers glslc
+sudo dnf install gcc-c++ cmake git SDL2-devel glslc
 ```
 
-(The Vulkan and `glslc` packages can be left out: see above.) Then build:
+(`shaderc` / `glslc` can be left out: see above. Ubuntu 22.04 has no `glslc` package; the window then uses SDL's
+renderer.) Then build:
 
 ```bash
 git clone <this repository> ssf2t-turbo && cd ssf2t-turbo
@@ -58,8 +59,9 @@ puts it in your menu (below).
 2. Download SDL2's Visual C++ development package, `SDL2-devel-2.x.y-VC.zip`, from
    [SDL's releases](https://github.com/libsdl-org/SDL/releases) (an SDL2 release, not SDL3) and unpack it, for
    example to `C:\SDL2`.
-3. Optional, for the Vulkan backend: the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home#windows), which brings the
-   headers, the loader and `glslc` and sets `VULKAN_SDK`, so CMake finds it by itself.
+3. Optional, for the Vulkan backend: `glslc`, the shader compiler, which the
+   [Vulkan SDK](https://vulkan.lunarg.com/sdk/home#windows) brings (it sets `VULKAN_SDK`, so CMake finds it by
+   itself). Nothing else of Vulkan is needed to build or to run: a machine without Vulkan runs on SDL's renderer.
 4. In a **Developer PowerShell for VS 2022** (or x64 Native Tools Command Prompt), from the source folder:
 
 ```powershell
@@ -76,7 +78,8 @@ still makes the extractor and the tests (that is what `.github/workflows/windows
 ### Windows, cross-compiled from Linux with MinGW-w64
 
 This makes a `ssf2t.exe` with SDL2 and the C++ runtime linked in, so it runs with nothing beside it but its three
-`.bmp` files. (It uses SDL's renderer: there is no Vulkan backend in this build.)
+`.bmp` files. With `glslc` on the Linux machine (`shaderc` above) it has the Vulkan backend too, used where the
+Windows machine has Vulkan (its graphics drivers bring `vulkan-1.dll`), SDL's renderer elsewhere.
 
 1. Install MinGW-w64 and SDL2 built for it:
 

@@ -4,7 +4,7 @@
  *                 quads, presenting by the mode asked for, and the picture read back for a screenshot
  *    Version:     0.1.0
  *    Created:     17-11-2026
- *    Modified:    17-11-2026
+ *    Modified:    08-12-2026
  *
  *    license:BSD-3-Clause
  *    A picture is one render pass on the swapchain's image: cleared black, the game pass's quad (shaders/game.frag:
@@ -13,9 +13,16 @@
  *    Two pictures can be in flight. Presenting is mailbox where the device has it (no waiting, no tearing), else
  *    immediate, for low latency; FIFO for vsync. With SSF2T_VULKAN_HEADLESS set the device draws into an image of the
  *    window's size and presents nothing (no surface: the offscreen tests, which read it back).
+ *
+ *    Vulkan is not linked: its functions are looked up as the display opens (VK_NO_PROTOTYPES, the headers
+ *    third_party/vulkan-headers), from the Vulkan library SDL loaded for the window or, without a window's (the
+ *    headless tests), the system's own (vulkan-1.dll, libvulkan.so.1); so a machine without Vulkan runs the window
+ *    on SDL's renderer rather than not starting at all.
  */
 #include "display_vulkan.h"
 
+#define VK_NO_PROTOTYPES
+#include <SDL_loadso.h>
 #include <SDL_vulkan.h>
 #include <vulkan/vulkan.h>
 
@@ -30,6 +37,139 @@
 
 namespace
 {
+
+// The Vulkan functions used, but vkCreateInstance (looked up before there is an instance): each a pointer of the
+// function's own name, looked up through the instance; the presenting's (surface and swapchain) only with a window
+#define VULKAN_FUNCTIONS(X) \
+	X(vkAllocateCommandBuffers) \
+	X(vkAllocateDescriptorSets) \
+	X(vkAllocateMemory) \
+	X(vkBeginCommandBuffer) \
+	X(vkBindBufferMemory) \
+	X(vkBindImageMemory) \
+	X(vkCmdBeginRenderPass) \
+	X(vkCmdBindDescriptorSets) \
+	X(vkCmdBindPipeline) \
+	X(vkCmdBindVertexBuffers) \
+	X(vkCmdCopyBufferToImage) \
+	X(vkCmdCopyImageToBuffer) \
+	X(vkCmdDraw) \
+	X(vkCmdEndRenderPass) \
+	X(vkCmdPipelineBarrier) \
+	X(vkCmdPushConstants) \
+	X(vkCmdSetScissor) \
+	X(vkCmdSetViewport) \
+	X(vkCreateBuffer) \
+	X(vkCreateCommandPool) \
+	X(vkCreateDescriptorPool) \
+	X(vkCreateDescriptorSetLayout) \
+	X(vkCreateDevice) \
+	X(vkCreateFence) \
+	X(vkCreateFramebuffer) \
+	X(vkCreateGraphicsPipelines) \
+	X(vkCreateImage) \
+	X(vkCreateImageView) \
+	X(vkCreatePipelineLayout) \
+	X(vkCreateRenderPass) \
+	X(vkCreateSampler) \
+	X(vkCreateSemaphore) \
+	X(vkCreateShaderModule) \
+	X(vkDestroyBuffer) \
+	X(vkDestroyCommandPool) \
+	X(vkDestroyDescriptorPool) \
+	X(vkDestroyDescriptorSetLayout) \
+	X(vkDestroyDevice) \
+	X(vkDestroyFence) \
+	X(vkDestroyFramebuffer) \
+	X(vkDestroyImage) \
+	X(vkDestroyImageView) \
+	X(vkDestroyInstance) \
+	X(vkDestroyPipeline) \
+	X(vkDestroyPipelineLayout) \
+	X(vkDestroyRenderPass) \
+	X(vkDestroySampler) \
+	X(vkDestroySemaphore) \
+	X(vkDestroyShaderModule) \
+	X(vkDeviceWaitIdle) \
+	X(vkEndCommandBuffer) \
+	X(vkEnumerateDeviceExtensionProperties) \
+	X(vkEnumeratePhysicalDevices) \
+	X(vkFreeCommandBuffers) \
+	X(vkFreeDescriptorSets) \
+	X(vkFreeMemory) \
+	X(vkGetBufferMemoryRequirements) \
+	X(vkGetDeviceProcAddr) \
+	X(vkGetDeviceQueue) \
+	X(vkGetImageMemoryRequirements) \
+	X(vkGetPhysicalDeviceMemoryProperties) \
+	X(vkGetPhysicalDeviceProperties) \
+	X(vkGetPhysicalDeviceQueueFamilyProperties) \
+	X(vkMapMemory) \
+	X(vkQueueSubmit) \
+	X(vkQueueWaitIdle) \
+	X(vkResetCommandBuffer) \
+	X(vkResetFences) \
+	X(vkUpdateDescriptorSets) \
+	X(vkWaitForFences)
+#define VULKAN_PRESENT_FUNCTIONS(X) \
+	X(vkAcquireNextImageKHR) \
+	X(vkCreateSwapchainKHR) \
+	X(vkDestroySurfaceKHR) \
+	X(vkDestroySwapchainKHR) \
+	X(vkGetPhysicalDeviceSurfaceCapabilitiesKHR) \
+	X(vkGetPhysicalDeviceSurfaceFormatsKHR) \
+	X(vkGetPhysicalDeviceSurfacePresentModesKHR) \
+	X(vkGetPhysicalDeviceSurfaceSupportKHR) \
+	X(vkGetSwapchainImagesKHR) \
+	X(vkQueuePresentKHR)
+
+PFN_vkGetInstanceProcAddr vkGetInstanceProcAddr;
+PFN_vkCreateInstance vkCreateInstance;
+#define VULKAN_POINTER(name) PFN_##name name;
+VULKAN_FUNCTIONS(VULKAN_POINTER)
+VULKAN_PRESENT_FUNCTIONS(VULKAN_POINTER)
+#undef VULKAN_POINTER
+void *own_library;    // (the system's Vulkan library, opened where SDL has not loaded one)
+
+// vkGetInstanceProcAddr: SDL's (from the library it loaded for the window), else the system's library's own
+bool find_vulkan()
+{
+	if (vkGetInstanceProcAddr)
+		return true;
+	vkGetInstanceProcAddr = (PFN_vkGetInstanceProcAddr)SDL_Vulkan_GetVkGetInstanceProcAddr();
+	static const char *const libraries[] = { "vulkan-1.dll", "libvulkan.so.1", "libvulkan.so", "libvulkan.1.dylib",
+		"libvulkan.dylib" };
+	for (const char *library : libraries)
+	{
+		if (vkGetInstanceProcAddr)
+			break;
+		if ((own_library = SDL_LoadObject(library)) != nullptr)
+			vkGetInstanceProcAddr = (PFN_vkGetInstanceProcAddr)SDL_LoadFunction(own_library, "vkGetInstanceProcAddr");
+	}
+	if (vkGetInstanceProcAddr)
+		vkCreateInstance = (PFN_vkCreateInstance)vkGetInstanceProcAddr(VK_NULL_HANDLE, "vkCreateInstance");
+	return vkGetInstanceProcAddr && vkCreateInstance;
+}
+
+// The rest, through the instance (the presenting's with a window): false (and which is missing said) when one is not
+// there
+bool find_functions(VkInstance instance, bool presenting)
+{
+	bool found = true;
+#define VULKAN_FIND(name) \
+	if ((name = (PFN_##name)vkGetInstanceProcAddr(instance, #name)) == nullptr) \
+	{ \
+		std::fprintf(stderr, "vulkan: no %s\n", #name); \
+		found = false; \
+	}
+	VULKAN_FUNCTIONS(VULKAN_FIND)
+	if (presenting)
+	{
+		VULKAN_PRESENT_FUNCTIONS(VULKAN_FIND)
+	}
+#undef VULKAN_FIND
+	return found;
+}
 
 const uint32_t game_vert[] =
 #include "game.vert.inc"
@@ -847,6 +987,11 @@ void use_overlay(VkDescriptorSet set)
 bool open_device(void)
 {
 	unsigned count = 0;
+	if (!find_vulkan())
+	{
+		std::fprintf(stderr, "vulkan: no Vulkan library\n");
+		return false;
+	}
 	std::vector<const char *> extensions;
 	if (!headless)
 	{
@@ -863,6 +1008,8 @@ bool open_device(void)
 	info.enabledExtensionCount = uint32_t(extensions.size());
 	info.ppEnabledExtensionNames = extensions.data();
 	CHECK(vkCreateInstance(&info, nullptr, &instance));
+	if (!find_functions(instance, !headless))
+		return false;
 	if (!headless && !SDL_Vulkan_CreateSurface(window, instance, &surface))
 	{
 		std::fprintf(stderr, "vulkan: no surface: %s\n", SDL_GetError());
@@ -909,7 +1056,7 @@ bool vulkan_available(void)
 {
 	static int known = -1;
 	if (known < 0)
-		known = getenv("SSF2T_VULKAN_HEADLESS") || SDL_Vulkan_LoadLibrary(nullptr) == 0;
+		known = (getenv("SSF2T_VULKAN_HEADLESS") || SDL_Vulkan_LoadLibrary(nullptr) == 0) && find_vulkan();
 	return known == 1;
 }
 
@@ -974,9 +1121,10 @@ void vulkan_close(void)
 			vkDestroyCommandPool(device, pool, nullptr);
 		vkDestroyDevice(device, nullptr);
 	}
-	if (surface)
+	if (surface && vkDestroySurfaceKHR)
 		vkDestroySurfaceKHR(instance, surface, nullptr);
-	vkDestroyInstance(instance, nullptr);
+	if (vkDestroyInstance)    /* (not found: the instance's functions were not all there) */
+		vkDestroyInstance(instance, nullptr);
 	instance = VK_NULL_HANDLE;
 	device = VK_NULL_HANDLE;
 	surface = VK_NULL_HANDLE;
