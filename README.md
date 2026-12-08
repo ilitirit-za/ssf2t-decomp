@@ -162,6 +162,8 @@ Escape or F1 opens the options (display, sound, controls, game settings).
   the animations, N finds a frame using the chosen colour, C compares, B changes the backdrop, R/G/U raise red, green
   and blue (with Shift lower them), Delete puts the game's colour back, Ctrl+Z/Y undo and redo, Ctrl+C/V copy and
   paste a colour, Insert makes a custom colour and F2 names it, Ctrl+S saves. A controller works it too (Heavy Punch and Heavy Kick move between the parts).
+- **Aspect ratio:** 4:3 (the arcade monitor's shape), Square pixels, 16:9 stretched (the picture stretched across a
+  wide screen) or Fill (the whole window or screen, whatever its shape).
 - **Arcade order:** the game's prepared orders of opponents, or a random one.
 - **Frame delay:** Original, or Reduced: the game hands each frame's sprites and scrolling to the video one frame
   sooner, so what you press is on the screen 16.8 ms earlier (2 frames for movement, 3 for attacks, rather than 3

@@ -4,7 +4,7 @@
  *                 the board's pace, around the decompiled program on the board model
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *
  *    license:BSD-3-Clause
  *    Usage: ssf2t [--assets FOLDER | --rom FOLDER or ZIP] [--script FILE [--fast]] [--frames N] [--hashes FILE]
@@ -172,12 +172,15 @@ static char settings_path[1100], eeprom_path[1100];
 
 /* ---- the picture ---- */
 
-/* The picture's place in the window: as large as it fits, in the settings' shape */
+/* The picture's place in the window: as large as it fits, in the settings' shape; or with Fill the whole window */
 static SDL_Rect picture_place(int out_width, int out_height)
 {
-	const double shape = port_settings.aspect == ASPECT_4_3 ? 4.0 / 3.0 : (double)VIDEO_WIDTH / VIDEO_HEIGHT;
+	const double shape = port_settings.aspect == ASPECT_4_3 ? 4.0 / 3.0
+		: port_settings.aspect == ASPECT_STRETCH ? 16.0 / 9.0 : (double)VIDEO_WIDTH / VIDEO_HEIGHT;
 	SDL_Rect place;
 
+	if (port_settings.aspect == ASPECT_FILL)
+		return SDL_Rect{ 0, 0, out_width, out_height };
 	place.w = out_width;
 	place.h = (int)(out_width / shape + 0.5);
 	if (place.h > out_height)

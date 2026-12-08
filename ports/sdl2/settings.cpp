@@ -3,10 +3,11 @@
  *    Description: the window port's settings: their defaults, their names, and settings.ini
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *
  *    license:BSD-3-Clause
- *    The file is "name=value" lines: display, width, height, aspect, sound (sequencer or timed), renderer (auto,
+ *    The file is "name=value" lines: display, width, height, aspect (4:3, pixels, stretch or fill), sound
+ *    (sequencer or timed), renderer (auto,
  *    vulkan or sdl), shader (sharp, nearest, scanlines, crt, jinc2
  *    or mmpx), present (low_latency or vsync), menu_font
  *    (game or modern), turbo (0-4),
@@ -53,8 +54,8 @@ static const char *const action_keys[ACTIONS] = {
 
 static const char *const display_names[DISPLAY_MODES] = { "Windowed", "Fullscreen", "Borderless" };
 static const char *const display_keys[DISPLAY_MODES] = { "windowed", "fullscreen", "borderless" };
-static const char *const aspect_names[ASPECTS] = { "4:3", "Square pixels" };
-static const char *const aspect_keys[ASPECTS] = { "4:3", "pixels" };
+static const char *const aspect_names[ASPECTS] = { "4:3", "Square pixels", "16:9 stretched", "Fill" };
+static const char *const aspect_keys[ASPECTS] = { "4:3", "pixels", "stretch", "fill" };
 #define SOUND_BOARDS 2
 static const char *const sound_names[SOUND_BOARDS] = { "Sequencer", "Z80 timing" };
 static const char *const sound_keys[SOUND_BOARDS] = { "sequencer", "timed" };

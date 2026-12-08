@@ -4,7 +4,7 @@
  *                 player's controls
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *
  *    license:BSD-3-Clause
  *    The options screen (options.c) changes them; settings.ini in SDL's folder for the game's own files keeps
@@ -38,6 +38,8 @@ typedef enum
 {
 	ASPECT_4_3,       /* the arcade monitor's shape */
 	ASPECT_PIXELS,    /* square pixels: the board's 384 x 224 as they are */
+	ASPECT_STRETCH,   /* 16:9: the picture stretched across */
+	ASPECT_FILL,      /* the whole window, whatever its shape */
 	ASPECTS
 } aspect_kind;
 

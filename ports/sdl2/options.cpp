@@ -4,7 +4,7 @@
  *                 paused game
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *
  *    license:BSD-3-Clause
  *    Five pages, over the game's last frame darkened:
@@ -885,6 +885,10 @@ static void draw_graphics(void)
 		snprintf(hint, sizeof(hint), "From the next start (now: %s)", display_kind_name(display_kind_open()));
 	else if (row == GRAPHICS_SHADER && !vulkan)
 		snprintf(hint, sizeof(hint), "Scanlines, CRT, Jinc2 and MMPX need the Vulkan renderer");
+	else if (row == GRAPHICS_ASPECT)
+		snprintf(hint, sizeof(hint), port_settings.aspect == ASPECT_STRETCH ? "Stretched across a wide screen"
+			: port_settings.aspect == ASPECT_FILL ? "The whole window, whatever its shape"
+			: port_settings.aspect == ASPECT_PIXELS ? "The board's pixels square" : "The arcade monitor's shape");
 	else if (row == GRAPHICS_FONT)
 		snprintf(hint, sizeof(hint), port_settings.menu_font == MENU_FONT_GAME ? "The arcade's own letters"
 			: "The window's own letters");
