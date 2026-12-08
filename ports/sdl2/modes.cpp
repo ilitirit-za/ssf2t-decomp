@@ -37,6 +37,7 @@
 #include "frontend.h"
 #include "settings.h"
 #include "training.h"
+#include "update_check.h"
 
 #include "game/blink.h"
 #include "game/ladder.h"
@@ -173,9 +174,17 @@ static void begin(game_mode chosen)
 		training_start();
 }
 
+/* The menu's rows: its own, and with a newer version known (update_check.h) a row more, that opens its page */
+static int menu_rows(void)
+{
+	return MENU_ROWS + (update_newer() ? 1 : 0);
+}
+
 static void choose(void)
 {
-	if (row == MENU_OPTIONS)
+	if (row == MENU_ROWS)
+		update_open_page();
+	else if (row == MENU_OPTIONS)
 		options_wanted = true;
 	else if (row == MENU_ONLINE)
 		online_wanted = true;
@@ -211,10 +220,12 @@ static void menu_frame(void)
 		choose();
 		return;
 	}
+	if (row >= menu_rows())
+		row = MENU_OPTIONS;    /* (the update's row gone: Check for updates turned off) */
 	if (pressed & PAD_UP)
-		row = (row + MENU_ROWS - 1) % MENU_ROWS;
+		row = (row + menu_rows() - 1) % menu_rows();
 	if (pressed & PAD_DOWN)
-		row = (row + 1) % MENU_ROWS;
+		row = (row + 1) % menu_rows();
 	if ((pressed & (PAD_START | PAD_LP)) || enter_key)
 		choose();
 	enter_key = false;
@@ -463,9 +474,20 @@ void modes_draw(void)
 	display_output_size(&out_width, &out_height);
 	scale = SDL_max(1, (out_height + 200) / 400);
 	line = 20 * scale;
-	/* the rows in the lower middle of the picture */
-	top = out_height * 62 / 100;
+	/* the rows in the lower middle of the picture (raised as far as a row more needs, to stay on it) */
+	const int rows = menu_rows();
+	top = SDL_min(out_height * 62 / 100, out_height - rows * line - line / 2);
 	for (int index = 0; index < MENU_ROWS; index++)
 		letters_draw(&frontend_font, names[index], top + index * line, scale,
 			index == row ? chosen : normal, out_width);
+	if (rows > MENU_ROWS)
+	{
+		static const SDL_Color news = { 120, 220, 255, 255 };
+		char text[48];
+
+		SDL_snprintf(text, sizeof(text), "%s AVAILABLE", update_newer());
+		for (char *at = text; *at; at++)
+			*at = (char)SDL_toupper((unsigned char)*at);
+		letters_draw(&frontend_font, text, top + MENU_ROWS * line, scale, row == MENU_ROWS ? chosen : news, out_width);
+	}
 }
