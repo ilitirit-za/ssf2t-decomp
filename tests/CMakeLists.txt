@@ -143,6 +143,16 @@ if(TARGET ssf2t)
 	target_link_libraries(gamepad_choice PRIVATE ssf2t_runtime ${SSF2T_SDL2})
 	add_test(NAME unit.gamepad_choice COMMAND ${SSF2T_TEST_EMULATOR} $<TARGET_FILE:gamepad_choice>)
 	set_tests_properties(unit.gamepad_choice PROPERTIES LABELS unit ENVIRONMENT "SDL_VIDEODRIVER=offscreen")
+	# the player's own music files (custom music): each kind played, and the ones that cannot be failing with a reason
+	add_executable(music_stream port/music_stream.cpp ${CMAKE_SOURCE_DIR}/ports/sdl2/music_stream.cpp
+		${CMAKE_SOURCE_DIR}/ports/sdl2/music_decoders.c)
+	set_source_files_properties(${CMAKE_SOURCE_DIR}/ports/sdl2/music_decoders.c TARGET_DIRECTORY music_stream PROPERTIES
+		COMPILE_OPTIONS "$<IF:$<C_COMPILER_ID:MSVC>,/w,-w>")
+	target_include_directories(music_stream PRIVATE ${CMAKE_SOURCE_DIR}/ports/sdl2 ${CMAKE_CURRENT_SOURCE_DIR}/framework)
+	target_link_libraries(music_stream PRIVATE ${SSF2T_SDL2})
+	add_test(NAME unit.music_stream COMMAND ${SSF2T_TEST_EMULATOR} $<TARGET_FILE:music_stream>
+		${CMAKE_CURRENT_SOURCE_DIR}/data/music)
+	set_tests_properties(unit.music_stream PROPERTIES LABELS unit)
 endif()
 
 # integration: the game run from the assets extracted from the set (game/assets.h), against it run from the set
@@ -178,6 +188,14 @@ if(TARGET ssf2t AND TARGET ssf2t_netplay_game AND EXISTS ${SSF2T_TEST_ROM})
 		-DEMULATOR=${SSF2T_TEST_EMULATOR} -DSCRIPT=${CMAKE_SOURCE_DIR}/tests/controls/versus_1.txt
 		-DOUT=${CMAKE_CURRENT_BINARY_DIR}/runahead -P ${CMAKE_CURRENT_SOURCE_DIR}/integration/runahead.cmake)
 	set_tests_properties(integration.runahead PROPERTIES LABELS integration TIMEOUT 900)
+	# custom music (ports/sdl2/soundtrack.h): the same game in every mode, the arcade's sound where it should be, the
+	# player's file heard, the music silenced in Mute and where a file cannot be played with on_error mute
+	add_executable(music_check port/music_check.cpp)
+	add_test(NAME integration.custom_music COMMAND ${CMAKE_COMMAND} -DWINDOW=$<TARGET_FILE:ssf2t> -DROM=${SSF2T_TEST_ROM}
+		"-DEMULATOR=${SSF2T_TEST_EMULATOR}" -DSCRIPT=${CMAKE_SOURCE_DIR}/tests/controls/versus_1.txt
+		-DCHECK=$<TARGET_FILE:music_check> -DDATA=${CMAKE_CURRENT_SOURCE_DIR}/data/music
+		-DOUT=${CMAKE_CURRENT_BINARY_DIR}/custom_music -P ${CMAKE_CURRENT_SOURCE_DIR}/integration/custom_music.cmake)
+	set_tests_properties(integration.custom_music PROPERTIES LABELS integration TIMEOUT 1800)
 	# the AI reaction delay: the computer's play changed, and the same with run-ahead
 	add_test(NAME integration.ai_reaction COMMAND ${CMAKE_COMMAND} -DWINDOW=$<TARGET_FILE:ssf2t> -DROM=${SSF2T_TEST_ROM}
 		-DEMULATOR=${SSF2T_TEST_EMULATOR} -DSCRIPT=${CMAKE_SOURCE_DIR}/tests/controls/cpu_fight_2.txt -DFRAMES=4000

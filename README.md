@@ -183,6 +183,28 @@ Escape or F1 opens the options (display, sound, controls, game settings).
 - **Select time:** Original, or 60 seconds: the character select's clock starts at 60 rather than the arcade's 25,
   which gives about 61 seconds to choose instead of 26 before the game picks the character under the cursor.
   Nothing else of the screen changes; in netplay both players take the host's setting.
+- **Custom music:** the stages' music from your own files. Put them (WAV, Ogg Vorbis, MP3 or FLAC) in a `music`
+  folder beside `settings.ini`, then Options, Sound, Music: Mode Custom, and each stage's music Original, Random (a
+  file of the folder at random as its music starts, kept through the match) or one of the files. Mode Mute plays
+  none of the game's music anywhere, its sound effects and voices kept (play your own in the background); Original
+  is the arcade's. A track that ends starts again, follows the game's own fades at a round's end, and plays at Music
+  volume. A stage whose file cannot be played (missing, damaged, not a music file) has the arcade's music, or none,
+  as On error says; the page marks such files and says why, and the log has a line for each. The choices are kept
+  in `music.ini` beside `settings.ini`, which can be written by hand too:
+
+  ```ini
+  mode=custom            # custom | original | mute
+  on_error=original      # original | mute
+  volume=100             # 0-200 percent
+  ryu=Ryu Theme Remix.ogg
+  ken=random
+  guile=random: Guile 1.ogg, Guile 2.ogg
+  akuma=Akuma.flac       # (M. Bison's stage with Akuma)
+  ```
+
+  Stages: `ryu honda blanka guile ken chunli zangief dhalsim bison sagat balrog vega cammy thawk feilong deejay akuma`;
+  a stage not given plays the arcade's music. Only what you hear changes: the game plays the same (online too, where
+  each player hears their own), and `--record` footage has the music in it. The sound plays at 48 kHz.
 - **DSP panel (F4):** the QSound chip's mixing, changed while the game plays on under the panel and heard as you
   change it: each of the 19 voices silenced or soloed with a meter of its own, how wide the voices are placed (the
   chip's pan tables), its 95-tap filter off for a flat stereo, the echo's feedback and length, the filtered and

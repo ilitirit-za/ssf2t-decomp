@@ -57,6 +57,8 @@ int game_ai_reaction_delay;                  /* (game/ai_reaction.h: likewise) *
 struct game_ai_seen_state game_ai_seen[2];
 /* (game/audio_tweaks.h: the window's changes to the chip's mixing, none of them on at the start) */
 game_audio_tweaks game_audio = { 0, 0u, -1, 100, 0, 100, 100, 100, 100, 100 };
+uint32_t game_music_voices_off;
+game_music_voices_fn game_music_voices_hook;
 game_music_choice game_music_hook;           /* (game/music.h: likewise) */
 game_blink_filter game_blink_hook;           /* (game/blink.h: the window's menus') */
 game_ladder_choice game_ladder_hook;         /* (game/ladder.h: the window's Arcade order) */

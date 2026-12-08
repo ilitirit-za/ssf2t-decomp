@@ -527,6 +527,10 @@ private:
 
 		m_echo.m_length = std::clamp<int16_t>(m_echo.m_length, 0, 1024);
 
+		// (a port's custom music: the voices the game's music is on, asked now and then)
+		if (m_music_counter++ % GAME_MUSIC_VOICES_EVERY == 0)
+			game_music_voices_off = game_music_voices_hook ? game_music_voices_hook() : 0u;
+
 		// update PCM voices
 		int32_t echo_input = 0;
 		for (int i = 0; i < 16; i++)
@@ -536,7 +540,7 @@ private:
 			m_voice_output[i] = m_voice[i].update(*this, &echo_input);
 			// (the window's silenced voices send nothing to the echo; their own output is left for its meter,
 			//  and taken out of the mixing below)
-			if (game_audio.on && game_audio_voice_off(i))
+			if (game_audio_voice_silenced(i))
 				echo_input = echo_before;
 		}
 
@@ -555,7 +559,7 @@ private:
 
 			for (int i = 0; i < 19; i++)
 			{
-				if (game_audio.on && game_audio_voice_off(i))
+				if (game_audio_voice_silenced(i))
 					continue;
 				const uint16_t place = game_audio.on ? game_audio_pan(m_voice_pan[i], DATA_PAN_TAB + 0x10)
 					: m_voice_pan[i];
@@ -637,6 +641,7 @@ private:
 	uint16_t m_delay_update = 0;
 
 	int m_state_counter = 0;
+	uint32_t m_music_counter = 0;    // (the window's custom music: samples since it was last asked)
 	int m_ready_flag = 0;
 
 	uint16_t *m_register_map[256] = { nullptr };

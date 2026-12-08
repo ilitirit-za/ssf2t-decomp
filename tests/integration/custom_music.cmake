@@ -1,0 +1,83 @@
+# Custom music (ports/sdl2/soundtrack.h) on a control script's run in the window (offscreen), each stage given the
+# same file (the stage the script's match is on depends on the EEPROM the run starts with): the game must play the same
+# in every mode (the state hash of every frame the same as with no music.ini); with mode original the sound must be
+# the arcade's byte for byte; with a 1 kHz tone the stages' it must be heard (music_check tone); with mode mute the
+# music must be silenced, a stretch loud with it all but silent (music_check silenced); and a file that cannot be
+# played must give the arcade's music (on_error original: byte for byte) or none (on_error mute: the stage's music
+# gone, its effects and voices kept, music_check quieter)
+file(REMOVE_RECURSE ${OUT})
+
+# every stage given 'file'
+function(stages_all file into)
+	set(lines "")
+	foreach(stage ryu honda blanka guile ken chunli zangief dhalsim bison sagat balrog vega cammy thawk feilong deejay akuma)
+		string(APPEND lines "${stage}=${file}\n")
+	endforeach()
+	set(${into} "${lines}" PARENT_SCOPE)
+endfunction()
+stages_all(tone_1k.ogg tone_stages)
+stages_all(broken.ogg broken_stages)
+stages_all("not there.ogg" missing_stages)
+set(ENV{SDL_VIDEODRIVER} offscreen)
+set(ENV{SDL_AUDIODRIVER} dummy)
+
+function(run name ini)
+	set(home ${OUT}/${name})
+	set(game ${home}/ssf2t-decomp/ssf2t)
+	file(MAKE_DIRECTORY ${game}/music)
+	file(COPY ${DATA}/tone_1k.ogg DESTINATION ${game}/music)
+	file(WRITE ${game}/music/broken.ogg "not a music file at all, only these words")
+	file(WRITE ${game}/settings.ini "boot=skip\n")
+	if(NOT ini STREQUAL "none")
+		file(WRITE ${game}/music.ini "${ini}")
+	endif()
+	execute_process(COMMAND ${CMAKE_COMMAND} -E env XDG_DATA_HOME=${home} ${EMULATOR} ${WINDOW} --rom ${ROM}
+		--script ${SCRIPT} --fast --frames 3000 --hashes ${home}/hashes.txt --record ${home}/run
+		RESULT_VARIABLE result ERROR_VARIABLE errors TIMEOUT 600)
+	if(NOT result EQUAL 0)
+		message(FATAL_ERROR "the window failed (${name}): ${errors}")
+	endif()
+	file(REMOVE ${home}/run.argb)    # (the pictures: not looked at, and large)
+	file(READ ${home}/hashes.txt hashes)
+	set(${name}_hashes "${hashes}" PARENT_SCOPE)
+	file(SHA256 ${home}/run.pcm sound)
+	set(${name}_sound "${sound}" PARENT_SCOPE)
+endfunction()
+
+function(check what test)
+	execute_process(COMMAND ${EMULATOR} ${CHECK} ${what} ${OUT}/${test}/run.pcm ${OUT}/none/run.pcm
+		RESULT_VARIABLE result OUTPUT_VARIABLE said OUTPUT_STRIP_TRAILING_WHITESPACE)
+	if(NOT result EQUAL 0)
+		message(FATAL_ERROR "${test}: ${said}")
+	endif()
+	message(STATUS "${test}: ${said}")
+endfunction()
+
+run(none "none")
+run(original "mode=original\n${tone_stages}")
+run(custom "mode=custom\n${tone_stages}")
+run(mute "mode=mute\n")
+run(broken_original "mode=custom\non_error=original\n${broken_stages}")
+run(broken_mute "mode=custom\non_error=mute\n${broken_stages}")
+run(missing_original "mode=custom\n${missing_stages}")
+
+foreach(name original custom mute broken_original broken_mute missing_original)
+	if(NOT ${name}_hashes STREQUAL none_hashes OR none_hashes STREQUAL "")
+		message(FATAL_ERROR "the game plays otherwise with ${name}")
+	endif()
+endforeach()
+message(STATUS "the same game in every mode")
+foreach(name original broken_original missing_original)
+	if(NOT ${name}_sound STREQUAL none_sound)
+		message(FATAL_ERROR "${name}: the sound is not the arcade's")
+	endif()
+endforeach()
+message(STATUS "original, and a file that cannot be played with on_error original: the arcade's sound")
+foreach(name custom mute broken_mute)
+	if(${name}_sound STREQUAL none_sound)
+		message(FATAL_ERROR "${name}: the sound is the arcade's, unchanged")
+	endif()
+endforeach()
+check(tone custom)
+check(silenced mute)
+check(quieter broken_mute)

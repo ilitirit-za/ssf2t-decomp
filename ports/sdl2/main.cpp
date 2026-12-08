@@ -59,6 +59,7 @@
 #include "palette_choice.h"
 #include "akuma_choice.h"
 #include "akuma_place.h"
+#include "soundtrack.h"
 #include "build_info.h"
 #include "select_colours.h"
 #include "controls.h"
@@ -106,6 +107,7 @@
 #ifndef TITLE    /* (the build can give another) */
 #define TITLE               "Super Street Fighter II Turbo " SSF2T_VERSION_TEXT
 #endif
+#define OUTPUT_RATE         48000      /* the sound's rate as it is heard: the chip's (cs_mix_rate) taken to it */
 #define QUEUE_FRAMES_MAX    6          /* sound queued beyond this many frames is dropped */
 #define QUEUE_FRAMES_PANEL  2          /* and while the DSP panel is up (dsp_editor.h), beyond these */
 /* the board's refresh: 8 MHz pixels, 512 a line, 262 lines */
@@ -286,9 +288,14 @@ static bool screenshot_due(void)
 	return false;
 }
 
-/* --record BASE: each frame shown, its picture (raw ARGB8888 at the window's size) onto BASE.argb and its sound
-   (16-bit stereo at cs_mix_rate) onto BASE.pcm, frame for frame, so the two stay together as the board's 59.64
+/* --record BASE: each frame shown, its picture (raw ARGB8888 at the window's size) onto BASE.argb and its sound as
+   heard (16-bit stereo at OUTPUT_RATE, the custom music in it) onto BASE.pcm, frame for frame, so the two stay together as the board's 59.64
    frames a second run; a paused menu's frame has a frame's silence (a test aid, for footage) */
+/* (a frame heard: queue_sound) the frame's sound as it is heard: the board's at OUTPUT_RATE, with the custom music
+   mixed in (soundtrack.h), for the queue and for --record */
+static std::vector<int16_t> heard;
+static SDL_AudioStream *to_output;    /* the chip's rate to OUTPUT_RATE, a frame at a time */
+
 static FILE *record_picture, *record_sound;
 static double record_owed;    /* (a paused menu's silence: the samples a frame owes, carried between frames) */
 static bool record_held;      /* (a replay held still: its frames are silent in the window, so in the recording) */
@@ -317,15 +324,13 @@ static void record_frame(bool paused)
 	{
 		static const int16_t silence[2048] = { 0 };
 
-		record_owed += (double)cs_mix_rate() * FRAME_RATE_DENOMINATOR / FRAME_RATE_NUMERATOR;
+		record_owed += (double)OUTPUT_RATE * FRAME_RATE_DENOMINATOR / FRAME_RATE_NUMERATOR;
 		const size_t pairs = SDL_min((size_t)record_owed, sizeof(silence) / sizeof(silence[0]) / 2);
 		record_owed -= pairs;
 		fwrite(silence, sizeof(int16_t), pairs * 2, record_sound);
 		return;
 	}
-	size_t count;
-	const int16_t *samples = cs_frame_mix(&count);
-	fwrite(samples, sizeof(int16_t), count, record_sound);
+	fwrite(heard.data(), sizeof(int16_t), heard.size(), record_sound);    /* (the frame as heard: queue_sound) */
 }
 
 /* (a room's match) the line at the top of the window, on a dark band */
@@ -630,7 +635,7 @@ static void open_audio(void)
 		return;
 	}
 	SDL_zero(wanted);
-	wanted.freq = (int)cs_mix_rate();
+	wanted.freq = OUTPUT_RATE;
 	wanted.format = AUDIO_S16SYS;
 	wanted.channels = 2;
 	wanted.samples = 1024;
@@ -649,11 +654,24 @@ static void queue_sound(void)
 	/* (with the DSP panel up, less is queued ahead: what it changes is heard sooner) */
 	const size_t frames_ahead = dsp_editor_open() ? QUEUE_FRAMES_PANEL : QUEUE_FRAMES_MAX;
 
+	/* (the chip's samples to OUTPUT_RATE: SDL's resampler, its state carried from frame to frame) */
+	if (!to_output)
+		to_output = SDL_NewAudioStream(AUDIO_S16SYS, 2, (int)cs_mix_rate(), AUDIO_S16SYS, 2, OUTPUT_RATE);
+	heard.clear();
+	if (to_output && count && SDL_AudioStreamPut(to_output, samples, (int)(count * sizeof(int16_t))) == 0)
+	{
+		heard.resize((size_t)SDL_AudioStreamAvailable(to_output) / sizeof(int16_t) & ~(size_t)1);
+		if (!heard.empty())
+			SDL_AudioStreamGet(to_output, heard.data(), (int)(heard.size() * sizeof(int16_t)));
+	}
+	count = heard.size();
+	if (count)
+		soundtrack_frame(heard.data(), count);
 	if (!audio || !count || fast)
 		return;
 	if (SDL_GetQueuedAudioSize(audio) > frames_ahead * count * sizeof(int16_t))
 		return;
-	SDL_QueueAudio(audio, samples, (Uint32)(count * sizeof(int16_t)));
+	SDL_QueueAudio(audio, heard.data(), (Uint32)(count * sizeof(int16_t)));
 }
 
 /* ---- the frames ---- */
@@ -2111,6 +2129,8 @@ int main(int argc, char **argv)
 #endif
 	start_board(false);
 	open_audio();
+	soundtrack_start(own_folder, OUTPUT_RATE);    /* (custom music: music.ini and music/ beside settings.ini) */
+	soundtrack_enable(!plain_run);
 	program_vblank_start = video_draw;
 	program_raster_line = video_draw_to_line;
 	program_frame_done = on_frame_done;

@@ -21,7 +21,11 @@
  *                  renderer (display.h: Auto, Vulkan or SDL's, from the next start), the game's shader (sharp,
  *                  nearest, scanlines, CRT, Jinc2, MMPX) and the presenting (low latency or vsync, Vulkan's)
  *      SOUND       the board the sound program runs on (sound/board.h): the sequencer, or the Z80's timing;
- *                  from the next start (the board runs from the game's start)
+ *                  from the next start (the board runs from the game's start); the attract's sound; Music
+ *      MUSIC       custom music (soundtrack.h, music.ini): the mode (Original, Custom or Mute), what a stage whose
+ *                  file cannot be played has, the custom music's volume, each stage's music (Original, Random, or
+ *                  a file in the music folder), and the folder looked at again; written to music.ini as the
+ *                  screen closes
  *      PLAYER N    Configure: the first button pressed (or key) says the device, which the player then takes, and
  *                  each control in turn (Up, Down, Left, Right, the punches, the kicks, Start, Select) takes the
  *                  next input from it, Start and Select included; then Accept keeps them, or Reset (or Escape,
@@ -40,6 +44,7 @@
 #include "controls.h"
 #include "frontend.h"
 #include "settings.h"
+#include "soundtrack.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -47,7 +52,7 @@
 
 typedef enum
 {
-	PAGE_MAIN, PAGE_GAME, PAGE_GRAPHICS, PAGE_SOUND, PAGE_CONTROLS
+	PAGE_MAIN, PAGE_GAME, PAGE_GRAPHICS, PAGE_SOUND, PAGE_CONTROLS, PAGE_MUSIC
 } page_kind;
 
 enum
@@ -67,7 +72,7 @@ enum
 };
 enum
 {
-	SOUND_BOARD, SOUND_ATTRACT, SOUND_BACK, SOUND_ROWS
+	SOUND_BOARD, SOUND_ATTRACT, SOUND_MUSIC, SOUND_BACK, SOUND_ROWS
 };
 /* PLAYER N: Configure, the gamepad, the controls, then these (while a configuration waits to be kept: Accept and
    Reset in their places) */
@@ -89,6 +94,14 @@ static int row, column;           /* the row chosen, and on a control's row its 
 static int player;                /* PLAYER N's */
 static bool waiting;              /* for the key or the gamepad's input of the control chosen */
 static bool leaving, quitting, changed;
+static bool music_changed;    /* (music.ini, written as the screen closes) */
+
+/* The Music page's rows: the mode, on error, the volume, the stages, the folder looked at again, Back */
+enum
+{
+	MUSIC_MODE, MUSIC_ON_ERROR, MUSIC_VOLUME, MUSIC_FIRST_STAGE,
+	MUSIC_RESCAN = MUSIC_FIRST_STAGE + SOUNDTRACK_STAGES, MUSIC_BACK, MUSIC_ROWS
+};
 
 /* Configure: the first input says the device (a game controller, or the keyboard), then each control in turn
    takes the next input from it, then Accept keeps them or Reset puts back what there was */
@@ -174,7 +187,7 @@ static int resolution_index(void)
 static int rows_of(page_kind kind)
 {
 	return kind == PAGE_MAIN ? (int)MAIN_ROWS : kind == PAGE_GAME ? (int)GAME_ROWS : kind == PAGE_GRAPHICS ? (int)GRAPHICS_ROWS
-		: kind == PAGE_SOUND ? (int)SOUND_ROWS : (int)CONTROLS_ROWS;
+		: kind == PAGE_SOUND ? (int)SOUND_ROWS : kind == PAGE_MUSIC ? (int)MUSIC_ROWS : (int)CONTROLS_ROWS;
 }
 
 static void open_page(page_kind kind, int first_row)
@@ -186,12 +199,16 @@ static void open_page(page_kind kind, int first_row)
 	configuring = CONFIGURE_OFF;
 	if (kind == PAGE_GRAPHICS)
 		find_resolutions();
+	if (kind == PAGE_MUSIC)
+		soundtrack_rescan();    /* (the folder's files as they are now) */
 }
 
 static void back(void)
 {
 	if (page == PAGE_MAIN)
 		leaving = true;
+	else if (page == PAGE_MUSIC)
+		open_page(PAGE_SOUND, SOUND_MUSIC);
 	else
 		open_page(PAGE_MAIN, page == PAGE_GAME ? MAIN_GAME : page == PAGE_GRAPHICS ? MAIN_GRAPHICS : page == PAGE_SOUND ? MAIN_SOUND
 			: MAIN_PLAYER1 + player);
@@ -321,6 +338,56 @@ static void step_sound(void)
 	port_settings.sound = port_settings.sound == SOUND_SEQUENCER ? SOUND_TIMED_BOARD : SOUND_SEQUENCER;
 	changed = true;
 #endif
+}
+
+/* ---- Music ---- */
+
+/* A stage's music as the page cycles it: 0 Original, 1 Random, then the folder's files in order; -1 a random list of
+   music.ini's own, -2 a file that is not in the folder (each kept until the row is changed) */
+static int stage_choice(int stage)
+{
+	const soundtrack_stage &choice = soundtrack.stages[stage];
+	const std::vector<std::string> &files = soundtrack_files();
+
+	if (choice.kind == SOUNDTRACK_STAGE_ORIGINAL)
+		return 0;
+	if (choice.kind == SOUNDTRACK_STAGE_RANDOM)
+		return choice.files.empty() ? 1 : -1;
+	for (size_t at = 0; at < files.size(); at++)
+		if (!choice.files.empty() && files[at] == choice.files[0])
+			return 2 + (int)at;
+	return -2;
+}
+
+static void step_music(int step)
+{
+	if (row == MUSIC_MODE)
+		soundtrack.mode = (soundtrack_mode)(soundtrack.mode == SOUNDTRACK_ORIGINAL ? (step > 0 ? SOUNDTRACK_CUSTOM : SOUNDTRACK_MUTE)
+			: soundtrack.mode == SOUNDTRACK_CUSTOM ? (step > 0 ? SOUNDTRACK_MUTE : SOUNDTRACK_ORIGINAL)
+			: (step > 0 ? SOUNDTRACK_ORIGINAL : SOUNDTRACK_CUSTOM));
+	else if (row == MUSIC_ON_ERROR)
+		soundtrack.error_mutes = !soundtrack.error_mutes;
+	else if (row == MUSIC_VOLUME)
+		soundtrack.volume = SDL_clamp(soundtrack.volume / 10 * 10 + 10 * step, 0, 200);
+	else if (row >= MUSIC_FIRST_STAGE && row < MUSIC_RESCAN)
+	{
+		const int stage = row - MUSIC_FIRST_STAGE;
+		const std::vector<std::string> &files = soundtrack_files();
+		const int count = 2 + (int)files.size();
+		int at = stage_choice(stage);
+		/* (a list of music.ini's own or a missing file: from Random, or Original) */
+		at = at == -1 ? 1 : at == -2 ? 0 : at;
+		at = (at + step + count) % count;
+		soundtrack_stage &choice = soundtrack.stages[stage];
+		choice.files.clear();
+		choice.kind = at == 0 ? SOUNDTRACK_STAGE_ORIGINAL : at == 1 ? SOUNDTRACK_STAGE_RANDOM : SOUNDTRACK_STAGE_FILE;
+		if (at >= 2)
+			choice.files.push_back(files[(size_t)(at - 2)]);
+	}
+	else
+		return;
+	music_changed = true;
+	soundtrack_changed();
 }
 
 /* ---- Configure ---- */
@@ -503,8 +570,18 @@ static void choose(void)
 	case PAGE_SOUND:
 		if (row == SOUND_BACK)
 			back();
+		else if (row == SOUND_MUSIC)
+			open_page(PAGE_MUSIC, MUSIC_MODE);
 		else
 			step_sound();
+		break;
+	case PAGE_MUSIC:
+		if (row == MUSIC_BACK)
+			back();
+		else if (row == MUSIC_RESCAN)
+			soundtrack_rescan();
+		else
+			step_music(1);
 		break;
 	case PAGE_CONTROLS:
 		if (row == CONTROLS_CONFIGURE)
@@ -532,6 +609,8 @@ static void sideways(int step)
 		step_graphics(step);
 	else if (page == PAGE_SOUND && (row == SOUND_BOARD || row == SOUND_ATTRACT))
 		step_sound();
+	else if (page == PAGE_MUSIC && row < MUSIC_RESCAN)
+		step_music(step);
 	else if (page == PAGE_CONTROLS && row == CONTROLS_GAMEPAD)
 		step_gamepad(step);
 	else if (page == PAGE_CONTROLS && row >= CONTROLS_FIRST && row < CONTROLS_DEFAULTS)
@@ -923,10 +1002,103 @@ static void draw_sound(void)
 	title(&place, "SOUND");
 	option_row(&place, SOUND_BOARD, "Sound board", settings_sound_name(port_settings.sound), usable, 45);
 	option_row(&place, SOUND_ATTRACT, "Attract sound", port_settings.attract_sound ? "On" : "Off", true, 45);
+	option_row(&place, SOUND_MUSIC, "Music", soundtrack.mode == SOUNDTRACK_CUSTOM ? "Custom"
+		: soundtrack.mode == SOUNDTRACK_MUTE ? "Mute" : "Original", true, 45);
 	plain_row(&place, SOUND_BACK, "Back");
 	centred(&place, row == SOUND_ATTRACT ? "The attract's sound effects and music"
+		: row == SOUND_MUSIC ? "The stages' music from your own files, or none of the game's"
 		: waits ? "Takes effect at the next start" : "Left and right change it",
 		place.top + (SOUND_ROWS + 1) * place.line, waits ? chosen : dim);
+}
+
+/* 'line' cut to fit 'width' pixels, "..." at its end where it was cut */
+static std::string fitted(const layout *place, std::string line, int width)
+{
+	if (letters_width(&frontend_font, line.c_str(), place->scale) <= width)
+		return line;
+	while (!line.empty() && letters_width(&frontend_font, (line + "...").c_str(), place->scale) > width)
+		line.pop_back();
+	return line + "...";
+}
+
+static void draw_music(void)
+{
+	const layout place = lay_out(MUSIC_ROWS + 1, 560);
+	const bool custom = soundtrack.mode == SOUNDTRACK_CUSTOM;
+	const std::vector<std::string> &files = soundtrack_files();
+	const int value_x = place.left + place.width * 40 / 100, value_width = place.width * 60 / 100;
+	char line[160];
+
+	title(&place, "MUSIC");
+	option_row(&place, MUSIC_MODE, "Mode", custom ? "Custom" : soundtrack.mode == SOUNDTRACK_MUTE ? "Mute" : "Original",
+		true, 40);
+	option_row(&place, MUSIC_ON_ERROR, "On error", soundtrack.error_mutes ? "Mute" : "Original", custom, 40);
+	snprintf(line, sizeof(line), "%d%%", soundtrack.volume);
+	option_row(&place, MUSIC_VOLUME, "Music volume", line, custom, 40);
+	std::string hint;
+	for (int stage = 0; stage < SOUNDTRACK_STAGES; stage++)
+	{
+		const int index = MUSIC_FIRST_STAGE + stage, choice = stage_choice(stage);
+		const soundtrack_stage &chosen_music = soundtrack.stages[stage];
+		std::string value;
+		if (choice == 0)
+			value = "Original";
+		else if (choice == 1)
+			value = files.empty() ? "Random (no files)" : "Random";
+		else if (choice == -1)
+		{
+			snprintf(line, sizeof(line), "Random (%d files)", (int)chosen_music.files.size());
+			value = line;
+		}
+		else
+		{
+			const std::string &name = chosen_music.files[0];
+			const std::string error = soundtrack_file_error(name);
+			value = choice == -2 ? name + " (missing)" : error.empty() ? name : name + " (cannot play)";
+		}
+		if (index == row)
+		{
+			/* (the file chosen tried now, and said in full; why it cannot be played if it cannot) */
+			if (choice >= 2 || choice == -2)
+			{
+				const std::string error = soundtrack_check_file(chosen_music.files[0]);
+				hint = chosen_music.files[0] + (error.empty() ? "" : ": " + error);
+				if (!error.empty() && choice >= 2)
+					value = chosen_music.files[0] + " (cannot play)";
+			}
+			else if (choice == -1)
+			{
+				hint = "From:";
+				for (const std::string &name : chosen_music.files)
+					hint += " " + name;
+			}
+			else if (choice == 1)
+				hint = files.empty() ? "No music files in the music folder" : "A file of the music folder's at random";
+			else
+				hint = "The arcade's music";
+		}
+		const std::string shown = fitted(&place, index == row && custom ? "< " + value + " >" : value, value_width);
+		const int y = place.top + index * place.line;
+		const SDL_Color colour = !custom ? dim : index == row ? chosen : normal;
+		text(&place, soundtrack_stage_names[stage], place.left, y, colour);
+		text(&place, shown.c_str(), value_x, y, colour);
+	}
+	plain_row(&place, MUSIC_RESCAN, "Look in the music folder again");
+	plain_row(&place, MUSIC_BACK, "Back");
+	if (row == MUSIC_MODE)
+		hint = custom ? "Each stage's music as chosen below" : soundtrack.mode == SOUNDTRACK_MUTE
+			? "None of the game's music, anywhere: its sound effects and voices kept" : "The arcade's music";
+	else if (row == MUSIC_ON_ERROR)
+		hint = "A stage whose file cannot be played: the arcade's music, or none";
+	else if (row == MUSIC_VOLUME)
+		hint = "How loud your music plays";
+	else if (row == MUSIC_RESCAN || row == MUSIC_BACK)
+	{
+		snprintf(line, sizeof(line), "%d music files in the music folder, beside settings.ini", (int)files.size());
+		hint = line;
+	}
+	centred(&place, fitted(&place, hint, place.out_width - 8 * place.scale).c_str(),
+		place.top + (MUSIC_ROWS + 1) * place.line, dim);
 }
 
 static void gamepad_text(char *into, size_t size)
@@ -1026,6 +1198,8 @@ static void draw(void)
 		draw_graphics();
 	else if (page == PAGE_SOUND)
 		draw_sound();
+	else if (page == PAGE_MUSIC)
+		draw_music();
 	else
 		draw_controls();
 	frontend_present_menu();
@@ -1036,7 +1210,7 @@ bool options_run(void)
 	if (!frontend_font.sheet)
 		return true;    /* (no letters: font.bmp is not beside the executable) */
 	open_page(PAGE_MAIN, MAIN_RESUME);
-	leaving = quitting = changed = false;
+	leaving = quitting = changed = music_changed = false;
 	controls_menu_reset();
 	while (!leaving && !quitting)
 	{
@@ -1054,5 +1228,11 @@ bool options_run(void)
 	}
 	if (changed)
 		frontend_save_settings();
+	if (music_changed)
+	{
+		std::string error;
+		if (!soundtrack_save(error))
+			fprintf(stderr, "music: %s\n", error.c_str());
+	}
 	return !quitting;
 }

@@ -135,6 +135,10 @@ if(SDL2_FOUND AND TARGET ssf2t_sound)
 		ports/sdl2/palette_choice.cpp
 		ports/sdl2/akuma_choice.cpp
 		ports/sdl2/akuma_place.cpp
+		ports/sdl2/soundtrack.cpp
+		ports/sdl2/sound_watch.cpp
+		ports/sdl2/music_stream.cpp
+		ports/sdl2/music_decoders.c
 		ports/sdl2/replay.cpp
 		ports/sdl2/replay_menu.cpp
 		ports/sdl2/select_colours.cpp
@@ -195,6 +199,8 @@ if(SDL2_FOUND AND TARGET ssf2t_sound)
 		enable_language(RC)
 		target_sources(ssf2t PRIVATE ports/sdl2/icon/ssf2t.rc)
 	endif()
+	# (the audio decoders, as they are upstream: ports/sdl2/third_party; their warnings are not this project's)
+	set_source_files_properties(ports/sdl2/music_decoders.c PROPERTIES COMPILE_OPTIONS "$<IF:$<C_COMPILER_ID:MSVC>,/w,-w>")
 	add_custom_command(TARGET ssf2t POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/ports/sdl2/font/font.bmp
 			${CMAKE_SOURCE_DIR}/ports/sdl2/icons/icons.bmp ${CMAKE_SOURCE_DIR}/ports/sdl2/icon/ssf2t.bmp

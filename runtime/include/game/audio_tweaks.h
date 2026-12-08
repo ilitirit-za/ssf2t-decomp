@@ -44,6 +44,14 @@ typedef struct game_audio_tweaks
 
 extern game_audio_tweaks game_audio;
 
+/* (a port's custom music, apart from the DSP panel's and on whatever it says) asked by the chip every
+   GAME_MUSIC_VOICES_EVERY samples: a bit a voice (0-15), the voices to silence as game_audio's are (the game's music's,
+   read from the sound program's state). NULL, as in the checkers: none */
+#define GAME_MUSIC_VOICES_EVERY 32
+typedef uint32_t (*game_music_voices_fn)(void);
+extern game_music_voices_fn game_music_voices_hook;
+extern uint32_t game_music_voices_off;    /* (the chip's: the hook's last answer) */
+
 /* The settings that leave the chip's sound as it is */
 static inline void game_audio_tweaks_none(game_audio_tweaks *into)
 {
@@ -66,6 +74,12 @@ static inline int game_audio_voice_off(int which)
 	if (game_audio.solo >= 0)
 		return which != game_audio.solo;
 	return (game_audio.voices_off >> which & 1u) != 0u;
+}
+
+/* Whether the chip leaves the voice out of its mixing: the DSP panel's (when on) or the custom music's */
+static inline int game_audio_voice_silenced(int which)
+{
+	return (game_audio.on && game_audio_voice_off(which)) || (game_music_voices_off >> which & 1u) != 0u;
 }
 
 /* A value by a percentage of itself, held inside a long's range */
