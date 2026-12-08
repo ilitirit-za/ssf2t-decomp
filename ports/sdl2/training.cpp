@@ -3,7 +3,7 @@
  *    Description: Training Mode in the window
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    28-11-2026
+ *    Modified:    08-12-2026
  *
  *    license:BSD-3-Clause
  *    A session starts at the character choice: both players' Start buttons are worked unseen, with the picture
@@ -14,39 +14,57 @@
  *    the ladder's entry the game walks to while the choice is made, so the game's own walk takes it (the plane's
  *    flight included), and in the stage word once the walk is done. The clock is held for the whole session.
  *
- *    In a match, player 1's Start pauses the game under the panel:
- *      Infinite health   each player's life is a pool of 0x7FFF, which
- *                        the game's signed KO tests never see run out, so every hit keeps its reaction, and the
- *                        bar is drawn from it, a point of the bar for each point of damage (144 when full). Three
- *                        seconds (180 frames) after a player's last hit, standing or crouching in the fight, the
- *                        pool fills again. Turned off, both lives go back to a full 144.
- *      Infinite meter    the super meter full after every frame
- *      Stage             the stage of the next match (from the next character choice), or the ladder's own
- *      Music             the stage's, or another stage's (or Akuma's): from the round's opening (game/music.h's
- *                        hook in the game's own choice), and at once when it is changed in a match
- *      Position reset    in a match, player 1's Select let go puts both players back: where the round started, or
- *                        with Left or Right held, in that corner, the player the row names against the wall. They
- *                        are walked there in frames worked unseen, a lead on the side the camera has to go, so that
- *                        the camera and the stage's background scroll as they do in a fight
- *      Player 2          player 2's own controls, or the dummy: standing, crouching or jumping; Record (player
- *                        1's controls work player 2, and what they do is kept in the slot, up to twenty seconds),
- *                        Replay (the slot's, over and over) and Replay any (a filled slot's at random each time)
- *      Recording slot    which of three recordings Record makes and Replay plays
- *      Guard             Off, Always, After first hit (from a hit taken until player 2 is let alone half a
- *                        second) or Random (each attack its own): back held while player 1 attacks, is in the air
- *                        or has a projectile out
- *      Guard style       Auto (crouching but against a jump-in), Standing, Crouching, or Random (each attack its own)
- *      Reversals         on a hit, a guarded hit and waking (from a knockdown or a throw), each Off, On or
- *                        Random (one time in two): a move of player 2's character (moves.h) or a recording, at
- *                        random from those chosen on the trigger's own page
- *      Damage, Inputs, Frame data, Boxes   the readouts over the match (training_aids.cpp)
- *      States            three slots of the whole game (game/state.h), saved and loaded from the panel, or with
- *                        Shortcuts on, in a match, by Select and a punch (save) or a kick (load)
- *      Back to character select   the play scene entered again: both choose again
- *      Exit to title     the board started again
- *    A match won (with infinite health off, or by the clock) does not go on to the game's continue screen: the session
- *    keeps a state of each match's first round as it starts (the window's slot 3), and when a match is decided and the
- *    game moves on from its result it loads it, so the same match starts again from round 1.
+ *    In a match, player 1's Start pauses the game under the panel, its options in seven tabs (after Street Fighter
+ *    6's training menu); up and down the rows, left and right a value, Tab or Heavy Punch / Heavy Kick the tabs:
+ *      BASIC
+ *        Infinite health   each player's life is a pool of 0x7FFF, which the game's signed KO tests never see run
+ *                          out, so every hit keeps its reaction, and the bar is drawn from it, a point of the bar for
+ *                          each point of damage (144 when full). Three seconds (180 frames) after a player's last hit,
+ *                          standing or crouching in the fight, the pool fills again. Turned off, both lives go back to
+ *                          a full 144
+ *        Infinite super meter  the super meter full after every frame
+ *        Stage             the stage of the next match (from the next character choice), or the ladder's own
+ *        Music             the stage's, or another stage's (or Akuma's): from the round's opening (game/music.h's
+ *                          hook in the game's own choice), and at once when it is changed in a match
+ *        Position reset    in a match, player 1's Select let go puts both players back: where the round started, or
+ *                          with Left or Right held, in that corner, the player the row names against the wall. They
+ *                          are walked there in frames worked unseen, a lead on the side the camera has to go, so that
+ *                          the camera and the stage's background scroll as they do in a fight
+ *        Back to character select   the play scene entered again: both choose again
+ *        Exit to title     the board started again
+ *      DUMMY
+ *        Action            player 2's own controls, or the dummy: standing, crouching, jumping, walking towards
+ *                          player 1 or away from it
+ *      GUARD
+ *        Guard             Off, Always, After first hit (from a hit taken until player 2 is let alone half a second)
+ *                          or Random (each attack its own): back held while player 1 attacks within reach or its
+ *                          projectile comes on within reach, as the game's own guard test has it
+ *        Guard style       Auto (crouching, but standing while player 1 is in the air), Standing, Crouching, or
+ *                          Random (each attack its own)
+ *      RECORD
+ *        Recording         Off; Record (player 1's controls work player 2, and what they do is kept in the slot, up to
+ *                          twenty seconds, the standing about before the first press and after the last cut off);
+ *                          Replay (the slot's, over and over, a second apart) and Replay any (a filled slot's at
+ *                          random each time). The session's own: Off as a session starts
+ *        Slot              which of eight recordings Record makes and Replay plays
+ *      REVERSAL
+ *        On hit, On guard, On wake-up   each Off, On or Random (one time in two), and Enter opens its page: the
+ *                          moves of player 2's character (moves.h) and the recordings, each chosen or not, one of
+ *                          those chosen at random each time (training_aids.cpp: a special or a super by the game's
+ *                          own reversal, a normal pressed on the stun's last frame, a recording from the first free
+ *                          one). The session's own
+ *      DISPLAY
+ *        Damage, Inputs, Frame data, Boxes   the readouts over the match (training_aids.cpp)
+ *      STATES
+ *        State slot, Save state, Load state   three slots of the whole game (game/state.h), kept in memory until
+ *                          the window closes
+ *        Shortcuts         in a match, Select and a punch saves into the slot, Select and a kick loads it
+ *    The options but Recording and the reversals are kept in settings.ini (training.h's training_options), so that a
+ *    session starts where the last one left off.
+ *    With infinite health on a match is never won (the pool does not run out and the clock is held). With it off, a
+ *    match won does not go on to the game's continue screen: the session keeps a state of each match's first round
+ *    as it starts (the window's state slot 3, apart from the panel's three), and when a match is decided and the game
+ *    moves on from its result it loads it, so the same match starts again from round 1.
  *    The game's addresses are named after the decompiled program's names for them.
  */
 #include "training.h"

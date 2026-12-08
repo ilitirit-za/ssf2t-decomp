@@ -1,11 +1,11 @@
 /**
  *    Name:        training_aids.h
- *    Description: Training Mode's aids in a match: the dummy (player 2 standing, crouching, jumping, recording and
- *                 replaying, answering with a recording), the damage readout, the input display, the frame data
- *                 and the game's own boxes over the picture
+ *    Description: Training Mode's aids in a match: the dummy (player 2 standing, crouching, jumping, walking towards
+ *                 player 1 or away, guarding, recording and replaying, answering with a move or a recording), the
+ *                 damage readout, the input display, the frame data and the game's own boxes over the picture
  *    Version:     0.1.0
  *    Created:     17-11-2026
- *    Modified:    17-11-2026
+ *    Modified:    08-12-2026
  *
  *    license:BSD-3-Clause
  *    Training Mode's aids in the window: they read the players' records between frames and write nothing the game reads but player 2's
