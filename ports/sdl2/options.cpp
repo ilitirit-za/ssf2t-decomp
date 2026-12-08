@@ -8,7 +8,9 @@
  *
  *    license:BSD-3-Clause
  *    Five pages, over the game's last frame darkened:
- *      OPTIONS     Resume, Game, Graphics, Sound, Player 1 controls, Player 2 controls, Quit
+ *      OPTIONS     Resume, Restart (in Arcade Mode: the board started again, Arcade Mode chosen again), Exit to
+ *                  main menu (in a mode: the board started again, the title menu up), Game, Graphics, Sound,
+ *                  Player 1 controls, Player 2 controls, Quit
  *      GAME        the game's own speed (Turbo 0-3, or Free select: the players choose it at the character
  *                  choice) and difficulty (1. Easiest to 8. Hardest), as its service menu has them; written
  *                  into the game after every frame (modes.c), so the speed takes effect from the next match;
@@ -57,7 +59,8 @@ typedef enum
 
 enum
 {
-	MAIN_RESUME, MAIN_GAME, MAIN_GRAPHICS, MAIN_SOUND, MAIN_PLAYER1, MAIN_PLAYER2, MAIN_QUIT, MAIN_ROWS
+	MAIN_RESUME, MAIN_RESTART, MAIN_TITLE, MAIN_GAME, MAIN_GRAPHICS, MAIN_SOUND, MAIN_PLAYER1, MAIN_PLAYER2, MAIN_QUIT,
+	MAIN_ROWS
 };
 enum
 {
@@ -94,6 +97,8 @@ static int row, column;           /* the row chosen, and on a control's row its 
 static int player;                /* PLAYER N's */
 static bool waiting;              /* for the key or the gamepad's input of the control chosen */
 static bool leaving, quitting, changed;
+static options_result result;
+static int main_shown[MAIN_ROWS], main_count;    /* the first page's rows shown (Restart, Exit to main menu as offered) */
 static bool music_changed;    /* (music.ini, written as the screen closes) */
 
 /* The Music page's rows: the mode, on error, the volume, the stages, the folder looked at again, Back */
@@ -186,7 +191,7 @@ static int resolution_index(void)
 
 static int rows_of(page_kind kind)
 {
-	return kind == PAGE_MAIN ? (int)MAIN_ROWS : kind == PAGE_GAME ? (int)GAME_ROWS : kind == PAGE_GRAPHICS ? (int)GRAPHICS_ROWS
+	return kind == PAGE_MAIN ? main_count : kind == PAGE_GAME ? (int)GAME_ROWS : kind == PAGE_GRAPHICS ? (int)GRAPHICS_ROWS
 		: kind == PAGE_SOUND ? (int)SOUND_ROWS : kind == PAGE_MUSIC ? (int)MUSIC_ROWS : (int)CONTROLS_ROWS;
 }
 
@@ -203,6 +208,15 @@ static void open_page(page_kind kind, int first_row)
 		soundtrack_rescan();    /* (the folder's files as they are now) */
 }
 
+/* The first page's row of 'kind' (its place among those shown) */
+static int main_row(int kind)
+{
+	for (int index = 0; index < main_count; index++)
+		if (main_shown[index] == kind)
+			return index;
+	return 0;
+}
+
 static void back(void)
 {
 	if (page == PAGE_MAIN)
@@ -210,8 +224,8 @@ static void back(void)
 	else if (page == PAGE_MUSIC)
 		open_page(PAGE_SOUND, SOUND_MUSIC);
 	else
-		open_page(PAGE_MAIN, page == PAGE_GAME ? MAIN_GAME : page == PAGE_GRAPHICS ? MAIN_GRAPHICS : page == PAGE_SOUND ? MAIN_SOUND
-			: MAIN_PLAYER1 + player);
+		open_page(PAGE_MAIN, main_row(page == PAGE_GAME ? MAIN_GAME : page == PAGE_GRAPHICS ? MAIN_GRAPHICS
+			: page == PAGE_SOUND ? MAIN_SOUND : MAIN_PLAYER1 + player));
 }
 
 /* PLAYER N takes the game controller at 'index': chosen by what it is, and given up by the other if it had chosen it
@@ -541,22 +555,31 @@ static void choose(void)
 	switch (page)
 	{
 	case PAGE_MAIN:
-		if (row == MAIN_RESUME)
+	{
+		const int kind = main_shown[row];
+
+		if (kind == MAIN_RESUME)
 			leaving = true;
-		else if (row == MAIN_GAME)
-			open_page(PAGE_GAME, 0);
-		else if (row == MAIN_GRAPHICS)
-			open_page(PAGE_GRAPHICS, 0);
-		else if (row == MAIN_SOUND)
-			open_page(PAGE_SOUND, 0);
-		else if (row == MAIN_PLAYER1 || row == MAIN_PLAYER2)
+		else if (kind == MAIN_RESTART || kind == MAIN_TITLE)
 		{
-			player = row - MAIN_PLAYER1;
+			result = kind == MAIN_RESTART ? OPTIONS_RESTART : OPTIONS_TITLE;
+			leaving = true;
+		}
+		else if (kind == MAIN_GAME)
+			open_page(PAGE_GAME, 0);
+		else if (kind == MAIN_GRAPHICS)
+			open_page(PAGE_GRAPHICS, 0);
+		else if (kind == MAIN_SOUND)
+			open_page(PAGE_SOUND, 0);
+		else if (kind == MAIN_PLAYER1 || kind == MAIN_PLAYER2)
+		{
+			player = kind - MAIN_PLAYER1;
 			open_page(PAGE_CONTROLS, CONTROLS_CONFIGURE);
 		}
-		else if (row == MAIN_QUIT)
+		else if (kind == MAIN_QUIT)
 			quitting = true;
 		break;
+	}
 	case PAGE_GAME:
 		if (row == GAME_BACK)
 			back();
@@ -893,14 +916,17 @@ static void plain_row(const layout *place, int index, const char *name)
 
 static void draw_main(void)
 {
-	static const char *const names[MAIN_ROWS] = { "Resume", "Game", "Graphics", "Sound", "Player 1 controls",
-		"Player 2 controls", "Quit" };
-	const layout place = lay_out(MAIN_ROWS, 400);
+	static const char *const names[MAIN_ROWS] = { "Resume", "Restart", "Exit to main menu", "Game", "Graphics", "Sound",
+		"Player 1 controls", "Player 2 controls", "Quit" };
+	const layout place = lay_out(main_count, 400);
+	const int kind = main_shown[row];
 
 	title(&place, "OPTIONS");
-	for (int index = 0; index < MAIN_ROWS; index++)
-		plain_row(&place, index, names[index]);
-	centred(&place, "Escape or Start goes back to the game", place.top + (MAIN_ROWS + 1) * place.line, dim);
+	for (int index = 0; index < main_count; index++)
+		plain_row(&place, index, names[main_shown[index]]);
+	centred(&place, kind == MAIN_RESTART ? "Arcade Mode from the start: the character select again"
+		: kind == MAIN_TITLE ? "The game ended: back to the title menu"
+		: "Escape or Start goes back to the game", place.top + (main_count + 1) * place.line, dim);
 }
 
 static void draw_game(void)
@@ -1209,11 +1235,16 @@ static void draw(void)
 	frontend_present_menu();
 }
 
-bool options_run(void)
+options_result options_run(bool restart, bool title)
 {
 	if (!frontend_font.sheet)
-		return true;    /* (no letters: font.bmp is not beside the executable) */
-	open_page(PAGE_MAIN, MAIN_RESUME);
+		return OPTIONS_RESUME;    /* (no letters: font.bmp is not beside the executable) */
+	main_count = 0;
+	for (int kind = 0; kind < MAIN_ROWS; kind++)
+		if ((kind != MAIN_RESTART || restart) && (kind != MAIN_TITLE || title))
+			main_shown[main_count++] = kind;
+	open_page(PAGE_MAIN, main_row(MAIN_RESUME));
+	result = OPTIONS_RESUME;
 	leaving = quitting = changed = music_changed = false;
 	controls_menu_reset();
 	while (!leaving && !quitting)
@@ -1238,5 +1269,5 @@ bool options_run(void)
 		if (!soundtrack_save(error))
 			fprintf(stderr, "music: %s\n", error.c_str());
 	}
-	return !quitting;
+	return quitting ? OPTIONS_QUIT : result;
 }
