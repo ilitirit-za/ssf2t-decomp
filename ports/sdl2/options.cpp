@@ -4,7 +4,7 @@
  *                 paused game
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *
  *    license:BSD-3-Clause
  *    Five pages, over the game's last frame darkened:
@@ -62,7 +62,7 @@ enum
 };
 enum
 {
-	GRAPHICS_DISPLAY, GRAPHICS_RESOLUTION, GRAPHICS_ASPECT, GRAPHICS_RENDERER, GRAPHICS_SHADER, GRAPHICS_PRESENT,
+	GRAPHICS_DISPLAY, GRAPHICS_RESOLUTION, GRAPHICS_ASPECT, GRAPHICS_INTEGER, GRAPHICS_RENDERER, GRAPHICS_SHADER, GRAPHICS_PRESENT,
 	GRAPHICS_FONT, GRAPHICS_BACK, GRAPHICS_ROWS
 };
 enum
@@ -247,6 +247,11 @@ static void step_graphics(int step)
 		break;
 	case GRAPHICS_ASPECT:
 		port_settings.aspect = (aspect_kind)((port_settings.aspect + step + ASPECTS) % ASPECTS);
+		break;
+	case GRAPHICS_INTEGER:
+		if (port_settings.aspect == ASPECT_FILL)
+			return;
+		port_settings.integer_scale = !port_settings.integer_scale;
 		break;
 	case GRAPHICS_RENDERER:
 		port_settings.renderer = (display_kind)((port_settings.renderer + step + DISPLAY_KINDS) % DISPLAY_KINDS);
@@ -872,6 +877,8 @@ static void draw_graphics(void)
 	option_row(&place, GRAPHICS_RESOLUTION, port_settings.display == DISPLAY_WINDOWED ? "Window size" : "Resolution",
 		resolution, !borderless, 50);
 	option_row(&place, GRAPHICS_ASPECT, "Aspect ratio", settings_aspect_name(port_settings.aspect), true, 50);
+	option_row(&place, GRAPHICS_INTEGER, "Integer scaling", port_settings.integer_scale ? "On" : "Off",
+		port_settings.aspect != ASPECT_FILL, 50);
 	option_row(&place, GRAPHICS_RENDERER, "Renderer", display_kind_name(port_settings.renderer), true, 50);
 	/* (SDL's renderer has the sharp and nearest passes; the presenting is Vulkan's) */
 	const bool vulkan = display_kind_open() == DISPLAY_VULKAN;
@@ -885,6 +892,14 @@ static void draw_graphics(void)
 		snprintf(hint, sizeof(hint), "From the next start (now: %s)", display_kind_name(display_kind_open()));
 	else if (row == GRAPHICS_SHADER && !vulkan)
 		snprintf(hint, sizeof(hint), "Scanlines, CRT, Jinc2 and MMPX need the Vulkan renderer");
+	else if (row == GRAPHICS_INTEGER)
+		snprintf(hint, sizeof(hint), port_settings.aspect == ASPECT_FILL ? "Not with Fill"
+			: port_settings.aspect == ASPECT_PIXELS ? "A whole number of times 384 x 224: every pixel the same size"
+			: "A whole number of times the 224 lines: every line the same height");
+	else if (row == GRAPHICS_ASPECT)
+		snprintf(hint, sizeof(hint), port_settings.aspect == ASPECT_STRETCH ? "Stretched across a wide screen"
+			: port_settings.aspect == ASPECT_FILL ? "The whole window, whatever its shape"
+			: port_settings.aspect == ASPECT_PIXELS ? "The board's pixels square" : "The arcade monitor's shape");
 	else if (row == GRAPHICS_FONT)
 		snprintf(hint, sizeof(hint), port_settings.menu_font == MENU_FONT_GAME ? "The arcade's own letters"
 			: "The window's own letters");

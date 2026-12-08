@@ -4,7 +4,7 @@
  *                 player's controls
  *    Version:     0.1.0
  *    Created:     07-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *
  *    license:BSD-3-Clause
  *    The options screen (options.c) changes them; settings.ini in SDL's folder for the game's own files keeps
@@ -38,6 +38,8 @@ typedef enum
 {
 	ASPECT_4_3,       /* the arcade monitor's shape */
 	ASPECT_PIXELS,    /* square pixels: the board's 384 x 224 as they are */
+	ASPECT_STRETCH,   /* 16:9: the picture stretched across */
+	ASPECT_FILL,      /* the whole window, whatever its shape */
 	ASPECTS
 } aspect_kind;
 
@@ -82,6 +84,8 @@ typedef struct
 	display_mode display;
 	int width, height;    /* the window's size, or the full screen's mode; 0 for the default */
 	aspect_kind aspect;
+	int integer_scale;    /* the picture a whole number of times the game's lines (and with square pixels its
+	                         columns too), a border round it; not with Fill */
 	sound_board_kind sound;    /* the board the sound program runs on, from the next start */
 	display_kind renderer;          /* the display's backend (display.h), from the next start */
 	display_shader shader;          /* the game pass's */
