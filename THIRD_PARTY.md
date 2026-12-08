@@ -56,6 +56,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   ```
+- **Audio decoders** (custom music, `ports/sdl2/third_party/`, their sources and revisions in its README.md):
+  `stb_vorbis.c` (Ogg Vorbis), Sean Barrett, public domain or MIT; `dr_mp3.h` (MP3) and `dr_flac.h` (FLAC), David
+  Reid, public domain (Unlicense) or MIT No Attribution. Each file's own licence is at its end.
 
 ## The game
 
