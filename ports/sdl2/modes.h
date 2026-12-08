@@ -6,7 +6,7 @@
  *                 working the players' Start buttons for them
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *
  *    license:BSD-3-Clause
  */
@@ -53,8 +53,11 @@ bool modes_take_colour_editor(void);
 void modes_apply_game_settings(int turbo, int difficulty);
 /* (netplay) VS Mode's joins as a rule of the game's state alone: the missing players' Start into 'in2' */
 void modes_versus_joins(uint16_t *in2);
-/* The board is to start again (a training session's Exit to title): the window resets it once (and clears it) */
+/* The board is to start again (a training session's Exit to title, the options' Restart or Exit to main menu): the
+   window resets it once (and clears it) */
 bool modes_take_restart(void);
+/* The options' Restart ('again': the mode chosen again as soon as the menu is up) or Exit to main menu */
+void modes_leave(bool again);
 /* The board started again: no mode, the menu up */
 void modes_restarted(void);
 /* The board starts from its power-on (every start, the first too): its boot is to come */

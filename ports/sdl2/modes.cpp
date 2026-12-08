@@ -4,7 +4,7 @@
  *                 the title screen's menu
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    07-12-2026
+ *    Modified:    08-12-2026
  *
  *    license:BSD-3-Clause
  *    A PC takes no coins, so the board is always on free play: the coinage setting the service menu calls Free
@@ -29,7 +29,8 @@
  *      Online          a match against a player elsewhere (netplay_menu.c, rollback netplay)
  *      Colour Editor   the characters' colour sets (colour_editor.cpp)
  *      Options         the options screen
- *    A mode lasts until nobody is in play again (the game over, or a training session's Exit to title).
+ *    A mode lasts until nobody is in play again (the game over, or a training session's Exit to title), or until
+ *    the options' Exit to main menu or Restart (the board started again, and with Restart the mode chosen again).
  */
 #include "modes.h"
 
@@ -68,6 +69,7 @@ static bool was_in_play;              /* somebody was in play since the mode beg
 static uint16_t last_menu_pad;        /* the menu's controls last frame, for their edges */
 static bool options_wanted, online_wanted, replays_wanted, colours_wanted, enter_key;
 static bool disabled;
+static bool leave_wanted;              /* the options' Restart or Exit to main menu */
 
 /* ---- the board's controls by player ---- */
 
@@ -413,7 +415,17 @@ bool modes_take_colour_editor(void)
 
 bool modes_take_restart(void)
 {
-	return mode == MODE_TRAINING && training_take_restart();
+	const bool taken = leave_wanted;
+
+	leave_wanted = false;
+	return taken || (mode == MODE_TRAINING && training_take_restart());
+}
+
+void modes_leave(bool again)
+{
+	if (again && mode != MODE_NONE)
+		wanted = mode;
+	leave_wanted = true;
 }
 
 void modes_restarted(void)

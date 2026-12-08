@@ -130,7 +130,8 @@ build/bin/ssf2t --assets assets
 folder, which the game then runs from; the ROM set is not needed afterwards. With no assets, a set in a `rom/` folder
 beside the game is extracted at its first start. `--rom FOLDER` runs straight from a set.
 
-Escape or F1 opens the options (display, sound, controls, game settings).
+Escape or F1 opens the options (display, sound, controls, game settings). During a game they also have Exit to main
+menu (back to the title menu) and, in Arcade Mode, Restart (Arcade Mode again from the character select).
 
 ## What the window adds
 

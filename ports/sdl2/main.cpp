@@ -755,7 +755,7 @@ static void apply_timing(void);
 
 static bool run_options(void)
 {
-	bool going_on;
+	options_result result;
 
 	options_wanted = false;
 	if (audio)
@@ -763,12 +763,15 @@ static bool run_options(void)
 		SDL_PauseAudioDevice(audio, 1);
 		SDL_ClearQueuedAudio(audio);
 	}
-	going_on = options_run();
+	/* (Restart in Arcade Mode; Exit to main menu in any mode: the board started again, below) */
+	result = options_run(modes_current() == MODE_ARCADE, modes_current() != MODE_NONE);
+	if (result == OPTIONS_RESTART || result == OPTIONS_TITLE)
+		modes_leave(result == OPTIONS_RESTART);
 	apply_timing();
 	if (audio)
 		SDL_PauseAudioDevice(audio, 0);
 	next_frame = 0;
-	return going_on;
+	return result != OPTIONS_QUIT;
 }
 
 /* The colour editor, the game paused under it as under the options screen */
