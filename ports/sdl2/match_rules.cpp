@@ -18,11 +18,18 @@
  *      to the character choice (the scene word to 0, the select's own steps to 0, both choice flags cleared), both
  *      players kept human, the stage in the ladder's entry the select walks to and then in the stage word.
  *    The stage is random, by the board's frame count, and none of the last three played.
+ *    The match is decided in a step of its own (gamestate 0x0E lasts one step), and at the speeds past normal a frame
+ *    may run two steps, so a check between frames can miss it (the loser then goes to its continue). The rules'
+ *    first revision (online's until it, and its replays') was checked between frames, and a drawn game (the fifth
+ *    round drawn) ended the game for both; from revision 1 (match_rules.h) they are checked at the start of every
+ *    step (match_rules_hook: the game's input hook, which the rules' state, saved with the game's, keeps
+ *    deterministic under rollbacks), and a drawn game is rematched too.
  */
 #include "match_rules.h"
 
 #include "board_io.h"
 #include "cps2/pads.h"
+#include "game/input_hook.h"
 
 #include <string.h>
 
@@ -31,6 +38,9 @@
 static const uint32_t choice_fields[MATCH_RULES_FIELDS] = { 0x391, 0x3B1, 0x3B6, 0x3BD, 0x38E, 0x3AE };
 
 #define PLAYER_ROUNDS_WON     0x390u
+#define RAM_MATCH_ROUND       0xFF8D50u    /* u16: the round being fought, 0 the first */
+#define RAM_ROUND_WINNER      0xFF8DD2u    /* u8: the round's winner, negative a draw */
+#define DRAWN_ROUND           4            /* a draw in it is a drawn game */
 #define RAM_PLAYER_SIDES      0xFF82E5u
 #define RAM_GAME_TIMER_B      0xFF800Eu
 #define RAM_GAME_STEP_C       0xFF8010u
@@ -43,9 +53,10 @@ static const uint32_t choice_fields[MATCH_RULES_FIELDS] = { 0x391, 0x3B1, 0x3B6,
 #define GS_RESULT             0x0E
 #define STAGES                16
 
-void match_rules_start(match_rules_state *state)
+void match_rules_start(match_rules_state *state, int revision)
 {
 	memset(state, 0, sizeof(*state));
+	state->revision = (uint8_t)revision;
 	state->stage = -1;
 	state->recent[0] = state->recent[1] = state->recent[2] = -1;
 }
@@ -115,12 +126,9 @@ static void put_stage(const match_rules_state *state)
 		set_ram16(RAM_STAGE_NUMBER, (uint16_t)state->stage);
 }
 
-void match_rules_frame(match_rules_state *state, game_inputs *inputs)
+/* The players' own buttons: Start held asks for the character choice, Select (the coin) takes it back */
+static void read_buttons(match_rules_state *state, game_inputs *inputs)
 {
-	const uint16_t gamestate = ram16(RAM_CURR_GAMESTATE);
-	const bool both_in = ram8(RAM_PLAYERS_IN_PLAY) == 3;
-
-	/* the players' own buttons: Start held asks for the character choice, Select (the coin) takes it back */
 	for (int player = 0; player < 2; player++)
 	{
 		const uint16_t pad = cps2_pad_from_inputs(player, inputs->in0, inputs->in1, inputs->in2);
@@ -138,10 +146,18 @@ void match_rules_frame(match_rules_state *state, game_inputs *inputs)
 			state->wants_select[player] = 0;
 	}
 	inputs->in2 = (uint16_t)(inputs->in2 | CPS2_COIN1 | CPS2_COIN2);    /* (no coins: free play) */
+}
+
+/* The rules' own steps on the game's state ('inputs', when given, left out while a rematch sets itself up) */
+static void advance(match_rules_state *state, game_inputs *inputs)
+{
+	const uint16_t gamestate = ram16(RAM_CURR_GAMESTATE);
+	const bool both_in = ram8(RAM_PLAYERS_IN_PLAY) == 3;
 
 	switch (state->phase)
 	{
 	case MATCH_RULES_FIGHTING:
+	{
 		/* who plays what, as the fight has it (the match's end makes the loser the computer's) */
 		if (gamestate >= GS_FIGHT && gamestate <= GS_RESULT && both_in)
 		{
@@ -151,9 +167,11 @@ void match_rules_frame(match_rules_state *state, game_inputs *inputs)
 			state->sides = ram8(RAM_PLAYER_SIDES);
 			state->chosen = 1;
 		}
-		/* the match decided: the next one */
+		/* the match decided (revision 1: a drawn game too, the fifth round drawn): the next one */
 		if (gamestate == GS_RESULT && both_in && state->chosen
-			&& (ram8(RAM_PLAYER(0) + PLAYER_ROUNDS_WON) >= 2 || ram8(RAM_PLAYER(1) + PLAYER_ROUNDS_WON) >= 2))
+			&& (ram8(RAM_PLAYER(0) + PLAYER_ROUNDS_WON) >= 2 || ram8(RAM_PLAYER(1) + PLAYER_ROUNDS_WON) >= 2
+				|| (state->revision >= 1 && ram16(RAM_MATCH_ROUND) == DRAWN_ROUND
+					&& (int8_t)ram8(RAM_ROUND_WINNER) < 0)))
 		{
 			/* (the stage just played is the latest of the recent ones) */
 			const int8_t played = (int8_t)(ram16(RAM_STAGE_NUMBER) & 0x0F);
@@ -173,9 +191,13 @@ void match_rules_frame(match_rules_state *state, game_inputs *inputs)
 				enter_match_again(state);
 		}
 		break;
+	}
 	case MATCH_RULES_REMATCH:
-		inputs->in0 = inputs->in1 = CPS2_IN_IDLE;
-		inputs->in2 = CPS2_IN_IDLE;
+		if (inputs)
+		{
+			inputs->in0 = inputs->in1 = CPS2_IN_IDLE;
+			inputs->in2 = CPS2_IN_IDLE;
+		}
 		put_back(state, true);
 		set_ram16(RAM_STAGE_NUMBER, (uint16_t)state->stage);
 		/* (the VS screen and the step after it left out: straight to the stage's own start) */
@@ -204,4 +226,47 @@ void match_rules_frame(match_rules_state *state, game_inputs *inputs)
 		}
 		break;
 	}
+}
+
+int match_rules_cover(const match_rules_state *state, int *frames)
+{
+	if (!state || state->phase != MATCH_RULES_REMATCH || ram16(RAM_CURR_GAMESTATE) != GS_STAGE_LOAD)
+	{
+		*frames = 0;
+		return 0;
+	}
+	if (*frames < MATCH_RULES_COVER_FRAMES)
+		++*frames;
+	return 255 * *frames / MATCH_RULES_COVER_FRAMES;
+}
+
+void match_rules_frame(match_rules_state *state, game_inputs *inputs)
+{
+	read_buttons(state, inputs);
+	if (state->revision == 0)
+		advance(state, inputs);    /* (the first revision's: between frames) */
+	else if (state->phase == MATCH_RULES_REMATCH)
+	{
+		inputs->in0 = inputs->in1 = CPS2_IN_IDLE;
+		inputs->in2 = CPS2_IN_IDLE;
+	}
+}
+
+static match_rules_state *hooked;
+
+/* (game/input_hook.h, at each of the game's steps' start) */
+static void on_step(int player, uint16_t *input)
+{
+	(void)input;
+	if (player == 0 && hooked && hooked->revision >= 1)
+		advance(hooked, NULL);
+}
+
+void match_rules_hook(match_rules_state *state)
+{
+	hooked = state;
+	if (state)
+		game_input_hook = on_step;
+	else if (game_input_hook == on_step)
+		game_input_hook = NULL;
 }

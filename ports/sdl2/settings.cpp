@@ -22,7 +22,7 @@
  *    training_recording_slot), boot (skip or show),
  *    attract_sound (on or off), arcade_order
  *    (original or random), netplay_address, netplay_port, netplay_delay, netplay_mode (room, code or
- *    direct), update_check (on or off), update_checked (seconds since 1970), update_latest, netplay_name, netplay_room_port, netplay_port_mapping and netplay_stun (on or off), netplay_akuma
+ *    direct), update_check (on or off), update_checked (seconds since 1970), update_latest, shadow (off, player2 or both), netplay_name, netplay_room_port, netplay_port_mapping and netplay_stun (on or off), netplay_akuma
  *    (allowed or banned) (the Online screen's), and for each player N
  *    (1 or 2) pN.gamepad (auto, none, or the controller's SDL GUID and which of the controllers with it, from 0,
  *    "GUID/N"; a number, the plug-in order this once kept, reads as auto)
@@ -151,6 +151,7 @@ void settings_defaults(settings *into)
 	into->update_check = 1;
 	into->update_checked = 0;
 	into->update_latest[0] = '\0';
+	into->shadow = 0;
 	into->netplay_name[0] = '\0';
 	into->netplay_room_port = 47744;
 	into->netplay_port_mapping = 1;
@@ -364,6 +365,8 @@ static void read_line(char *line)
 		port_settings.update_checked = SDL_max(0LL, atoll(value));
 	else if (!strcmp(name, "update_latest"))
 		snprintf(port_settings.update_latest, sizeof(port_settings.update_latest), "%.20s", value);
+	else if (!strcmp(name, "shadow"))
+		port_settings.shadow = !strcmp(value, "player2") ? 1 : !strcmp(value, "both") ? 2 : 0;
 	else if (!strcmp(name, "netplay_name"))
 	{
 		/* (Player was the name every settings file was given before a name could be left empty: nobody's own) */
@@ -523,6 +526,7 @@ bool settings_file_save(const char *path)
 		port_settings.netplay_port, port_settings.netplay_delay);
 	fprintf(file, "update_check=%s\nupdate_checked=%lld\nupdate_latest=%s\n", port_settings.update_check ? "on" : "off",
 		port_settings.update_checked, port_settings.update_latest);
+	fprintf(file, "shadow=%s\n", port_settings.shadow == 1 ? "player2" : port_settings.shadow == 2 ? "both" : "off");
 	fprintf(file, "netplay_mode=%s\nnetplay_name=%s\nnetplay_room_port=%d\nnetplay_port_mapping=%s\nnetplay_stun=%s\n",
 		port_settings.netplay_mode == 1 ? "code" : port_settings.netplay_mode == 2 ? "direct" : "room",
 		port_settings.netplay_name, port_settings.netplay_room_port, port_settings.netplay_port_mapping ? "on" : "off",

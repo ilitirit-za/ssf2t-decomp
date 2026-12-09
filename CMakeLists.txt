@@ -137,6 +137,7 @@ if(SDL2_FOUND AND TARGET ssf2t_sound)
 		ports/sdl2/akuma_place.cpp
 		ports/sdl2/soundtrack.cpp
 		ports/sdl2/update_check.cpp
+		ports/sdl2/shadow.cpp
 		ports/sdl2/sound_watch.cpp
 		ports/sdl2/music_stream.cpp
 		ports/sdl2/music_decoders.c

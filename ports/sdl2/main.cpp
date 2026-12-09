@@ -8,7 +8,7 @@
  *
  *    license:BSD-3-Clause
  *    Usage: ssf2t [--assets FOLDER | --rom FOLDER or ZIP] [--script FILE [--fast]] [--frames N] [--hashes FILE]
- *                 [--plain | --mode arcade|vs|training|colours] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max]
+ *                 [--plain | --mode arcade|vs|training|colours] [--shadow off|player2|both] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max]
  *                 [--record BASE] [--replay FILE]
  *
  *    The 68000 program is the decompiled C (src/) on the board model (cps2/machine.h), as the headless checker
@@ -39,7 +39,8 @@
  *    --script plays a control script (cps2/script.h) instead, to its end; --fast runs it without waiting for the
  *    frames' time. --hashes writes each frame's state hash, as the headless checker does; with
  *    --plain (no free play, no menu: the board as the arcade's) they are the headless checker's. The test aids:
- *    --mode chooses a mode as soon as the menu is up, --screenshot writes the window's picture after a frame
+ *    --mode chooses a mode as soon as the menu is up, --shadow puts VS Mode's Shadow (shadow.h) as given, the
+ *    settings' passed over, --screenshot writes the window's picture after a frame
  *    (SDL_VIDEODRIVER=offscreen runs it with no window), --key presses a key (by SDL's name) after a frame,
  *    --replay watches a replay (replay.h) from the start, saying whether it played as recorded (with --fast the window
  *    quits after it, else the game goes on);
@@ -61,6 +62,7 @@
 #include "akuma_place.h"
 #include "soundtrack.h"
 #include "update_check.h"
+#include "shadow.h"
 #include "build_info.h"
 #include "select_colours.h"
 #include "controls.h"
@@ -116,7 +118,7 @@
 #define FRAME_RATE_DENOMINATOR  ((uint64_t)CPS2_LINE_PIXELS * CPS2_LINES)
 
 #define USAGE "Usage: ssf2t [--rom FOLDER or ZIP] [--script FILE [--fast]] [--frames N] [--hashes FILE]\n" \
-	"             [--plain | --mode arcade|vs|training|colours] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max]\n" \
+	"             [--plain | --mode arcade|vs|training|colours] [--shadow off|player2|both] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max]\n" \
 	"             [--record BASE] [--replay FILE]\n" \
 	"             [--host PORT | --join ADDRESS:PORT] [--delay FRAMES] [--picture-hash FRAME]\n" \
 	"             [--host-room [--name NAME] | --join-code CODE [--spectate]] [--room-port PORT] [--no-stun]\n" \
@@ -410,6 +412,18 @@ static void show_frame(void)
 		display_output_size(&out_width, &out_height);
 		const SDL_Rect place = picture_place(out_width, out_height);
 
+		{
+			/* (a rematch's stage load, online or in VS Mode: taken to black before the old stage's layers go) */
+			static int cover_frames;
+			const int cover = match_rules_cover(netplay_rules ? netplay_rules : modes_versus_rules(), &cover_frames);
+
+			if (cover)
+			{
+				const SDL_Color black = { 0, 0, 0, (Uint8)cover };
+
+				display_fill(place, black);
+			}
+		}
 		select_colours_draw(place);
 		dsp_editor_draw(place);    /* (the game goes on under it: dsp_editor.h) */
 	}
@@ -432,9 +446,16 @@ static void show_frame(void)
 			display_fill(band, shade);
 		}
 		letters_draw(&frontend_font, netplay_ping, height - LETTERS_CELL - 4, 1, grey, width);
-		/* (a player who asked to choose characters again after this match: on their side, above the ping) */
-		for (int player = 0; player < 2 && netplay_rules; player++)
-			if (netplay_rules->wants_select[player])
+	}
+	{
+		/* (a player who asked to choose characters again after this match, online or in VS Mode: on their side, at
+		   the bottom) */
+		const match_rules_state *rules = netplay_rules ? netplay_rules : modes_versus_rules();
+		int width = 0, height = 0;
+
+		display_output_size(&width, &height);
+		for (int player = 0; player < 2 && rules && frontend_font.sheet; player++)
+			if (rules->wants_select[player])
 			{
 				static const SDL_Color yellow = { 255, 220, 64, 255 };
 				const char *text = "CHAR SELECT";
@@ -1047,10 +1068,10 @@ struct netplay_port_state
 };
 
 /* The port's state at a match's start for the host's options */
-static void netplay_port_start(netplay_port_state &port, uint32_t options)
+static void netplay_port_start(netplay_port_state &port, uint32_t options, int revision = MATCH_RULES_REVISION)
 {
 	memset(&port, 0, sizeof(port));
-	match_rules_start(&port.rules);
+	match_rules_start(&port.rules, revision);
 	palette_choice_start(&port.palettes);
 	akuma_choice_start(&port.akuma);
 	port.akuma.banned = (uint8_t)(options >> 11 & 1u);    /* (the host's Akuma) */
@@ -1105,7 +1126,7 @@ static std::string replays_folder(void)
 
 void frontend_save_replay(replay_data &replay)
 {
-	replay.game_id = NETPLAY_GAME_ID ^ game_assets_variant();
+	replay.game_id = MATCH_RULES_GAME_ID(NETPLAY_GAME_ID ^ game_assets_variant());
 	replay.build = SSF2T_VERSION_TEXT;
 	replay.made = (uint64_t)time(NULL);
 	std::string path, problem;
@@ -1175,7 +1196,7 @@ static void run_netplay(const netplay_request *request)
 	setup.local_player = request->host ? 0 : 1;
 	setup.input_size = ssf2t_netplay_game::input_size;
 	setup.input_delay = request->delay;
-	setup.game_id = NETPLAY_GAME_ID ^ game_assets_variant();    /* (changed tables: another game) */
+	setup.game_id = MATCH_RULES_GAME_ID(NETPLAY_GAME_ID ^ game_assets_variant());    /* (changed tables, or other match rules: another game) */
 	setup.options = settings_host_options();
 	setup.attachment = named_attachment();    /* (this player's name and colour sets, for the other's picture) */
 	ssf2t_netplay_game game;
@@ -1273,6 +1294,7 @@ static void run_netplay(const netplay_request *request)
 
 	/* the match */
 	netplay_rules = &rules;
+	const match_rules_hooked rules_hooked(&rules);    /* (its rules at every step: match_rules.h) */
 	bool going = true;
 	next_frame = 0;
 	while (going && !quit_wanted)
@@ -1417,7 +1439,10 @@ static void run_replay(const std::string &path)
 		quit_wanted |= replay_aid && fast;
 		return;
 	}
-	if (replay.game_id != (NETPLAY_GAME_ID ^ game_assets_variant()))
+	/* (a replay of the first rules, replay.h's version 1, played by them: its id without the rules' revision) */
+	const int revision = replay.version >= 2 ? MATCH_RULES_REVISION : 0;
+	if (replay.game_id != (revision ? MATCH_RULES_GAME_ID(NETPLAY_GAME_ID ^ game_assets_variant())
+		: NETPLAY_GAME_ID ^ game_assets_variant()))
 		fprintf(stderr, "replay: made by another build (%s): it may run otherwise\n", replay.build.c_str());
 	uint16_t own_cells[CPS2_EEPROM_WORDS];
 	memcpy(own_cells, cps2_board.eeprom.cells, sizeof(own_cells));
@@ -1429,7 +1454,7 @@ static void run_replay(const std::string &path)
 	static std::vector<uint8_t> colours[2];
 	const uint32_t options = replay.options;
 	const bool test_fight = (replay.flags & REPLAY_FLAG_TEST_FIGHT) != 0;
-	netplay_port_start(port, options);
+	netplay_port_start(port, options, revision);
 	colours_choice_state(&port.palettes);
 	akuma_choice_use(&port.akuma);
 	for (int side = 0; side < 2; side++)
@@ -1455,6 +1480,7 @@ static void run_replay(const std::string &path)
 		game.frame = 0;
 	}
 	netplay_rules = &port.rules;
+	const match_rules_hooked rules_hooked(&port.rules);    /* (by the replay's revision: match_rules.h) */
 	const std::string who = replay_name(replay, 0) + " vs " + replay_name(replay, 1);
 	const int32_t frames = replay.frames();
 	int checked = 0, parted_at = -1;
@@ -1987,6 +2013,12 @@ int main(int argc, char **argv)
 			netplay_room_test.test_fight = true;
 		else if (!strcmp(argv[index], "--delay") && has_value)
 			netplay_wanted.delay = atoi(argv[++index]);
+		else if (!strcmp(argv[index], "--shadow") && has_value)
+		{
+			const char *choice = argv[++index];
+
+			shadow_force(!strcmp(choice, "player2") ? SHADOW_PLAYER2 : !strcmp(choice, "both") ? SHADOW_BOTH : SHADOW_OFF);
+		}
 		else if (!strcmp(argv[index], "--mode") && has_value)
 		{
 			const game_mode mode = modes_parse(argv[++index]);
@@ -2212,6 +2244,7 @@ int main(int argc, char **argv)
 		program_run();
 	}
 
+	shadow_stop();    /* (what the Shadow was watching, kept) */
 	save_eeprom();
 	frontend_save_settings();
 	if (hashes)

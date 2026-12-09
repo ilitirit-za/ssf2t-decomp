@@ -45,6 +45,8 @@ bool modes_take_online(void);
 /* Whether the title menu's Replays was chosen since the last call */
 bool modes_take_replays(void);
 
+/* VS Mode's match rules (match_rules.h: who asked for the character choice), NULL out of VS Mode */
+const struct match_rules_state *modes_versus_rules(void);
 /* Whether Training Mode is on */
 bool modes_in_training(void);
 /* The menu chose Colour Editor: the window opens the colour editor once (and clears it) */

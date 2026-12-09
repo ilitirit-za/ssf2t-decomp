@@ -70,7 +70,7 @@ namespace
 {
 
 // "SF2T": the build's game (main.cpp's NETPLAY_GAME_ID), with what changed tables made of it (game/assets.h)
-uint32_t game_code() { return 0x53463254u ^ game_assets_variant(); }
+uint32_t game_code() { return MATCH_RULES_GAME_ID(0x53463254u ^ game_assets_variant()); }
 constexpr uint32_t player_rounds_won = 0x390u, player_life = 0x2Au;
 constexpr uint16_t gamestate_fight = 0x0A, gamestate_result = 0x0E;
 constexpr size_t name_shown = 16;              // a name's letters on the room's screen
@@ -294,7 +294,7 @@ const std::vector<uint8_t> &room_run::start_state(uint32_t options)
 	status("ONLINE", "Starting the match", "");
 	frontend_online_power_on(options);
 	std::memset(&state, 0, sizeof(state));
-	match_rules_start(&state.rules);
+	match_rules_start(&state.rules, MATCH_RULES_REVISION);
 	state.akuma.banned = uint8_t(options >> 11 & 1u);    // (the host's Akuma, kept in the matches' first state)
 	game.frame = 0;
 	const uint8_t none[4] = { 0, 0, 0, 0 };
@@ -1030,6 +1030,7 @@ void room_run::play(const netplay::rooms::match_info &match)
 	akuma_choice_use(&state.akuma);
 	game.load(first);
 	hash_before_frame = false;
+	const match_rules_hooked rules_hooked(&state.rules);    // (its rules at every step: match_rules.h)
 	// (the match kept as a replay: the frames before it, then every frame's inputs and a hash now and then)
 	replay_data replay;
 	replay.options = match.setup.options;
@@ -1202,6 +1203,7 @@ void room_run::watch(const netplay::rooms::match_info &match)
 	colours_choice_state(&state.palettes);
 	akuma_choice_use(&state.akuma);
 	game.load(first);
+	const match_rules_hooked rules_hooked(&state.rules);    // (its rules at every step: match_rules.h)
 	auto watching = std::make_unique<netplay::spectator_session>(match.setup, game);
 	room->attach(watching.get());
 	hash_before_frame = true;

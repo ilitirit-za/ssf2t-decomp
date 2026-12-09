@@ -23,8 +23,10 @@
  *    over), over the game's picture; the players' controls work it and reach the game only once a mode is chosen.
  *    Each mode is started the way a player would on the board, by Start:
  *      Arcade Mode     player 1's Start: player 1 against the ladder; player 2 may still join with Start
- *      VS Mode         both Starts: both choose a character, and whoever loses the match is brought back in by
- *                      their Start, so the two stay in and choose again after every match
+ *      VS Mode         both Starts: both choose a character; then the online match's rules (match_rules.h): the
+ *                      next match at once with the same characters on another stage, or the character choice
+ *                      again after the match when a player held Start a second (Select takes it back). Should a
+ *                      player drop out all the same, their Start brings them back in
  *      Training Mode   training.c
  *      Online          a match against a player elsewhere (netplay_menu.c, rollback netplay)
  *      Colour Editor   the characters' colour sets (colour_editor.cpp)
@@ -36,7 +38,9 @@
 
 #include "board_io.h"
 #include "frontend.h"
+#include "match_rules.h"
 #include "settings.h"
+#include "shadow.h"
 #include "training.h"
 #include "update_check.h"
 
@@ -69,6 +73,7 @@ static bool was_in_play;              /* somebody was in play since the mode beg
 static uint16_t last_menu_pad;        /* the menu's controls last frame, for their edges */
 static bool options_wanted, online_wanted, replays_wanted, colours_wanted, enter_key;
 static bool disabled;
+static match_rules_state versus_rules;    /* VS Mode's: the online match's rules (match_rules.h) */
 static bool leave_wanted;              /* the options' Restart or Exit to main menu */
 
 /* ---- the board's controls by player ---- */
@@ -172,6 +177,9 @@ static void begin(game_mode chosen)
 	joining = chosen != MODE_TRAINING;
 	join_frames = 0;
 	was_in_play = false;
+	match_rules_start(&versus_rules, MATCH_RULES_REVISION);
+	if (chosen == MODE_VERSUS)
+		match_rules_hook(&versus_rules);    /* (its rules at every step) */
 	if (chosen == MODE_TRAINING)
 		training_start();
 }
@@ -270,9 +278,14 @@ void modes_frame(void)
 	}
 	last_menu_pad = 0xFFFF;    /* (a button held as the menu comes up does not choose) */
 	enter_key = false;
-	if (mode == MODE_NONE)
-		return;
 	in_play = ram8(RAM_PLAYERS_IN_PLAY);
+	if (mode == MODE_NONE)
+	{
+		/* (a game started without the menu, by the board's own Start: a control script's) */
+		if (in_play && ram8(RAM_DEMO_INPUT_MODE) == 0)
+			shadow_frame(false);
+		return;
+	}
 	if (in_play)
 		was_in_play = true;
 	else if (was_in_play)
@@ -280,6 +293,10 @@ void modes_frame(void)
 		/* nobody in play: the game is over, and the menu comes back */
 		if (mode == MODE_TRAINING)
 			training_stop();
+		else
+			shadow_stop();
+		if (mode == MODE_VERSUS)
+			match_rules_hook(NULL);
 		mode = MODE_NONE;
 		return;
 	}
@@ -287,6 +304,17 @@ void modes_frame(void)
 	{
 		training_frame();
 		return;
+	}
+	shadow_frame(mode == MODE_VERSUS);    /* (watching the people playing; in VS Mode perhaps playing a side) */
+	if (mode == MODE_VERSUS && !joining)
+	{
+		/* (as online: the next match at once on another stage, or the choice again when a player held Start) */
+		game_inputs inputs = { cps2_board.in0, cps2_board.in1, cps2_board.in2 };
+
+		match_rules_frame(&versus_rules, &inputs);
+		cps2_board.in0 = inputs.in0;
+		cps2_board.in1 = inputs.in1;
+		cps2_board.in2 = inputs.in2;
 	}
 	if (joining)
 		join_frame();
@@ -392,6 +420,11 @@ bool modes_take_replays(void)
 	return taken;
 }
 
+const match_rules_state *modes_versus_rules(void)
+{
+	return !disabled && mode == MODE_VERSUS ? &versus_rules : NULL;
+}
+
 bool modes_in_training(void)
 {
 	return !disabled && mode == MODE_TRAINING;
@@ -432,6 +465,10 @@ void modes_restarted(void)
 {
 	if (mode == MODE_TRAINING)
 		training_stop();
+	else if (mode != MODE_NONE)
+		shadow_stop();
+	if (mode == MODE_VERSUS)
+		match_rules_hook(NULL);
 	mode = MODE_NONE;
 	joining = false;
 	last_menu_pad = 0xFFFF;
