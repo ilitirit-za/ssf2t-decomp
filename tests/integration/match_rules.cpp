@@ -4,7 +4,7 @@
  *                 netplay adapter: matches played to their end one after another, under rollbacks
  *    Version:     0.1.0
  *    Created:     16-11-2026
- *    Modified:    16-11-2026
+ *    Modified:    08-12-2026
  *
  *    license:BSD-3-Clause
  *    Usage: match_rules --rom FOLDER [--matches N] [--pictures DIR]
@@ -62,6 +62,7 @@ struct kept
 {
 	match_rules_state rules;
 	uint8_t matches;
+	uint8_t phase;    // the rules' phase as the last frame began (they move on within the game's steps)
 };
 kept state;
 
@@ -170,18 +171,21 @@ int main(int argc, char **argv)
 	game_runner_start(1);
 
 	ssf2t_netplay_game game;
-	match_rules_start(&state.rules);
+	match_rules_start(&state.rules, MATCH_RULES_REVISION);
+	match_rules_hook(&state.rules);    // (revision 1's rules at every step)
 	state.matches = 0;
+	state.phase = MATCH_RULES_FIGHTING;
 	game.port_state = &state;
 	game.port_state_size = sizeof(state);
 	game.before_frame = [](game_inputs &inputs) {
 		// (free play, as the window's modes write it)
 		set_ram8(RAM_FREE_PLAY, 1);
 		set_ram8(RAM_REGION8_OPTION, COINAGE_FREE_PLAY);
-		const uint8_t phase = state.rules.phase;
-		match_rules_frame(&state.rules, &inputs);
-		if (phase == MATCH_RULES_FIGHTING && state.rules.phase != MATCH_RULES_FIGHTING)
+		// (a match decided in the last frame's steps)
+		if (state.phase == MATCH_RULES_FIGHTING && state.rules.phase != MATCH_RULES_FIGHTING)
 			state.matches++;
+		match_rules_frame(&state.rules, &inputs);
+		state.phase = state.rules.phase;
 		// (player 2's life at its last point now and then in a round)
 		if (ram16(RAM_CURR_GAMESTATE) == 0x0A && cps2_board.frame % 120 == 0)
 			set_ram16(RAM_PLAYER(1) + player_life, 0xFFFF);
@@ -191,6 +195,7 @@ int main(int argc, char **argv)
 	uint8_t characters[2] = { 0, 0 };
 	int recent[3] = { -1, -1, -1 };
 	uint32_t decided_at = 0;
+	int played = -1;
 	bool select_seen = false, fighting = false;
 	int matches_checked = 0, rollbacks = 0;
 	std::vector<uint8_t> saved;
@@ -233,9 +238,11 @@ int main(int argc, char **argv)
 		const uint8_t bytes[4] = { uint8_t(pads[0]), uint8_t(pads[0] >> 8), uint8_t(pads[1]), uint8_t(pads[1] >> 8) };
 		const uint16_t gamestate_before = ram16(RAM_CURR_GAMESTATE);
 		if (gamestate_before == 0x0A && ram8(RAM_PLAYERS_IN_PLAY) == 3)
+		{
 			for (int player = 0; player < 2; player++)
 				characters[player] = ram8(RAM_PLAYER(player) + player_character);
-		const int played = ram16(RAM_STAGE_NUMBER) & 0x0F;
+			played = ram16(RAM_STAGE_NUMBER) & 0x0F;    // (the stage fought on: the rematch sets the next's at once)
+		}
 		game.advance(bytes, false);
 
 		if (!pictures.empty() && state.matches > 0 && !fighting && (frame - decided_at) % 10 == 0)

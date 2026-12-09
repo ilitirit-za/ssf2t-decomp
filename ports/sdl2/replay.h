@@ -14,7 +14,7 @@
  *    it, game/state.h): the options, that number of frames and the inputs make the match again, frame for frame. The
  *    board's state hash every REPLAY_HASH_INTERVAL frames is kept too, so that a replay played on a build that runs
  *    otherwise says where it parted.
- *    The file (little endian): "SSF2TRPL", u16 version, u32 the netplay game id (the build's game and its tables),
+ *    The file (little endian): "SSF2TRPL", u16 version (1 or 2: the match rules' revision 0 or 1, match_rules.h), u32 the netplay game id (the build's game and its tables),
  *    a text (u16 length, bytes) the build's version, u32 the host's options, u8 flags, i32 the frames before the
  *    match, u64 Unix seconds it was made, two names (texts), two colour sets (u32 length, bytes), u32 frames, then
  *    4 bytes a frame (player 1's controls' word, player 2's), u32 hashes and that many (i32 frame, u64 hash).
@@ -33,6 +33,8 @@
 
 struct replay_data
 {
+	uint16_t version = 2;                   /* the file's: 1 played by the first match rules (match_rules.h), 2 by
+	                                           revision 1 */
 	uint32_t game_id = 0;
 	std::string build;
 	uint32_t options = 0;

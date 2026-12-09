@@ -125,6 +125,7 @@ typedef struct
 	int update_check;             /* Check for updates (update_check.h): GitHub asked at most once a day */
 	long long update_checked;     /* when it last was (seconds since 1970), 0 never */
 	char update_latest[24];       /* the latest release it was told ("v0.3.0"), "" none yet */
+	int shadow;                   /* VS Mode's Shadow (shadow.h): 0 off, 1 player 2, 2 both players */
 	char netplay_name[32];        /* the online name: a room's, the other player's in a direct match, and in the replays'
 	                                 file names (24 characters at most; none: Player in a room, P1 or P2 in a replay) */
 	int netplay_room_port;        /* the UDP port a room's game uses (47744; another when it is taken) */

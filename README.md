@@ -136,7 +136,9 @@ menu (back to the title menu) and, in Arcade Mode, Restart (Arcade Mode again fr
 ## What the window adds
 
 - **Modes:** Arcade Mode, VS Mode, Training Mode, Online and the Colour Editor from a title menu, always on free
-  play; the game's own Turbo and Difficulty settings; the boot screens skipped.
+  play; the game's own Turbo and Difficulty settings; the boot screens skipped. In VS Mode, as online, the next match
+  starts at once with the same characters on another stage (a drawn game too); holding Start for a second asks for
+  the character select after the match ("CHAR SELECT" on that side), Select takes it back.
 - **Training Mode:** infinite health and meter, stage and music choice, the dummy (stand, crouch, jump, walk, record
   and replay eight slots, guard modes and styles, reversals on hit, guard and wake-up), position resets, the readouts
   (damage, inputs, frame data, the game's own boxes) and save states with shortcuts. The panel's options are kept in
@@ -238,6 +240,17 @@ menu (back to the title menu) and, in Arcade Mode, Restart (Arcade Mode again fr
 - **Version:** the window's title and the bottom left corner of the title and attract screens show the version and
   build number (`v0.1.0 build 20 (70fad04)`: the latest tag, the commits so far and the commit, with `+` after it
   for a build with changes not committed); a replay records the build that made it.
+- **The Shadow (a prototype):** an opponent that plays as you do, after Killer Instinct's Shadow AI. Whenever a
+  person plays in Arcade Mode or VS Mode, what they do is kept, cut into short pieces each with the situation it was
+  done in (the distance, both players' heights and what each is doing, a projectile, the room behind, the lives, the
+  meter) and what came of it (the damage dealt and taken in the next second and a half). Options, Game, VS Mode Shadow
+  puts it on player 2 (player 1 chooses both characters) or on both players (each chooses a character it knows):
+  it looks up the situations nearest the one it is in, against this opponent, and does what was done there, mostly
+  what worked best. A special move or super you do is kept whole as well, as you did it: a motion's inputs, or a
+  charge move's whole charge and release, which the Shadow plays back as one action (a charge it holds already is
+  not held again; a super only with a full meter). Against itself it adds nothing new, but what it does is thought better of when it works and
+  worse when it is punished. It is kept in a `shadow` folder beside `settings.ini`, a file for each character
+  against each opponent (`ryu_vs_ken.dat`), the newest 100000 situations each.
 - **Check for updates:** at most once a day, as the game starts, GitHub is asked for the latest release (its API,
   over HTTPS: WinHTTP on Windows, libcurl elsewhere when it is installed); a newer one adds a row to the title menu
   ("V0.3.0 AVAILABLE") that opens its page in the browser. Nothing is downloaded or installed. Options, Game, Check for

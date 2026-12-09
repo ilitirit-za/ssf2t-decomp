@@ -22,7 +22,7 @@ namespace
 {
 
 constexpr char magic[8] = { 'S', 'S', 'F', '2', 'T', 'R', 'P', 'L' };
-constexpr uint16_t version = 1;
+constexpr uint16_t version = 2;    /* (1: played by the first match rules, match_rules.h) */
 
 void put(std::vector<uint8_t> &out, uint64_t value, int bytes)
 {
@@ -172,12 +172,14 @@ bool replay_load(const std::string &path, replay_data &replay, std::string &prob
 		return false;
 	}
 	reader in{ bytes, sizeof(magic) };
-	if (in.get(2) != version)
+	const uint16_t made_as = uint16_t(in.get(2));
+	if (made_as < 1 || made_as > version)
 	{
 		problem = "a replay of another version";
 		return false;
 	}
 	replay = replay_data();
+	replay.version = made_as;
 	replay.game_id = uint32_t(in.get(4));
 	replay.build = in.text();
 	replay.options = uint32_t(in.get(4));
