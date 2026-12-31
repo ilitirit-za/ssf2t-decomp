@@ -13,6 +13,10 @@
 #endif
 #include "host/tasks.h"
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten/fiber.h>
+#endif
+
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -183,6 +187,102 @@ __asm__(
 	"	ud2\n");
 #endif
 
+#elif defined(__EMSCRIPTEN__)
+
+/* WebAssembly has no ucontext and no native way to switch C stacks: Emscripten's fibers, which run on Asyncify,
+   switch the C stack and the Asyncify stack together (the program is linked with ASYNCIFY). The game's tasks are
+   cooperative and their switches are immediate, which is what Asyncify was built for. A task's stack and its
+   Asyncify stack are kept with its slot, as the other ports keep their stacks, so that a slot reused is still at
+   the same place; the browser port does not save game states, so host_tasks_save says it cannot. */
+#define TASK_SLOTS 64
+#define TASK_ASYNCIFY_STACK (8u << 20)
+#define MAIN_ASYNCIFY_STACK (1u << 20)
+
+struct host_task
+{
+	emscripten_fiber_t fiber;
+	void *stack;
+	void *asyncify_stack;
+	void (*start)(void);
+	bool live;
+};
+
+static host_task main_task;
+static host_task *current;
+static host_task slots[TASK_SLOTS];
+static bool main_fiber_ready;
+
+static void run_task(void *argument)
+{
+	host_task *task = (host_task *)argument;
+
+	current = task;
+	task->start();
+	fprintf(stderr, "A task came to its end\n");
+	abort();
+}
+
+host_task *host_task_main(void)
+{
+	if (!current)
+		current = &main_task;
+	if (!main_fiber_ready)
+	{
+		main_task.asyncify_stack = malloc(MAIN_ASYNCIFY_STACK);
+		if (!main_task.asyncify_stack)
+		{
+			fprintf(stderr, "The main fiber has no Asyncify stack\n");
+			abort();
+		}
+		emscripten_fiber_init_from_current_context(&main_task.fiber, main_task.asyncify_stack, MAIN_ASYNCIFY_STACK);
+		main_fiber_ready = true;
+	}
+	return &main_task;
+}
+
+host_task *host_task_create(void (*start)(void))
+{
+	host_task *task = NULL;
+
+	for (int index = 0; index < TASK_SLOTS && !task; index++)
+		if (!slots[index].live)
+			task = &slots[index];
+	if (task && !task->stack)
+		task->stack = malloc(TASK_STACK_SIZE);
+	if (task && !task->asyncify_stack)
+		task->asyncify_stack = malloc(TASK_ASYNCIFY_STACK);
+	if (!task || !task->stack || !task->asyncify_stack)
+	{
+		fprintf(stderr, "A task could not be created\n");
+		exit(3);
+	}
+	task->live = true;
+	task->start = start;
+	emscripten_fiber_init(&task->fiber, run_task, task, task->stack, TASK_STACK_SIZE, task->asyncify_stack,
+		TASK_ASYNCIFY_STACK);
+	return task;
+}
+
+void host_task_switch(host_task *to)
+{
+	host_task *from;
+
+	if (!current)
+		host_task_main();
+	from = current;
+	if (to == from)
+		return;
+	current = to;
+	emscripten_fiber_swap(&from->fiber, &to->fiber);
+}
+
+void host_task_destroy(host_task *task)
+{
+	if (!task || task == current || task == &main_task)
+		return;
+	task->live = false;
+}
+
 #elif defined(__aarch64__) && (defined(__SWITCH__) || defined(__ANDROID__))
 
 /* The Switch's C library and Android's have no ucontext: a task's registers are kept on its own stack. What
@@ -350,6 +450,17 @@ host_task *host_task_create(void (*start)(void))
 	task->context.uc_stack.ss_sp = task->stack;
 	task->context.uc_stack.ss_size = TASK_STACK_SIZE;
 	task->context.uc_link = NULL;
+	/* (the callee-saved registers nought, not what the creator had in them: the task's first functions keep them
+	    on its stack, where they would be the creating process's addresses in every save state after; makecontext
+	    then sets what it needs of them) */
+#if defined(__x86_64__) && defined(__linux__) && defined(REG_RSP)
+	static const int callee_saved[] = { REG_RBX, REG_RBP, REG_R12, REG_R13, REG_R14, REG_R15 };
+	for (const int each : callee_saved)
+		task->context.uc_mcontext.gregs[each] = 0;
+#elif defined(__aarch64__) && defined(__linux__)
+	for (int each = 19; each <= 29; each++)    /* (x19 to x28, and x29 the frame pointer) */
+		task->context.uc_mcontext.regs[each] = 0;
+#endif
 	makecontext(&task->context, run_task, 0);
 	return task;
 }
@@ -375,7 +486,7 @@ void host_task_destroy(host_task *task)
 
 #endif
 
-#if !(defined(__aarch64__) && (defined(__SWITCH__) || defined(__ANDROID__)))
+#if !(defined(__aarch64__) && (defined(__SWITCH__) || defined(__ANDROID__))) && !defined(__EMSCRIPTEN__)
 #ifndef STACK_MARGIN
 #define STACK_MARGIN 4096u    /* below the deepest place a task was seen at: the switch's own frame */
 #endif
@@ -418,8 +529,22 @@ size_t host_tasks_save(void *into, size_t room)
 			memcpy(out + size, task, sizeof(*task));
 			memcpy(out + size + sizeof(*task), &used, sizeof(used));
 			if (used)
-				memcpy(out + size + sizeof(*task) + sizeof(used), (unsigned char *)task->stack + TASK_STACK_SIZE - used,
-					used);
+			{
+				unsigned char *kept = out + size + sizeof(*task) + sizeof(used);
+				const unsigned char *low = (unsigned char *)task->stack + TASK_STACK_SIZE - used;
+				memcpy(kept, low, used);
+				/* (what is below the task's stack pointer is dead: kept as nought, so that a state does not carry
+				    what this process happened to leave there, and two processes' states of one moment agree) */
+#if defined(__x86_64__) && defined(__linux__) && defined(REG_RSP)
+				const unsigned char *sp = (const unsigned char *)task->context.uc_mcontext.gregs[REG_RSP];
+#elif defined(__aarch64__) && defined(__linux__)
+				const unsigned char *sp = (const unsigned char *)task->context.uc_mcontext.sp;
+#else
+				const unsigned char *sp = NULL;
+#endif
+				if (sp > low && sp <= low + used)
+					memset(kept, 0, (size_t)(sp - low));
+			}
 		}
 		size += need;
 	}

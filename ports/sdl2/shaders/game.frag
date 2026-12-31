@@ -60,6 +60,114 @@ vec3 crt(vec3 c)
 	return c;
 }
 
+// ---- Tube: the tube modelled, rather than drawn over ----
+// What crt-royale (CyberLab's presets of it) does in eighteen passes, as much of it as one pass can hold. Four
+// things it does that the CRT look above does not:
+//
+//   the work is done in light, not in the numbers the frame stores, so the beam and the mask darken the picture
+//   the way light darkens rather than the way bytes do, and nothing needs a brightness fudge afterwards;
+//
+//   the beam's spot widens with how bright the line is, so white fills the gaps between the lines and midtones
+//   keep their scanlines, which is the whole reason a bright CRT does not look striped;
+//
+//   the mask is a cosine across the triad, box-filtered over the output pixel, which is exact at any triad size:
+//   its mean is one whatever the strength, so white stays white, and when the screen cannot resolve the stripes
+//   the filter fades them to flat grey instead of aliasing into moire;
+//
+//   the triad is a size on the screen rather than a count of pixels, so the phosphors look the same on a 1080p
+//   screen and a 4K one, and the red and blue guns are pulled slightly apart as a real tube's are.
+const float TUBE_GAMMA = 2.5;      // the gamma the frame was drawn for on a tube
+const float SCREEN_GAMMA = 2.2;    // the gamma this screen wants back
+const float MASK_STRENGTH = 0.55;  // how deep the mask's stripes are (0 none, 1 full)
+const float BEAM_MIN = 0.20;       // the beam's spot where the line is darkest, in scanlines
+const float BEAM_MAX = 0.42;       // and where it is brightest: wide enough that white fills the gaps
+const float BEAM_POWER = 0.55;     // how quickly the spot widens as the line brightens
+const float HALATION = 0.07;       // the light that comes back through the glass around a bright place
+const vec2 HALO_SPREAD = vec2(1.5, 1.2);  // and how far it spreads, in frame pixels (a Gaussian's deviation)
+const float CONVERGE_R = 0.17;     // the guns pulled apart, in frame pixels
+const float CONVERGE_B = -0.12;
+const float TAU = 6.28318531;
+
+vec3 to_light(vec3 c)
+{
+	return pow(max(c, vec3(0.0)), vec3(TUBE_GAMMA));
+}
+
+vec3 to_screen(vec3 c)
+{
+	return pow(max(c, vec3(0.0)), vec3(1.0 / SCREEN_GAMMA));
+}
+
+// One line of the frame at a horizontal place, sharp but for the one output pixel the edge falls in: the step
+// between two frame pixels spread over exactly one pixel of the screen, however many times larger it is drawn
+vec3 line_at(float row, float x, float scale)
+{
+	float left = floor(x - 0.5);
+	float part = (x - 0.5) - left;
+	float edge = clamp((part - 0.5) * scale + 0.5, 0.0, 1.0);
+
+	return mix(texel(vec2(left, row)), texel(vec2(left + 1.0, row)), edge);
+}
+
+// A line in light, its three guns a little out of line with each other
+vec3 line_light(float row, float x, float scale)
+{
+	return to_light(vec3(line_at(row, x + CONVERGE_R, scale).r, line_at(row, x, scale).g,
+		line_at(row, x + CONVERGE_B, scale).b));
+}
+
+vec3 tube()
+{
+	vec2 at = uv * pass.frame_size;
+	float scale = max(1.0, pass.place.z / pass.frame_size.x);
+	vec3 light = vec3(0.0);
+
+	// the three lines the beam could reach from here, each with a spot of its own: a bright line spreads wide
+	// enough to fill the gap, a dark one stays thin and leaves the gap dark
+	float first = floor(at.y - 0.5);
+	for (float n = 0.0; n < 3.0; n += 1.0)
+	{
+		float row = first + n;
+		vec3 c = line_light(row, at.x, scale);
+		float lit = dot(c, vec3(0.2126, 0.7152, 0.0722));
+		float spot = mix(BEAM_MIN, BEAM_MAX, pow(clamp(lit, 0.0, 1.0), BEAM_POWER));
+		float away = at.y - (row + 0.5);
+
+		light += c * exp(-(away * away) / (2.0 * spot * spot)) / (spot * 2.50662827);
+	}
+
+	// the phosphors: a triad is a size on the screen, so it looks the same however many pixels the screen has
+	float triad = clamp(3.0 * pass.output_size.y / 1080.0, 3.0, 8.0);
+	float across = 1.0 / triad;                       // how much of a triad one output pixel covers
+	float blurred = across < 0.0001 ? 1.0 : sin(3.14159265 * across) / (3.14159265 * across);
+	vec3 mask = vec3(1.0) + MASK_STRENGTH * blurred
+		* cos(TAU * (gl_FragCoord.x / triad - vec3(0.0, 1.0 / 3.0, 2.0 / 3.0)));
+	// (the brightest places keep their whites: a mask that is still at full depth there would clip them)
+	float strong = smoothstep(0.75, 1.0, dot(light, vec3(0.2126, 0.7152, 0.0722)));
+	light *= max(mix(mask, vec3(1.0), strong), vec3(0.0));
+
+	// the glass: a wide, weak glow that is in front of the phosphors and so is not masked by them. A smooth blur
+	// of the frame pixels around this place, weighed by their distance from it, never a few shifted copies: on a
+	// dark ground the gamma lifts even a faint copy into a ghost of the picture beside it
+	vec2 centre = floor(at);
+	vec3 halo = vec3(0.0);
+	float weights = 0.0;
+	for (float j = -2.0; j <= 2.0; j += 1.0)
+		for (float i = -3.0; i <= 3.0; i += 1.0)
+		{
+			vec2 place = centre + vec2(i, j);
+			vec2 d = (place + 0.5 - at) / HALO_SPREAD;
+			float w = exp(-0.5 * dot(d, d));
+			halo += to_light(texel(place)) * w;
+			weights += w;
+		}
+	light += halo * (HALATION / weights);
+
+	vec2 centred = uv * 2.0 - 1.0;
+	light *= 1.0 - 0.07 * dot(centred, centred);
+	return to_screen(light);
+}
+
 // ---- Jinc2: a two-lobe windowed Jinc resampler, written here from the filter's definition ----
 // jinc(r) = 2 J1(pi r) / (pi r), J1 by Abramowitz and Stegun's approximations 9.4.4 and 9.4.6; the window is jinc
 // stretched so that its first zero falls on the filter's second (2.2331), the radius it ends at. Each output pixel
@@ -241,6 +349,8 @@ void main()
 		c = scanlines(sharp());
 	else if (pass.mode == 3)
 		c = crt(sharp());
+	else if (pass.mode == 6)
+		c = tube();
 	else
 		c = sharp();
 	colour = vec4(clamp(c, 0.0, 1.0), 1.0);

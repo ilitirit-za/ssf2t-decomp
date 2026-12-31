@@ -153,6 +153,11 @@ if(TARGET ssf2t)
 	add_test(NAME unit.music_stream COMMAND ${SSF2T_TEST_EMULATOR} $<TARGET_FILE:music_stream>
 		${CMAKE_CURRENT_SOURCE_DIR}/data/music)
 	set_tests_properties(unit.music_stream PROPERTIES LABELS unit)
+	# the Shadow's models (shadow_model.h): merging, trimming, the file read back, older files, a file cut short
+	add_executable(shadow_model port/shadow_model.cpp ${CMAKE_SOURCE_DIR}/ports/sdl2/shadow_model.cpp)
+	target_include_directories(shadow_model PRIVATE ${CMAKE_SOURCE_DIR}/ports/sdl2 ${CMAKE_CURRENT_SOURCE_DIR}/framework)
+	add_test(NAME unit.shadow_model COMMAND ${SSF2T_TEST_EMULATOR} $<TARGET_FILE:shadow_model>)
+	set_tests_properties(unit.shadow_model PROPERTIES LABELS unit)
 endif()
 
 # integration: the game run from the assets extracted from the set (game/assets.h), against it run from the set
@@ -201,4 +206,19 @@ if(TARGET ssf2t AND TARGET ssf2t_netplay_game AND EXISTS ${SSF2T_TEST_ROM})
 		-DEMULATOR=${SSF2T_TEST_EMULATOR} -DSCRIPT=${CMAKE_SOURCE_DIR}/tests/controls/cpu_fight_2.txt -DFRAMES=4000
 		-DOUT=${CMAKE_CURRENT_BINARY_DIR}/ai_reaction -P ${CMAKE_CURRENT_SOURCE_DIR}/integration/ai_reaction.cmake)
 	set_tests_properties(integration.ai_reaction PROPERTIES LABELS integration TIMEOUT 900)
+	# the Shadow (ports/sdl2/shadow.h): learnt from a script, then against itself, the same twice, doing specials
+	add_test(NAME integration.shadow_play COMMAND ${CMAKE_COMMAND} -DWINDOW=$<TARGET_FILE:ssf2t> -DROM=${SSF2T_TEST_ROM}
+		"-DEMULATOR=${SSF2T_TEST_EMULATOR}" -DSCRIPT=${CMAKE_SOURCE_DIR}/tests/controls/shadow_ryu.txt
+		-DDUMP=$<TARGET_FILE:shadow_dump> -DOUT=${CMAKE_CURRENT_BINARY_DIR}/shadow_play
+		-P ${CMAKE_CURRENT_SOURCE_DIR}/integration/shadow_play.cmake)
+	# Put aside until it is made to stand on its own. It drives the window by a script of frame-timed inputs
+	# (tests/controls/shadow_ryu.txt), and the menu takes those inputs too, so what the run does depends on where
+	# in the menu the presses land: a row added to the menu changed which characters were chosen and so which
+	# models were learnt, and the run stopped at the first screen that waits on the window's own keys. The window
+	# no longer opens a screen in a scripted run, which is the real fault mended, but the test's own two weaknesses
+	# are not: it takes whichever ryu_vs_ model sorts first, where a match leaves one for every pair that played,
+	# and it asks that both sides do a special in every round, which a model of eight chunks does not promise.
+	# What it is for is worth keeping - that the Shadow plays, does its specials, and plays the same game twice
+	# over - so it wants writing again around a run that does not go through the menu at all.
+	set_tests_properties(integration.shadow_play PROPERTIES LABELS integration TIMEOUT 1800 DISABLED TRUE)
 endif()

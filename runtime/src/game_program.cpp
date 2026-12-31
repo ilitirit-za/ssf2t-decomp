@@ -36,6 +36,7 @@
 #include "game/select_time.h"
 #include "game/ai_reaction.h"
 #include "game/life_bar.h"
+#include "game/state.h"
 #include "host/tasks.h"
 
 #include <stdio.h>
@@ -50,6 +51,8 @@ void (*program_vblank_start)(void);
 void (*program_frame_done)(void);
 void (*program_raster_line)(int line);
 game_reversal_request game_reversal_hook;    /* (game/reversal.h: a port's, NULL but in Training Mode) */
+void (*game_state_loaded_hook)(void);        /* (game/state.h: the stage pack's, NULL until one is read) */
+void (*program_reset_hook)(void);            /* (game/program.h: likewise) */
 game_input_filter game_input_hook;           /* (game/input_hook.h: likewise) */
 int game_frame_delay_reduced;                /* (game/frame_delay.h: a port's choice, 0 the original's) */
 int game_select_time_long;                   /* (game/select_time.h: likewise) */
@@ -469,6 +472,8 @@ void program_reset(void)
 		program_task = NULL;
 		next_line = -1;
 	}
+	if (program_reset_hook)
+		program_reset_hook();
 	status = 0x2700u;
 	depth = 0;
 	interrupts = 0;

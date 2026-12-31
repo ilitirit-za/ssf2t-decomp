@@ -303,13 +303,17 @@ const portrait_link *portrait_map(int character, int colour)
 /* A side's large portrait (the select screen's, the versus screen's, the winner's and the beaten one's) in its
    colours: each portrait colour that follows a fighter colour moved as that one is ('full': the fighter's colours as
    drawn), where the portrait's palettes are in place (as the fighter's rows are found; the beaten portrait's rows,
-   after the portrait's four, are its rows but for the wounds' colours, which do not match and are kept) */
-void recolour_portrait(uint16_t *palette, int side, int character, int colour, const uint16_t record[SET_ENTRIES],
-	const uint16_t full[SET_ENTRIES])
+   after the portrait's four, are its rows but for the wounds' colours, which do not match and are kept). The game
+   draws colour index 'colour''s portrait; it is drawn as index 'drawn''s ('record' that index's fighter colours),
+   a custom colour's base, before it is moved: a custom colour is the base's colours with its own changes, and moving
+   another index's portrait to the base's colours by the differences between the two fighters' leaves colours that
+   match neither (the headband, the skin's shades) */
+void recolour_portrait(uint16_t *palette, int side, int character, int colour, int drawn,
+	const uint16_t record[SET_ENTRIES], const uint16_t full[SET_ENTRIES])
 {
-	if (character >= 16 || colour >= PORTRAIT_COLOURS)
+	if (character >= 16 || colour >= PORTRAIT_COLOURS || drawn >= PORTRAIT_COLOURS)
 		return;
-	const portrait_link *map = portrait_map(character, colour);
+	const portrait_link *map = portrait_map(character, drawn);
 	uint16_t reference[PORTRAIT_COLOURS][SET_ENTRIES];
 	bool referenced[PORTRAIT_COLOURS] = {};
 	uint16_t *words = palette + (side ? PORTRAIT_SIDE_1 : PORTRAIT_SIDE_0);
@@ -325,8 +329,11 @@ void recolour_portrait(uint16_t *palette, int side, int character, int colour, c
 		for (int entry = 0; entry < COLOURS_ENTRIES; entry++)
 		{
 			const int index = first + entry, from = map[index].from, by = map[index].colour;
-			const uint16_t game = portrait_colour(character, colour, index);
-			if (from < 0 || (at[entry] & 0x0FFF) != game || full[from] == (record[from] & 0x0FFF))
+			if ((at[entry] & 0x0FFF) != portrait_colour(character, colour, index))
+				continue;
+			const uint16_t game = portrait_colour(character, drawn, index);
+			at[entry] = uint16_t((at[entry] & 0xF000) | game);
+			if (from < 0 || full[from] == (record[from] & 0x0FFF))
 				continue;
 			/* (moved by the difference from the fighter colour it follows, in the colour index it follows) */
 			if (!referenced[by])
@@ -409,14 +416,18 @@ void filter(uint16_t *palette)
 		int character, colour;
 		uint16_t record[SET_ENTRIES], wanted[SET_ENTRIES];
 
-		/* the portrait (whoever's it is) */
-		if (portrait_shown(palette, side, &character, &colour) && record_of(character, colour, record)
-			&& wanted_colours(side, character, colour, wanted))
+		/* the portrait (whoever's it is; a custom colour's drawn from its base's) */
+		if (portrait_shown(palette, side, &character, &colour) && wanted_colours(side, character, colour, wanted))
 		{
-			uint16_t full[SET_ENTRIES];
-			for (int at = 0; at < SET_ENTRIES; at++)
-				full[at] = wanted[at] != COLOURS_KEEP ? uint16_t(wanted[at] & 0x0FFF) : uint16_t(record[at] & 0x0FFF);
-			recolour_portrait(palette, side, character, colour, record, full);
+			const custom_colour *custom = side_custom(side, character);
+			const int drawn = custom && custom->base < PORTRAIT_COLOURS ? custom->base : colour;
+			if (record_of(character, drawn, record))
+			{
+				uint16_t full[SET_ENTRIES];
+				for (int at = 0; at < SET_ENTRIES; at++)
+					full[at] = wanted[at] != COLOURS_KEEP ? uint16_t(wanted[at] & 0x0FFF) : uint16_t(record[at] & 0x0FFF);
+				recolour_portrait(palette, side, character, colour, drawn, record, full);
+			}
 		}
 
 		/* the fighter */

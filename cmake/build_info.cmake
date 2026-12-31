@@ -3,9 +3,9 @@
 #              when they change (so a build without a new commit compiles nothing again)
 # Version:     0.1.0
 # Created:     07-12-2026
-# Modified:    07-12-2026
+# Modified:    28-12-2026
 #
-# cmake -DSOURCE=dir -DOUT=file -DFALLBACK=x.y.z -P build_info.cmake. The version is the latest tag's (v0.1.0: 0.1.0),
+# cmake -DSOURCE=dir -DOUT=file -DFALLBACK=x.y.z [-DJS=file [-DUPLOAD_URL=url]] -P build_info.cmake. The version is the latest tag's (v0.1.0: 0.1.0),
 # the build number the commits up to HEAD (so it only grows), the commit its short hash, with + after it when the
 # working tree has changes not committed. Without git (a source archive): FALLBACK, build 0, commit "unknown".
 set(version "${FALLBACK}")
@@ -46,4 +46,19 @@ if(EXISTS "${OUT}")
 endif()
 if(NOT before STREQUAL text)
 	file(WRITE "${OUT}" "${text}")
+endif()
+# (with -DJS=file, the same for the browser page, with the date of the build)
+if(JS)
+	string(TIMESTAMP date "%Y-%m-%d")
+	set(script "/* (made by cmake/build_info.cmake at each build: do not edit) */
+window.SSF2TBuild = { version: \"${version}\", build: ${build}, commit: \"${commit}${dirty}\", date: \"${date}\",
+	uploadUrl: \"${UPLOAD_URL}\", model: \"${MODEL}\" };
+")
+	set(before "")
+	if(EXISTS "${JS}")
+		file(READ "${JS}" before)
+	endif()
+	if(NOT before STREQUAL script)
+		file(WRITE "${JS}" "${script}")
+	endif()
 endif()

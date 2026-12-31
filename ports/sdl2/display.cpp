@@ -161,7 +161,7 @@ const char *display_kind_name(display_kind kind)
 
 const char *display_shader_name(display_shader which)
 {
-	static const char *const names[DISPLAY_SHADERS] = { "Sharp", "Nearest", "Scanlines", "CRT", "Jinc2", "MMPX" };
+	static const char *const names[DISPLAY_SHADERS] = { "Sharp", "Nearest", "Scanlines", "CRT", "Jinc2", "MMPX", "Tube" };
 	return which >= 0 && which < DISPLAY_SHADERS ? names[which] : "";
 }
 

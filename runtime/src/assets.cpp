@@ -69,6 +69,14 @@ uint32_t variant;
 
 } // namespace
 
+/* The folder the game's data was last loaded from (the stage pack loader looks there too) */
+static char g_assets_folder[1024];
+
+extern "C" const char *game_assets_folder(void)
+{
+	return g_assets_folder;
+}
+
 extern "C" const char *game_assets_write(const char *folder)
 {
 #ifdef _WIN32
@@ -108,6 +116,7 @@ extern "C" const char *game_assets_write(const char *folder)
 
 extern "C" const char *game_assets_load(const char *folder)
 {
+	std::snprintf(g_assets_folder, sizeof(g_assets_folder), "%s", folder);
 	FILE *list = std::fopen(path_in(folder, "assets.txt").c_str(), "rb");
 	if (!list)
 	{

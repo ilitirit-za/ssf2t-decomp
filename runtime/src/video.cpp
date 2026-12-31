@@ -26,13 +26,21 @@
  *      or object covers is color 0xBFF.
  *
  *    The screen is never flipped (CPS-A's video control bit 15), which the game does not ask for.
+ *
+ *    Stage fixes (video_stage_fixes, off unless asked): Ryu's stage in this game has solid navy filler in the
+ *    second layer at both corners, under the roofs' eaves, where the earlier games' dark roofs hid it. With the
+ *    fixes, the left corner's navy pixels take the roof's underside's plain color (the floor's corner stays), and
+ *    the right corner's take the roof ornament's lower part from the left roof's own (the right roof is its mirror).
+ *    The frame's hash is of the pixels as the game draws them, so the fixes never tell two machines apart.
  */
 #include "game/video.h"
 
 #include "cps2/machine.h"
 #include "game/data.h"
+#include "game/usage.h"
 
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <vector>
@@ -93,6 +101,7 @@ struct tile_set
 					for (int plane = 0; plane < 4; plane++)
 					{
 						const uint64_t bit = at + uint32_t(24 - 8 * plane);
+						game_usage_mark(game_usage_graphics, uint32_t(bit / 8));
 						if (game_graphics[bit / 8] & (0x80 >> (bit % 8)))
 							pixel |= uint8_t(8 >> plane);
 					}
@@ -210,6 +219,11 @@ tile_info layer_tile(int number, uint32_t index)
 	return found;
 }
 
+uint32_t layer_index(int number, uint32_t column, uint32_t row)
+{
+	return g_layers[number].index(column, row);
+}
+
 // cps1_get_video_base: the layers' maps, scroll and enables
 void read_layers()
 {
@@ -243,6 +257,116 @@ void read_layers()
 	}
 }
 
+// Ryu's stage's corner fixes (its second layer's map is the same wherever the camera is). They hold while the
+// map has the stage's own tiles in the cells below and in the ones the right corner's pixels come from; a fixed
+// cell's navy pixels (the first color's pen 13) are the only ones changed
+bool g_stage_fixes = false;
+constexpr uint16_t kNavy = 0x400 + 13;
+
+struct map_cell
+{
+	uint8_t column, row;
+	uint16_t code, attributes;
+};
+
+// the right roof is the left one mirrored: a right roof's pixel at x along the map is the left roof's at
+// kMirror - x (the cells the same, flipped)
+constexpr int kMirror = 1391;
+constexpr int kRoofAbove = 48;    // (the lines from the corner's navy up to the left roof's ornament)
+
+// the left corner's (the floor's first tiles' corner above its edge, and two filler tiles under the eave): each
+// navy pixel the roof's underside, its plain color (the floor's corner and its edge stay as they are)
+constexpr map_cell kLeftCells[] = {
+	{ 17, 60, 0x2024, 0x00 }, { 18, 60, 0x2025, 0x00 }, { 19, 60, 0x2026, 0x00 }, { 20, 60, 0x2027, 0x00 },
+	{ 21, 60, 0x2040, 0x00 }, { 22, 60, 0x2041, 0x00 }, { 20, 59, 0x2020, 0x00 }, { 21, 59, 0x2020, 0x00 },
+};
+// the right corner's (the floor's last tiles, the left's flipped): each navy pixel the roof ornament's lower part,
+// from the left roof's (where the ornament would be if the roof's scroll went on down the floor's lines)
+constexpr map_cell kRightCells[] = {
+	{ 57, 60, 0x2041, 0x20 }, { 58, 60, 0x2040, 0x20 }, { 59, 60, 0x2027, 0x20 }, { 60, 60, 0x2026, 0x20 },
+	{ 61, 60, 0x2025, 0x20 }, { 62, 60, 0x2024, 0x20 },
+};
+// the stage's own: the left roof's ornament the right corner's pixels come from, the eave beside the left filler
+// and the underside under it (where the underside's color is taken from), the right roof's eave
+constexpr map_cell kStageCells[] = {
+	{ 27, 57, 0x20D2, 0x02 }, { 28, 57, 0x20D3, 0x02 }, { 29, 57, 0x20D4, 0x02 }, { 22, 59, 0x20F3, 0x02 },
+	{ 23, 59, 0x20F4, 0x02 }, { 57, 59, 0x2132, 0x22 },
+};
+constexpr int kUndersideX = 369, kUndersideY = 954;    // (in the map: a pixel of the left roof's plain underside)
+
+enum fix_kind
+{
+	FIX_NONE, FIX_UNDERSIDE, FIX_MIRROR
+};
+
+// the pixels the fixes changed this frame (by place in g_bitmap) and what the game drew there, for the hash
+struct fixed_pixel
+{
+	uint32_t at;
+	uint16_t drawn, game;
+};
+std::vector<fixed_pixel> g_fixed;
+
+uint32_t layer_index(int number, uint32_t column, uint32_t row);
+tile_info layer_tile(int number, uint32_t index);
+
+bool cell_holds(const map_cell &cell)
+{
+	const uint32_t at = g_layers[1].map + 4 * layer_index(1, cell.column, cell.row);
+	return video_word(at) == cell.code && video_word(at + 2) == cell.attributes;
+}
+
+// whether the second layer's map is Ryu's stage's now (and the fixes are on)
+bool stage_fixes_hold()
+{
+	if (!g_stage_fixes)
+		return false;
+	for (const map_cell &cell : kStageCells)
+		if (!cell_holds(cell))
+			return false;
+	return true;
+}
+
+// the fix for the second layer's cell
+fix_kind stage_fix_at(uint32_t column, uint32_t row)
+{
+	for (const map_cell &cell : kLeftCells)
+		if (cell.column == column && cell.row == row)
+			return cell_holds(cell) ? FIX_UNDERSIDE : FIX_NONE;
+	for (const map_cell &cell : kRightCells)
+		if (cell.column == column && cell.row == row)
+			return cell_holds(cell) ? FIX_MIRROR : FIX_NONE;
+	return FIX_NONE;
+}
+
+// the second layer's color at (x, y) in its map as drawn (flips and all); false where transparent
+bool map_pixel(int x, int y, uint16_t &color)
+{
+	x = wrap(x, 1024);
+	y = wrap(y, 1024);
+	const tile_info tile = layer_tile(1, layer_index(1, uint32_t(x / 16), uint32_t(y / 16)));
+	if (!tile.pixels)
+		return false;
+	const int tile_x = x % 16, tile_y = y % 16;
+	const uint8_t pixel = tile.pixels[(tile.flip_y ? 15 - tile_y : tile_y) * 16 + (tile.flip_x ? 15 - tile_x : tile_x)];
+	color = uint16_t(tile.color + pixel);
+	return pixel != kTransparent;
+}
+
+// what a fixed cell's navy pixel becomes, at map_y in the map, drawn at column x of the bitmap: false for
+// transparent
+bool fixed_pixel_color(fix_kind kind, int x, int map_y, uint16_t &color)
+{
+	if (kind == FIX_MIRROR)
+	{
+		const layer &l = g_layers[1];
+		const int roof_y = map_y - kRoofAbove;
+		const int roof_scroll = l.row_scroll ? g_row_scroll[wrap(roof_y, 1024)] : l.scroll_x;
+		return map_pixel(kMirror - (x + roof_scroll), roof_y, color);
+	}
+	return map_pixel(kUndersideX, kUndersideY, color);
+}
+
 // a tile layer over the lines [first, after): its pixels that are not transparent, each marked 'mark' in the
 // priority buffer
 void draw_layer(int number, uint8_t mark, int first, int after)
@@ -251,6 +375,7 @@ void draw_layer(int number, uint8_t mark, int first, int after)
 	if (!l.enabled)
 		return;
 	const int span = 64 * l.size;
+	const bool fixes = number == 1 && stage_fixes_hold();
 	for (int y = first; y < after; y++)
 	{
 		const int map_y = wrap(y + l.scroll_y, span);
@@ -259,6 +384,7 @@ void draw_layer(int number, uint8_t mark, int first, int after)
 		const int tile_y = map_y % l.size;
 		uint32_t column = UINT32_MAX;
 		tile_info tile{};
+		fix_kind fix = FIX_NONE;
 		for (int x = kLeft; x < kRight; x++)
 		{
 			const int map_x = wrap(x + scroll_x, span);
@@ -266,6 +392,7 @@ void draw_layer(int number, uint8_t mark, int first, int after)
 			{
 				column = uint32_t(map_x / l.size);
 				tile = layer_tile(number, l.index(column, row));
+				fix = fixes ? stage_fix_at(column, row) : FIX_NONE;
 			}
 			if (!tile.pixels)
 				continue;
@@ -275,7 +402,17 @@ void draw_layer(int number, uint8_t mark, int first, int after)
 			const uint8_t pixel = tile.pixels[source_y * l.size + source_x];
 			if (pixel == kTransparent)
 				continue;
-			g_bitmap[y][x] = uint16_t(tile.color + pixel);
+			uint16_t color = uint16_t(tile.color + pixel);
+			if (fix != FIX_NONE && color == kNavy)
+			{
+				const uint16_t game = color;
+				const bool shows = fixed_pixel_color(fix, x, map_y, color);
+				// (transparent: what the layers under it drew stays, as the game's pixel would have hidden it)
+				g_fixed.push_back({ uint32_t(y * kScreenWidth + x), shows ? color : g_bitmap[y][x], game });
+				if (!shows)
+					continue;
+			}
+			g_bitmap[y][x] = color;
 			g_priority[y][x] |= mark;
 		}
 	}
@@ -381,6 +518,8 @@ void draw_objects(const uint32_t *masks, int first, int after)
 void draw_lines(int first, int after)
 {
 	read_layers();
+	if (first == kTop)
+		g_fixed.clear();
 	for (int y = first; y < after; y++)
 		for (int x = kLeft; x < kRight; x++)
 		{
@@ -423,14 +562,21 @@ void draw_lines(int first, int after)
 		if (i <= l2pri) masks[i] |= 0xF0;
 	}
 
+	// (a test aid: SSF2T_DRAW_LAYERS, a mask of what is drawn - 1 the first tile layer, 2 the second, 4 the third,
+	//  8 the objects - so that one layer can be looked at alone; everything unless told)
+	static const int drawn = [] {
+		const char *told = std::getenv("SSF2T_DRAW_LAYERS");
+		return told ? int(std::strtol(told, nullptr, 0)) : 0xF;
+	}();
 	auto draw_ordered = [first, after](int which, uint8_t mark) {
-		if (which >= 1 && which <= 3)
+		if (which >= 1 && which <= 3 && (drawn >> (which - 1) & 1))
 			draw_layer(which - 1, mark, first, after);
 	};
 	draw_ordered(l0, 1);
 	draw_ordered(l1, 2);
 	draw_ordered(l2, 4);
-	draw_objects(masks, first, after);
+	if (drawn & 8)
+		draw_objects(masks, first, after);
 }
 
 int g_next_line = kTop;    // the frame's first line not drawn yet
@@ -498,6 +644,18 @@ extern "C" void video_recolour(void)
 	compose();
 }
 
+extern "C" void video_tiles_flush(void)
+{
+	for (std::unique_ptr<uint8_t[]> &tile : g_8x8.tiles)
+		tile.reset();
+	for (std::unique_ptr<uint8_t[]> &tile : g_8x8_right.tiles)
+		tile.reset();
+	for (std::unique_ptr<uint8_t[]> &tile : g_16x16.tiles)
+		tile.reset();
+	for (std::unique_ptr<uint8_t[]> &tile : g_32x32.tiles)
+		tile.reset();
+}
+
 extern "C" void video_attach(void)
 {
 	std::memset(g_row_scroll, 0, sizeof(g_row_scroll));
@@ -547,9 +705,25 @@ extern "C" const uint32_t *video_frame(void)
 
 extern "C" uint64_t video_frame_hash(void)
 {
+	// (of the game's own pixels: where a stage fix drew and nothing has drawn over it since, what the game drew)
 	uint64_t hash = 0xCBF29CE484222325ull;
-	for (uint32_t pixel : g_frame)
-		for (int shift = 16; shift >= 0; shift -= 8)
-			hash = (hash ^ ((pixel >> shift) & 0xFF)) * 0x100000001B3ull;
+	auto fixed = g_fixed.begin();
+	for (int y = 0; y < VIDEO_HEIGHT; y++)
+		for (int x = 0; x < VIDEO_WIDTH; x++)
+		{
+			uint32_t pixel = g_frame[size_t(y) * VIDEO_WIDTH + size_t(x)];
+			const uint32_t at = uint32_t((kTop + y) * kScreenWidth + kLeft + x);
+			while (fixed != g_fixed.end() && fixed->at < at)
+				++fixed;
+			if (fixed != g_fixed.end() && fixed->at == at && g_bitmap[kTop + y][kLeft + x] == fixed->drawn)
+				pixel = g_colors[fixed->game];
+			for (int shift = 16; shift >= 0; shift -= 8)
+				hash = (hash ^ ((pixel >> shift) & 0xFF)) * 0x100000001B3ull;
+		}
 	return hash;
+}
+
+extern "C" void video_stage_fixes(int on)
+{
+	g_stage_fixes = on != 0;
 }

@@ -1,0 +1,24 @@
+# The replay upload Worker (src/index.js): its bucket, its limit and the pages that may send to it.
+# Set up once: npx wrangler login; npx wrangler r2 bucket create ssf2t-replays;
+# npx wrangler secret put IP_KEY (any long random text); npx wrangler deploy
+name = "ssf2t-replays"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[r2_buckets]]
+binding = "REPLAYS"
+bucket_name = "ssf2t-replays"
+
+# (a few uploads a minute from one address: a series takes minutes)
+[[ratelimits]]
+name = "UPLOAD_LIMIT"
+namespace_id = "1001"
+simple = { limit = 4, period = 60 }
+
+[vars]
+# the pages that may send replays, separated by commas (the local test server's; add your page's origin, as
+# https://example.org, in a copy of this file kept out of the repository: wrangler.local.toml, deployed with
+# npx wrangler deploy -c wrangler.local.toml)
+ALLOWED_ORIGINS = "http://127.0.0.1:8765,http://localhost:8765"
+# the senders refused: their keyed address hashes (an upload's 'sender' metadata), separated by commas
+BLOCKED = ""

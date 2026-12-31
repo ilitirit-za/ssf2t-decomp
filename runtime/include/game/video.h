@@ -39,6 +39,10 @@ void video_draw_to_line(int line);
 /* The last frame drawn: VIDEO_WIDTH x VIDEO_HEIGHT pixels, 0x00RRGGBB */
 const uint32_t *video_frame(void);
 
+/* Throws the unpacked tiles away: call it when graphics.bin's bytes change underneath the
+   renderer (the stage pack's overlay), so no tile is served from what was there before */
+void video_tiles_flush(void);
+
 /* Save states (game/state.h): what the drawing keeps between frames */
 size_t video_state_save(void *into, size_t room);
 void video_state_load(const void *from);
@@ -80,8 +84,13 @@ const uint8_t *video_layer2_tile(uint32_t map_code);
 /* An object's 16 x 16 tile by its code: its 256 pixels a row at a time, each 0-15 (15 transparent) */
 const uint8_t *video_object_tile(uint32_t code);
 
-/* FNV-1a hash of the last frame's pixels (red, green, blue of each) */
+/* FNV-1a hash of the last frame's pixels (red, green, blue of each), as the game draws them (the stage fixes' left
+   out) */
 uint64_t video_frame_hash(void);
+
+/* The stage fixes on (nonzero) or off (as the game draws its stages, the start's): Ryu's stage's navy filler at its
+   corners filled from the stage's own tiles. From the next lines drawn */
+void video_stage_fixes(int on);
 
 #ifdef __cplusplus
 }

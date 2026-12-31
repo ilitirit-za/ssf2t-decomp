@@ -33,6 +33,10 @@ enum : uint8_t
 	Y_SNAP = 12, Y_QUARTER = 14
 };
 
+/* The middle of the camera's travel on the stage pack's stage (its bounds, 0x100 to 0x280): where its rows' depth
+   factors leave them all at the plane's own scroll. */
+constexpr uint16_t STAGE_PACK_MIDDLE_X = 0x1C0u;
+
 /* The row scroll layer (row_scroll_state). */
 enum : uint8_t { ROWS_START = 0, ROWS_RUN = 2 };
 
@@ -66,6 +70,8 @@ void add_quarter_of_y_step(uint32_t &camera_y)
    50 cycles an entry, 54 the last. */
 void copy_tile_entries(uint32_t &dest, uint32_t source, uint16_t count, uint16_t tile_offset)
 {
+	if (stage_pack_windows_held())
+		return;    /* the packed stage's windows are written whole at its load */
 	do
 	{
 		io_write32(dest, mem_read32(source));
@@ -91,6 +97,8 @@ uint32_t copy_tile_column(uint16_t count, uint32_t dest, uint32_t source, uint16
    offset: 0x0CD99A (tile_columns_copy_2000) and 0x0CDA44 (layer_b_row_copy). */
 uint32_t copy_tile_row(uint16_t count, uint32_t dest, uint32_t source, uint32_t stride, uint16_t tile_offset)
 {
+	if (stage_pack_windows_held())
+		return dest;    /* the packed stage's windows are written whole */
 	do
 	{
 		io_write32(dest, mem_read32(source));
@@ -430,6 +438,8 @@ uint32_t camera_setup_refresh_layer_b(uint32_t &columns_left, uint32_t &copy_cou
 	cycles(26);
 	layer3_cam_x = stage_cam_x1;
 	layer3_cam_y = stage_cam_y1;
+	if (stage_pack_windows_held())
+		return 0u;    /* the packed stage's windows are written whole */
 	uint32_t map_offset = 0u;
 	uint32_t columns = 3u;
 	cycles(82);
@@ -666,7 +676,8 @@ uint32_t scroll_tiles_scene_main(uint32_t dispatch_word)
 /* Loads the stage's tile set for layer A. */
 void scroll_tiles_stage_layer_a(void)
 {
-	const uint16_t stage = stage_number;
+	/* (the packed stage: its reference stage's tile sets, whose uploads are gated off) */
+	const uint16_t stage = stage_pack_row(stage_number);
 	cycles(12);
 	scroll_tiles_load_layer_a(stage);
 }
@@ -687,7 +698,8 @@ void scroll_tiles_load_layer_a(uint16_t scene)
 /* Loads the stage's tile set for the main layer. */
 void scroll_tiles_stage_main(void)
 {
-	const uint16_t stage = stage_number;
+	/* (the packed stage: its reference stage's tile sets, whose uploads are gated off) */
+	const uint16_t stage = stage_pack_row(stage_number);
 	cycles(12);
 	scroll_tiles_load_main(stage);
 }
@@ -710,7 +722,8 @@ void scroll_tiles_load_main(uint16_t scene)
 /* Loads the stage's tile set for layer B. */
 void scroll_tiles_stage_layer_b(void)
 {
-	const uint16_t stage = stage_number;
+	/* (the packed stage: its reference stage's tile sets, whose uploads are gated off) */
+	const uint16_t stage = stage_pack_row(stage_number);
 	cycles(12);
 	scroll_tiles_load_layer_b(stage, 0u);
 }
@@ -737,6 +750,15 @@ void stage_layer_control_set(void)
 {
 	const uint16_t stage = stage_number;
 	stage_number_shown = stage;
+	if (stage_pack_is(stage))
+	{
+		/* the stage made outside the ROM: its layer control, object priority and put bank */
+		cps_layer_ctrl = (cps_layer_ctrl & 0xFu) | stage_pack_layer_ctrl();
+		obj_pri = stage_pack_obj_pri();
+		put_bank = stage_pack_put_bank();
+		cycles(150);
+		return;
+	}
 	const uint16_t offset = (uint16_t)((uint32_t)stage << 3);
 	cps_layer_ctrl = (cps_layer_ctrl & 0xFu) | TABLE16(stage_layer_control_set_data, (uint32_t)(int16_t)offset);
 	obj_pri = TABLE16(stage_layer_control_set_obj_pri, (uint32_t)(int16_t)offset);
@@ -751,6 +773,21 @@ uint32_t stage_camera_load(uint32_t stage_x4)
 	const uint16_t stage = stage_number;
 	set_low_word(stage_x4, stage);
 	set_low_word(stage_x4, stage_x4 << 2);
+	stage_pack_stage_changed(stage);
+	if (stage_pack_is(stage))
+	{
+		/* the stage made outside the ROM: its record (its tiles and windows put in place above) */
+		const uint16_t *record = stage_pack_camera();
+
+		stage_cam_x0 = record[0];
+		stage_cam_y0 = record[1];
+		screen_x = record[2];
+		screen_y = record[3];
+		stage_cam_x1 = record[4];
+		stage_cam_y1 = record[5];
+		cycles(198);
+		return stage_x4;
+	}
 	const uint16_t offset = (uint16_t)(((uint32_t)stage << 3) + stage_x4);
 	stage_cam_x0 = TABLE16(stage_camera_load_data, (uint32_t)(int16_t)offset);
 	stage_cam_y0 = TABLE16(stage_camera_load_stage_cam_y0, (uint32_t)(int16_t)offset);
@@ -765,6 +802,19 @@ uint32_t stage_camera_load(uint32_t stage_x4)
 /* Loads the stage's bounds and its ground's y. */
 void stage_bounds_load(void)
 {
+	if (stage_pack_is(stage_number))
+	{
+		/* the stage made outside the ROM: its bounds and its ground's y */
+		const uint16_t *bounds = stage_pack_bounds();
+
+		stage_bound_x_min = bounds[0];
+		stage_bound_x_max = bounds[1];
+		stage_bound_y_min = bounds[2];
+		stage_bound_y_max = bounds[3];
+		stage_ground_y = bounds[4];
+		cycles(182);
+		return;
+	}
 	const uint16_t offset = (uint16_t)((uint32_t)stage_number << 3);
 	stage_bound_x_min = TABLE16(stage_bounds_load_data, (uint32_t)(int16_t)offset);
 	stage_bound_x_max = TABLE16(stage_bounds_load_stage_bound_x_max, (uint32_t)(int16_t)offset);
@@ -778,6 +828,20 @@ void stage_bounds_load(void)
 void stage_plane_params_set(void)
 {
 	const uint16_t stage = stage_number;
+	if (stage_pack_is(stage))
+	{
+		/* the stage made outside the ROM: its follow dispatch ids */
+		const uint8_t *params = stage_pack_plane();
+
+		layer_a_x_dispatch = params[0];
+		layer_a_y_dispatch = params[1];
+		camera_x_dispatch = params[2];
+		camera_y_dispatch = params[3];
+		layer_b_x_dispatch = params[4];
+		layer_b_y_dispatch = params[5];
+		cycles(190);
+		return;
+	}
 	const uint16_t offset = (uint16_t)(stage * 2u + ((uint32_t)stage << 2));
 	layer_a_x_dispatch = TABLE8(stage_plane_params_set_data, (uint32_t)(int16_t)offset);
 	layer_a_y_dispatch = TABLE8(stage_plane_params_set_layer_a_y_dispatch, (uint32_t)(int16_t)offset);
@@ -792,6 +856,16 @@ void stage_plane_params_set(void)
    0x106, which stays). */
 void stage_row_scroll_offset_set(void)
 {
+	if (stage_pack_is(stage_number_shown))
+	{
+		/* the stage made outside the ROM: the neutral row scroll offset */
+		const uint16_t offset = stage_pack_rowscroll();
+
+		cycles(54);
+		io_write16(IO_804152, offset);
+		cycles(32);
+		return;
+	}
 	uint16_t offset = TABLE16(stage_row_scroll_offset_set_data, (uint32_t)(int16_t)(stage_number_shown * 2u));
 	cycles((offset == 0x106u) ? 56 : 54);
 	if (offset != 0x106u)
@@ -1326,6 +1400,8 @@ uint32_t tile_column_set_wide(uint16_t x, uint16_t y, ram_ptr<struct camera> cam
    with the final run copied (the original's D0). 'rows_put' low word left with the rows done (the original's D3). */
 void tile_column_last(uint8_t y, uint32_t first_entry, uint32_t first_block, ram_ptr<struct camera> camera, uint32_t &last_run, uint32_t &block_offset, uint32_t &rows_put)
 {
+	if (stage_pack_windows_held())
+		return;    /* the packed stage's windows are written whole */
 	uint32_t dest = first_entry;
 	uint32_t run = (~y & 0xE0u) >> 5;
 	uint16_t rows_done = (uint16_t)run;
@@ -1432,6 +1508,8 @@ uint32_t tile_column_next(ram_ptr<struct camera> camera, uint32_t &plane_at)
    done (the original's D3). */
 uint32_t tile_column_b(uint8_t y, uint32_t dest, uint32_t first_block, ram_ptr<struct camera> camera, uint32_t &rows_put)
 {
+	if (stage_pack_windows_held())
+		return 0;    /* the packed stage's windows are written whole */
 	uint32_t page_bits = 0;
 	uint16_t run = (~y & 0xF0u) >> 4;
 	uint16_t rows_done = run;
@@ -1487,6 +1565,8 @@ void tile_column_b_next(ram_ptr<struct camera> camera, uint32_t &page_bits, uint
    'rows_put' the rows of the column put, in its low word (the original's D3). */
 uint32_t tile_column_c(uint8_t y, uint32_t dest, uint32_t first_block, ram_ptr<struct camera> camera, uint32_t &plane_page, uint32_t &rows_put)
 {
+	if (stage_pack_windows_held())
+		return 0;    /* the packed stage's windows are written whole */
 	const uint16_t first_run = (~y & 0xE0u) >> 5;
 	uint16_t rows_done = first_run;
 	uint32_t source = 0, run = 0, ignored = 0, ignored_2 = 0;
@@ -1606,7 +1686,7 @@ void camera_state_layer_c(uint32_t &last_value, uint32_t &row_count, uint32_t &s
 void row_scroll_layer_start(void)
 {
 	row_scroll_state += 2u;
-	const uint16_t stage_x2 = (uint16_t)(stage_number * 2u);
+	const uint16_t stage_x2 = (uint16_t)(stage_pack_row(stage_number) * 2u);
 	row_scroll_pivot_x = TABLE16(row_scroll_layer_start_data, (uint32_t)(int16_t)stage_x2);
 	row_scroll_slope = TABLE16(row_scroll_layer_start_row_scroll_slope, (uint32_t)(int16_t)stage_x2);
 	row_scroll_first_row = TABLE16(row_scroll_layer_start_row_scroll_first_row, (uint32_t)(int16_t)stage_x2);
@@ -1675,6 +1755,20 @@ void row_scroll_buffer_step(uint32_t &last_value, uint32_t &row_count, uint32_t 
 	const uint32_t last_x_address = row_scroll_flip();
 	const uint16_t x = screen_x;
 	const uint16_t stage = stage_number;
+	if (stage_pack_is(stage))
+	{
+		/* the stage made outside the ROM: each row of the buffer its depth factor's way from the plane's own
+		   scroll, by the camera's distance from the middle of its travel (all at the plane's own, flat, for a pack
+		   without factors; written every frame: the four buffers' kept x's are the stage before's), and layer B's
+		   x the main camera's */
+		const int16_t from_middle = (int16_t)(x - STAGE_PACK_MIDDLE_X);
+		for (uint32_t row = 0; row < 0x400u; row++)
+			io_write16(row_scroll_ptr + row * 2u, stage_pack_row_scroll(row, from_middle));
+		layer_b_scroll_accum = 0u;
+		layer_a_scroll_accum = 0u;
+		cycles(222);
+		return;
+	}
 	cycles((stage == STAGE_CAMMY) ? 224 : 222);
 	if (stage != STAGE_CAMMY)
 	{

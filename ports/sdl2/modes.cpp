@@ -37,6 +37,7 @@
 #include "modes.h"
 
 #include "board_io.h"
+#include "controls.h"
 #include "frontend.h"
 #include "match_rules.h"
 #include "settings.h"
@@ -60,7 +61,8 @@
 
 enum
 {
-	MENU_ARCADE, MENU_VERSUS, MENU_TRAINING, MENU_ONLINE, MENU_REPLAYS, MENU_COLOURS, MENU_OPTIONS, MENU_ROWS
+	MENU_ARCADE, MENU_VERSUS, MENU_SHADOW_BATTLE, MENU_TRAINING, MENU_ONLINE, MENU_REPLAYS, MENU_COLOURS,
+	MENU_OPTIONS, MENU_ROWS
 };
 
 static game_mode mode = MODE_NONE;
@@ -71,7 +73,7 @@ static bool joining;                  /* the mode's Start presses, until its pla
 static int join_frames;
 static bool was_in_play;              /* somebody was in play since the mode began */
 static uint16_t last_menu_pad;        /* the menu's controls last frame, for their edges */
-static bool options_wanted, online_wanted, replays_wanted, colours_wanted, enter_key;
+static bool options_wanted, online_wanted, replays_wanted, colours_wanted, shadow_battle_wanted, enter_key;
 static bool disabled;
 static match_rules_state versus_rules;    /* VS Mode's: the online match's rules (match_rules.h) */
 static bool leave_wanted;              /* the options' Restart or Exit to main menu */
@@ -202,6 +204,8 @@ static void choose(void)
 		replays_wanted = true;
 	else if (row == MENU_COLOURS)
 		colours_wanted = true;
+	else if (row == MENU_SHADOW_BATTLE)
+		shadow_battle_wanted = true;
 	else
 		begin(row == MENU_ARCADE ? MODE_ARCADE : row == MENU_VERSUS ? MODE_VERSUS : MODE_TRAINING);
 }
@@ -236,7 +240,8 @@ static void menu_frame(void)
 		row = (row + menu_rows() - 1) % menu_rows();
 	if (pressed & PAD_DOWN)
 		row = (row + 1) % menu_rows();
-	if ((pressed & (PAD_START | PAD_LP)) || enter_key)
+	/* (Start, Enter, or the controllers' menu choice: Cross or A, as every menu has it) */
+	if ((controls_menu_actions() & MENU_CHOOSE) || (pressed & PAD_START) || enter_key)
 		choose();
 	enter_key = false;
 }
@@ -438,6 +443,14 @@ bool modes_take_online(void)
 	return taken;
 }
 
+bool modes_take_shadow_battle(void)
+{
+	const bool taken = shadow_battle_wanted;
+
+	shadow_battle_wanted = false;
+	return taken;
+}
+
 bool modes_take_colour_editor(void)
 {
 	const bool taken = colours_wanted;
@@ -513,8 +526,8 @@ void modes_enable(bool on)
 
 void modes_draw(void)
 {
-	static const char *const names[MENU_ROWS] = { "ARCADE MODE", "VS MODE", "TRAINING MODE", "ONLINE", "REPLAYS", "COLOUR EDITOR",
-		"OPTIONS" };
+	static const char *const names[MENU_ROWS] = { "ARCADE MODE", "VS MODE", "AI BATTLE", "TRAINING MODE",
+		"ONLINE", "REPLAYS", "COLOUR EDITOR", "OPTIONS" };
 	static const SDL_Color normal = { 220, 220, 220, 255 }, chosen = { 255, 210, 40, 255 };
 	int out_width = 0, out_height = 0, scale, line, top;
 

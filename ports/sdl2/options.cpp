@@ -21,7 +21,8 @@
  *                  as the desktop has it, borderless), the window's size or the full screen's mode, the
  *                  picture's shape (the arcade monitor's 4:3, or square pixels), each applied as it changes; the
  *                  renderer (display.h: Auto, Vulkan or SDL's, from the next start), the game's shader (sharp,
- *                  nearest, scanlines, CRT, Jinc2, MMPX) and the presenting (low latency or vsync, Vulkan's)
+ *                  nearest, scanlines, CRT, Jinc2, MMPX, Tube), the presenting (low latency or vsync, Vulkan's),
+ *                  the menu font, and the stage fixes (game/video.h: Ryu's stage's corners; off unless chosen)
  *      SOUND       the board the sound program runs on (sound/board.h): the sequencer, or the Z80's timing;
  *                  from the next start (the board runs from the game's start); the attract's sound; Music
  *      MUSIC       custom music (soundtrack.h, music.ini): the mode (Original, Custom or Mute), what a stage whose
@@ -38,8 +39,8 @@
  *                  input bound to one control is taken from the player's others (a key from the other
  *                  player's too: one key cannot be both players')
  *    The keyboard's arrows, Enter and Escape move through them, or either player's game controller as its bindings
- *    have it (controls.h's menu actions: the stick, Light Punch or Kick to choose, Medium Punch or Kick or Select
- *    to go back); Escape (or Start, or Guide) on the first page goes back to the game. The settings are saved when the screen closes.
+ *    have it (controls.h's menu actions: the stick, the controller's Cross or A to choose, Circle or B to go
+ *    back); Escape (or Start, or Guide) on the first page goes back to the game. The settings are saved when the screen closes.
  */
 #include "options.h"
 
@@ -48,6 +49,8 @@
 #include "settings.h"
 #include "shadow.h"
 #include "soundtrack.h"
+
+#include "game/video.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -66,13 +69,14 @@ enum
 enum
 {
 	GAME_TURBO, GAME_DIFFICULTY, GAME_AI_REACTION, GAME_TIMING, GAME_FRAME_DELAY, GAME_RUNAHEAD, GAME_COUNTDOWN,
-	GAME_SELECT_TIME, GAME_BOOT, GAME_LADDER, GAME_SHADOW, GAME_UPDATES, GAME_BACK,
+	GAME_SELECT_TIME, GAME_BOOT, GAME_LADDER, GAME_SHADOW_PROFILE, GAME_SHADOW_REACTION, GAME_SHADOW_SURPRISE, GAME_SHADOW_READOUT,
+	GAME_UPDATES, GAME_BACK,
 	GAME_ROWS
 };
 enum
 {
 	GRAPHICS_DISPLAY, GRAPHICS_RESOLUTION, GRAPHICS_ASPECT, GRAPHICS_INTEGER, GRAPHICS_RENDERER, GRAPHICS_SHADER, GRAPHICS_PRESENT,
-	GRAPHICS_FONT, GRAPHICS_BACK, GRAPHICS_ROWS
+	GRAPHICS_FONT, GRAPHICS_STAGE_FIXES, GRAPHICS_BACK, GRAPHICS_ROWS
 };
 enum
 {
@@ -305,6 +309,11 @@ static void step_graphics(int step)
 		frontend_load_fonts();
 		changed = true;
 		return;
+	case GRAPHICS_STAGE_FIXES:
+		port_settings.stage_fixes = !port_settings.stage_fixes;
+		video_stage_fixes(port_settings.stage_fixes);
+		changed = true;
+		return;
 	default:
 		return;
 	}
@@ -335,8 +344,30 @@ static void step_game(int step)
 		port_settings.skip_boot = !port_settings.skip_boot;
 	else if (row == GAME_LADDER)
 		port_settings.random_ladder = !port_settings.random_ladder;
-	else if (row == GAME_SHADOW)
-		port_settings.shadow = (port_settings.shadow + step + SHADOW_CHOICES) % SHADOW_CHOICES;
+	else if (row == GAME_SHADOW_PROFILE)
+	{
+		/* (the profiles there are, in their order) */
+		char names[SHADOW_PROFILES_MOST][SHADOW_PROFILE_SIZE];
+		const int count = shadow_profiles(names, SHADOW_PROFILES_MOST);
+		char *chosen = port_settings.shadow_profile;
+		const int own = 0;
+		int at = 0;
+
+		for (int index = 0; index < count; index++)
+			if (!strcmp(names[index], chosen))
+				at = index + own;
+		at = (at + step + count + own) % (count + own);
+		if (at < own)
+			chosen[0] = '\0';
+		else
+			snprintf(chosen, SHADOW_PROFILE_SIZE, "%s", names[at - own]);
+	}
+	else if (row == GAME_SHADOW_REACTION)
+		port_settings.shadow_reaction = (port_settings.shadow_reaction + step * 4 + 32) % 32;
+	else if (row == GAME_SHADOW_SURPRISE)
+		port_settings.shadow_surprise = (port_settings.shadow_surprise + step * 10 + 110) % 110;
+	else if (row == GAME_SHADOW_READOUT)
+		port_settings.shadow_readout = !port_settings.shadow_readout;
 	else if (row == GAME_UPDATES)
 		port_settings.update_check = !port_settings.update_check;
 	else
@@ -786,7 +817,7 @@ static void menu_actions(void)
 
 	if (configuring == CONFIGURE_KEEP)
 	{
-		/* Accept or Reset: the directions move between them, Light Punch or Kick chooses; Start and Select do
+		/* Accept or Reset: the directions move between them, Cross or A chooses; Start and Select do
 		   not close the screen here */
 		actions = controls_menu_actions();
 		if (actions & (MENU_UP | MENU_DOWN | MENU_LEFT | MENU_RIGHT))
@@ -957,8 +988,13 @@ static void draw_game(void)
 		true, 45);
 	option_row(&place, GAME_BOOT, "Boot screens", port_settings.skip_boot ? "Skip" : "Show", true, 45);
 	option_row(&place, GAME_LADDER, "Arcade order", port_settings.random_ladder ? "Random" : "Original", true, 45);
-	option_row(&place, GAME_SHADOW, "VS Mode Shadow", port_settings.shadow == SHADOW_PLAYER2 ? "Player 2"
-		: port_settings.shadow == SHADOW_BOTH ? "Both players" : "Off", true, 45);
+	option_row(&place, GAME_SHADOW_PROFILE, "Shadow profile", port_settings.shadow_profile, true, 45);
+	char shadow_reaction[24], shadow_surprise[24];
+	snprintf(shadow_reaction, sizeof(shadow_reaction), "%d frames", port_settings.shadow_reaction);
+	snprintf(shadow_surprise, sizeof(shadow_surprise), "%d%%", port_settings.shadow_surprise);
+	option_row(&place, GAME_SHADOW_REACTION, "Shadow reaction", shadow_reaction, true, 45);
+	option_row(&place, GAME_SHADOW_SURPRISE, "Shadow surprise", shadow_surprise, true, 45);
+	option_row(&place, GAME_SHADOW_READOUT, "Shadow readout", port_settings.shadow_readout ? "On" : "Off", true, 45);
 	option_row(&place, GAME_UPDATES, "Check for updates", port_settings.update_check ? "On" : "Off", true, 45);
 	plain_row(&place, GAME_BACK, "Back");
 	centred(&place, row == GAME_TURBO ? "The speed: from the next match (Free select: the players choose it)"
@@ -971,7 +1007,10 @@ static void draw_game(void)
 		: row == GAME_SELECT_TIME ? "60 seconds: longer to choose a character, the game's 25 else (online: the host's)"
 		: row == GAME_BOOT ? "Skip: the checks and the warning unseen, straight to the attract"
 		: row == GAME_LADDER ? "Random: the first eight opponents at random, no mirror match; then the bosses"
-		: row == GAME_SHADOW ? "The Shadow plays as you have played (it learns whenever you play): VS Mode's sides"
+		: row == GAME_SHADOW_PROFILE ? "What your play is learnt into: a folder under shadow (copy a friend's there to fight it)"
+		: row == GAME_SHADOW_REACTION ? "How late the Shadow sees what the opponent does (8 is a person's; a profile.ini may say)"
+		: row == GAME_SHADOW_SURPRISE ? "How often it does something other than its best choice, not to be read"
+		: row == GAME_SHADOW_READOUT ? "Over the match: what the Shadow chose, from how many situations, and why"
 		: row == GAME_UPDATES ? "Once a day, GitHub asked for the latest release: a newer one shown on the title menu"
 		: "Free play is always on",
 		place.top + (GAME_ROWS + 1) * place.line, dim);
@@ -1001,6 +1040,7 @@ static void draw_graphics(void)
 		vulkan || port_settings.shader <= DISPLAY_NEAREST, 50);
 	option_row(&place, GRAPHICS_PRESENT, "Presenting", display_present_name(port_settings.present), vulkan, 50);
 	option_row(&place, GRAPHICS_FONT, "Menu font", settings_menu_font_name(port_settings.menu_font), true, 50);
+	option_row(&place, GRAPHICS_STAGE_FIXES, "Stage fixes", port_settings.stage_fixes ? "On" : "Off", true, 50);
 	plain_row(&place, GRAPHICS_BACK, "Back");
 	char hint[96];
 	if (row == GRAPHICS_RENDERER)
@@ -1018,6 +1058,9 @@ static void draw_graphics(void)
 	else if (row == GRAPHICS_FONT)
 		snprintf(hint, sizeof(hint), port_settings.menu_font == MENU_FONT_GAME ? "The arcade's own letters"
 			: "The window's own letters");
+	else if (row == GRAPHICS_STAGE_FIXES)
+		snprintf(hint, sizeof(hint), port_settings.stage_fixes ? "Ryu's stage: the navy blocks at its corners filled in"
+			: "The stages as the arcade draws them");
 	else if (row == GRAPHICS_PRESENT)
 		snprintf(hint, sizeof(hint), vulkan ? "Low latency: no waiting for the screen, no tearing"
 			: "Presenting is the Vulkan renderer's");

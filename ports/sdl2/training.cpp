@@ -10,9 +10,10 @@
  *    fast-forwarded, until both are in and the select is up. Player 1 then chooses both characters from its own
  *    controls: once player 1's choice is made, its stick, buttons and Start work player 2's cursor (what was held
  *    as player 1 chose is passed on only once let go, or the button that chose for player 1 would choose for
- *    player 2 at once). The match is fought on the stage the panel names, Cammy's to begin with: its id is put in
- *    the ladder's entry the game walks to while the choice is made, so the game's own walk takes it (the plane's
- *    flight included), and in the stage word once the walk is done. The clock is held for the whole session.
+ *    player 2 at once). The match is fought on the stage the panel names, Cammy's to begin with (or the stage
+ *    pack's, game/stage_pack.h, when one was found and the panel names it): its id is put in the ladder's entry the
+ *    game walks to while the choice is made, so the game's own walk takes it (the plane's flight included), and in
+ *    the stage word once the walk is done. The clock is held for the whole session.
  *
  *    In a match, player 1's Start pauses the game under the panel, its options in seven tabs (after Street Fighter
  *    6's training menu); up and down the rows, left and right a value, Tab or Heavy Punch / Heavy Kick the tabs:
@@ -23,7 +24,10 @@
  *                          standing or crouching in the fight, the pool fills again. Turned off, both lives go back to
  *                          a full 144
  *        Infinite super meter  the super meter full after every frame
- *        Stage             the stage of the next match (from the next character choice), or the ladder's own
+ *        Stage             the stage of the next match, or the ladder's own, or the stage pack's (game/stage_pack.h;
+ *                          Cammy's when none was found). Changed in a match to another stage than the one fought on,
+ *                          it is loaded as the panel closes: the match from its start on it, the same characters, as
+ *                          VS Mode's rematch does it (match_rules.cpp: the VS screen left out, the load covered)
  *        Music             the stage's, or another stage's (or Akuma's): from the round's opening (game/music.h's
  *                          hook in the game's own choice), and at once when it is changed in a match
  *        Position reset    in a match, player 1's Select let go puts both players back: where the round started, or
@@ -69,6 +73,8 @@
  */
 #include "training.h"
 
+#include "game/stage_pack.h"
+
 #include "board_io.h"
 #include "training_aids.h"
 #include "controls.h"
@@ -87,6 +93,8 @@
 #define PRESS_PERIOD      16
 #define CAMMY_STAGE       TRAINING_CAMMY_STAGE    /* (training.h's) */
 #define STAGES            16
+#define STAGE_PACK_WORD   (STAGES + 1)    /* the panel's Stage after the 16: the stage pack's (GAME_STAGE_PACK_ID) */
+#define SELECT_REFERENCE_STAGE 0x03       /* Guile's: the stage the packed one is walked to in the select (its rows) */
 #define MATCH_RUNNING     0x0A        /* curr_gamestate while a round is fought */
 #define SELECT_CHOOSING   2
 #define SELECT_AFTER      4
@@ -147,6 +155,12 @@ static int &state_slot = options.state_slot;
 static int &state_shortcuts = options.state_shortcuts;
 static int recording_mode;
 static bool round_one_kept, match_decided;    /* (the match's first round's state kept; a match won) */
+/* the stage changed in the panel being loaded: the match from its start, each player's choice put back meanwhile
+   (character, colour, old, Akuma, human, formerly human: match_rules.cpp's fields) and the sides */
+static bool stage_reloading, stage_reload_ok;
+static int stage_cover_frames;
+static uint8_t reload_choice[2][6], reload_sides;
+static const uint32_t reload_fields[6] = { 0x391u, 0x3B1u, 0x3B6u, 0x3BDu, 0x38Eu, 0x3AEu };
 static bool round_one_loading;                /* (the first round's state asked back: its lives to set after) */
 static int &music = options.music;
 static int &cornered = options.cornered;
@@ -167,7 +181,7 @@ static void hold_options(void)
 {
 	hold(&infinite_health, 2);
 	hold(&infinite_meter, 2);
-	hold(&stage, STAGES + 1);
+	hold(&stage, STAGE_PACK_WORD + 1);
 	hold(&music, STAGES + 2);
 	hold(&cornered, 2);
 	hold(&dummy_action, ACTIONS_DUMMY);
@@ -183,6 +197,16 @@ static void hold_options(void)
 }
 
 static void page_load(void);
+
+/* SSF2T_TRAINING_STAGE, for the tests: the panel's Stage for the session over the settings' (0 the ladder's, 1-16
+   the ROM's stages' ids + 1, 17 the stage pack's) */
+static void stage_from_env(void)
+{
+	const char *wanted = getenv("SSF2T_TRAINING_STAGE");
+
+	if (wanted && *wanted)
+		stage = SDL_clamp(atoi(wanted), 0, STAGE_PACK_WORD);
+}
 
 /* The panel's values into what the aids work by */
 static void sync_choices(void)
@@ -374,12 +398,13 @@ static uint16_t select_frame(uint16_t p1, uint16_t last)
 void training_start(void)
 {
 	hold_options();    /* (the settings' own: what a file holds may not be a row's) */
+	stage_from_env();
 	recording_mode = RECORDING_OFF;    /* (the session's own: its slots hold nothing yet) */
 	active = booting = true;
 	boot_frames = 0;
 	resetting = RESET_NONE;
 	select_held = false;
-	round_one_kept = match_decided = false;
+	round_one_kept = match_decided = stage_reloading = false;
 	game_music_hook = music_choice;
 	game_life_bar_hook = life_bar_hold;
 	choosing_two = panel_wanted = restart_wanted = false;
@@ -459,25 +484,107 @@ static void choose_both(void)
 	pad_write(0, (uint16_t)(pad_read(0) & (PAD_START | PAD_COIN)));
 }
 
+/* Whether the panel names the stage pack (its last word), and there is one to load */
+static bool stage_packed(void)
+{
+	return stage == STAGE_PACK_WORD && game_stage_pack_available();
+}
+
+/* The panel's stage word as the game's stage id: the stage pack's for its last word (Cammy's when no pack was found:
+   the game has no stage there), else the character's stage */
+static uint16_t stage_id(void)
+{
+	if (stage == STAGE_PACK_WORD)
+		return stage_packed() ? GAME_STAGE_PACK_ID : CAMMY_STAGE;
+	return (uint16_t)(stage - 1);
+}
+
 /* The panel's stage: in the ladder's entry the game walks to while the choice is made, and in the stage word
    once it has walked */
 static void choose_stage(void)
 {
 	const uint8_t state = ram8(RAM_SELECT_STATE);
-	const uint16_t wanted = (uint16_t)(stage - 1);
+	const uint16_t wanted = stage_id();
 
 	if (stage == 0)
 		return;
+	/* (the select screen indexes the stage's own tables by its ladder's entry -- the previews it spawns -- so a
+	   stage the ROM has no rows for is walked to as the reference stage and put in the stage word only once the
+	   walk is done) */
+	const uint16_t walked = stage_packed() ? SELECT_REFERENCE_STAGE : wanted;
+
 	if (state == SELECT_CHOOSING || (state == SELECT_AFTER && ram8(RAM_SELECT_POST_STEP) == 0))
-		set_ram16(RAM_LADDER + 2u * ram16(RAM_LADDER_INDEX), wanted);
+		set_ram16(RAM_LADDER + 2u * ram16(RAM_LADDER_INDEX), walked);
 	else if ((state == SELECT_AFTER || state == SELECT_FINISH) && !matching())
 		set_ram16(RAM_STAGE_NUMBER, wanted);
 }
 
+/* ---- the stage changed in a match ---- */
+
+#define RAM_PLAYER_SIDES     0xFF82E5u
+#define RAM_GAME_TIMER_B     0xFF800Eu
+#define RAM_GAME_STEP_C      0xFF8010u
+#define SCENE_SUBSTEP_MATCH  4
+#define GS_VERSUS            0x02
+#define GS_STAGE_LOAD        0x04
+#define GS_STAGE_LOAD_SPAWN  4        /* (its step that starts the task loading the stage) */
+#define STAGE_COVER_FRAMES   20       /* (match_rules.h's MATCH_RULES_COVER_FRAMES) */
+
+static void put_choices_back(void)
+{
+	for (int player = 0; player < 2; player++)
+		for (int field = 0; field < 6; field++)
+			set_ram8(player_field(player, reload_fields[field]), reload_choice[player][field]);
+	set_ram8(RAM_PLAYER_SIDES, reload_sides);
+}
+
+/* The panel's stage, when it names one and the match is fought on another: the match's start entered again (its
+   reset), as VS Mode's rematch does (match_rules.cpp's enter_match_again), with the choices kept to put back */
+static void reload_stage_if_changed(void)
+{
+	if (!matching() || stage == 0 || state_request || ram16(RAM_STAGE_NUMBER) == stage_id())
+		return;
+	for (int player = 0; player < 2; player++)
+		for (int field = 0; field < 6; field++)
+			reload_choice[player][field] = ram8(player_field(player, reload_fields[field]));
+	reload_sides = ram8(RAM_PLAYER_SIDES);
+	set_ram16(RAM_SCENE_SUBSTEP, SCENE_SUBSTEP_MATCH);
+	set_ram16(RAM_CURR_GAMESTATE, 0);
+	set_ram16(RAM_SCENE_WORD_C, 0);
+	set_ram16(RAM_GAME_STEP_C, 0);
+	set_ram16(RAM_STAGE_NUMBER, stage_id());
+	stage_reloading = true;
+	resetting = RESET_NONE;
+	match_decided = false;
+}
+
+/* A frame of the reload: the choices and the stage kept, the VS screen and the step after it left out (straight to
+   the stage's own start), until the new match's first round is fought; the players' controls let alone meanwhile */
+static void stage_reload_frame(void)
+{
+	const uint16_t gamestate = ram16(RAM_CURR_GAMESTATE);
+
+	pad_write(0, 0);
+	pad_write(1, 0);
+	put_choices_back();
+	set_ram16(RAM_STAGE_NUMBER, stage_id());
+	if (gamestate == GS_VERSUS)
+	{
+		set_ram16(RAM_CURR_GAMESTATE, GS_STAGE_LOAD);
+		set_ram16(RAM_SCENE_WORD_C, GS_STAGE_LOAD_SPAWN);
+		set_ram16(RAM_GAME_TIMER_B, 1);
+		set_ram16(RAM_GAME_STEP_C, 0);
+	}
+	if (gamestate == MATCH_RUNNING)
+		stage_reloading = false;
+}
+
 /* The play scene entered again: the scene word to 0, so that the game enters the play scene again itself, the
-   select's own steps to 0, and both players' choice flags cleared, so that both are asked again */
+   select's own steps to 0, and both players' choice flags cleared, so that both are asked again; the screen faded
+   out first, as the game's own way to the select leaves it (board_io.h), or the select's fade in stops dark */
 static void back_to_select(void)
 {
+	screen_faded_out();
 	set_ram16(RAM_SCENE, 0);
 	set_ram16(RAM_SCENE_SUBSTEP, 0);
 	set_ram16(RAM_CURR_GAMESTATE, 0);
@@ -621,6 +728,8 @@ void training_frame(void)
 	else
 		choosing_two = false;
 	choose_stage();
+	if (stage_reloading)
+		stage_reload_frame();
 	/* (a test aid: player 2's choice its old version or Akuma, written as the rematch writes it) */
 	if (getenv("SSF2T_PROBE_VERSION") && !matching() && ram8(player_field(1, PLAYER_SELECT_CHOSEN)))
 	{
@@ -716,6 +825,16 @@ void training_frame(void)
 
 void training_draw(SDL_Rect place)
 {
+	/* (the stage changed in the panel: its load taken to black, as VS Mode's rematch has it, main.cpp) */
+	if (active && stage_reloading && ram16(RAM_CURR_GAMESTATE) == GS_STAGE_LOAD)
+	{
+		const SDL_Color black = { 0, 0, 0, (Uint8)(255 * SDL_min(++stage_cover_frames, STAGE_COVER_FRAMES)
+			/ STAGE_COVER_FRAMES) };
+
+		display_fill(place, black);
+	}
+	else
+		stage_cover_frames = 0;
 	if (active && !booting && matching())
 		aids_draw(&aids, place);
 }
@@ -779,8 +898,9 @@ typedef struct
 } panel_tab;
 
 static const char *const off_on[2] = { "Off", "On" };
-static const char *const stage_words[STAGES + 1] = { "The ladder's", "Ryu", "E. Honda", "Blanka", "Guile", "Ken",
-	"Chun-Li", "Zangief", "Dhalsim", "M. Bison", "Sagat", "Balrog", "Vega", "Cammy", "T. Hawk", "Fei Long", "Dee Jay" };
+static const char *const stage_words[STAGE_PACK_WORD + 1] = { "The ladder's", "Ryu", "E. Honda", "Blanka", "Guile", "Ken",
+	"Chun-Li", "Zangief", "Dhalsim", "M. Bison", "Sagat", "Balrog", "Vega", "Cammy", "T. Hawk", "Fei Long", "Dee Jay",
+	"Stage pack" };
 static const char *const action_words[ACTIONS_DUMMY] = { "Player 2", "Stand", "Crouch", "Jump", "Walk forward",
 	"Walk back" };
 static const char *const recording_words[RECORDINGS] = { "Off", "Record", "Replay", "Replay any" };
@@ -800,7 +920,7 @@ static panel_tab tabs[] = {
 		{ "Resume", ROW_ACTION, NULL, 0, NULL, DO_RESUME, "Start or Escape goes back to the match" },
 		{ "Infinite health", ROW_VALUE, &infinite_health, 2, NULL, 0, "The life fills again three seconds after a hit" },
 		{ "Infinite super meter", ROW_VALUE, &infinite_meter, 2, NULL, 0, "The super meter full after every frame" },
-		{ "Stage", ROW_VALUE, &stage, STAGES + 1, stage_words, 0, "From the next character choice" },
+		{ "Stage", ROW_VALUE, &stage, STAGE_PACK_WORD + 1, stage_words, 0, "Another stage than the match's loads as the panel closes" },
 		{ "Music", ROW_VALUE, &music, STAGES + 2, music_words, 0, "Changes at once, and for every round after" },
 		{ "Position reset", ROW_VALUE, &cornered, 2, cornered_words, 0,
 			"Select: the round's start. Select + Left / Right: that corner" },
@@ -1060,10 +1180,12 @@ static void choose(void)
 		break;
 	case DO_SELECT:
 		back_to_select();
+		stage_reload_ok = false;
 		leaving = true;
 		break;
 	case DO_EXIT:
 		restart_wanted = true;
+		stage_reload_ok = false;
 		leaving = true;
 		break;
 	case DO_SAVE:
@@ -1242,6 +1364,7 @@ bool training_panel_run(void)
 	if (chosen_row()->kind == ROW_LATER)
 		move_row(1);
 	leaving = quitting = false;
+	stage_reload_ok = true;
 	controls_menu_reset();    /* (the Start that opened the panel is still down) */
 	while (!leaving && !quitting)
 	{
@@ -1262,5 +1385,7 @@ bool training_panel_run(void)
 	}
 	/* (the Start that closed the panel is still down: it must not open it again) */
 	last_p1 |= PAD_START;
+	if (!quitting && stage_reload_ok)
+		reload_stage_if_changed();
 	return !quitting;
 }

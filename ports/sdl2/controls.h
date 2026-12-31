@@ -52,10 +52,10 @@ uint16_t controls_pad(int player);
 /* The board's inputs all released */
 void controls_release(void);
 
-/* The menus' actions from the players' game controllers, by each player's own bindings (a fightstick's lever as
-   the game reads it, the D-pad or the left stick): the directions, Light Punch or Light Kick to choose, Medium Punch,
-   Medium Kick or Select (the coin) to go back, Heavy Punch or Heavy Kick the menu's other action (unbind) and its
-   next and previous tab, Start.
+/* The menus' actions from the players' game controllers: the directions by each player's own bindings (a
+   fightstick's lever as the game reads it, the D-pad or the left stick); the controller's own bottom face button
+   (Cross, A) to choose and its right one (Circle, B) to go back, whatever the game's bindings; Heavy Punch or Heavy
+   Kick the menu's other action (unbind) and its next and previous tab, Start.
    The keyboard is not in them: the menus take its keys as events */
 enum
 {

@@ -1,0 +1,220 @@
+/*
+ * The page as the arcade's own screens: black, the game's letters (letters.js) at the size of its pixels, and menus
+ * of words, the one hovered or chosen lit in gold. --gp is one of the game's pixels: the screen's width over 384, or
+ * its height over 288 when stretched wider than 4:3. The screen fills the window at 4:3, or all of it stretched.
+ */
+:root {
+	color-scheme: dark;
+	--gp: 2px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+	margin: 0;
+	height: 100%;
+	overflow: hidden;
+	background: #000;
+	color: #fff;
+	/* (before the game's letters are loaded) */
+	font-family: "Courier New", monospace;
+	font-weight: 700;
+	text-transform: uppercase;
+}
+
+button {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-transform: inherit;
+	cursor: pointer;
+}
+
+button:disabled { cursor: wait; opacity: 0.35; }
+button:focus { outline: none; }
+canvas:focus-visible { outline: none; }
+
+[hidden] { display: none !important; }
+
+h1, h2, p { margin: 0; font-size: inherit; font-weight: inherit; }
+
+/* The game's letters: a canvas a line, its pixels kept square */
+canvas.letters {
+	display: block;
+	image-rendering: pixelated;
+	image-rendering: crisp-edges;
+}
+
+.lettered { display: flex; flex-direction: column; align-items: center; }
+button.lettered .lit { display: none; }
+button.lettered:not(:disabled):hover .letters,
+button.lettered:not(:disabled):focus .letters { display: none; }
+button.lettered:not(:disabled):hover .lit,
+button.lettered:not(:disabled):focus .lit { display: block; }
+
+.spoken {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.app {
+	width: 100vw;
+	height: 100vh;
+	height: 100dvh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.screen-wrap {
+	position: relative;
+	container-type: size;
+	width: min(100vw, 100dvh * 4 / 3);
+	height: min(100dvh, 100vw * 3 / 4);
+	overflow: hidden;
+	background: #000;
+}
+
+.stretched .screen-wrap { width: 100vw; height: 100dvh; }
+
+.screen-wrap > * { --gp: min(100cqw / 384, 100cqh / 288); }
+
+#screen {
+	display: block;
+	width: 100%;
+	height: 100%;
+	background: #000;
+	image-rendering: pixelated;
+	image-rendering: crisp-edges;
+}
+
+/* The match wins over the bottom of the game's screen, between the two super meters */
+.hud {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: calc(var(--gp) * 5);
+	z-index: 1;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	gap: calc(var(--gp) * 6);
+	pointer-events: none;
+}
+
+.hud #hud-first { margin-bottom: calc(var(--gp) * 1); }
+
+.overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 8, 0.97);
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: calc(var(--gp) * 6);
+}
+
+.title {
+	display: flex;
+	align-items: center;
+	gap: calc(var(--gp) * 6);
+	margin: calc(var(--gp) * 4) 0;
+}
+
+.double { --gp: min(100cqw / 192, 100cqh / 144); }
+
+.menu {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: calc(var(--gp) * 4);
+	margin: calc(var(--gp) * 8) 0 calc(var(--gp) * 4);
+}
+
+.status { min-height: calc(var(--gp) * 10); }
+
+.stats { border-collapse: collapse; }
+.stats th, .stats td { padding: calc(var(--gp) * 1) calc(var(--gp) * 8); vertical-align: middle; }
+.stats .lettered { display: table-cell; }
+.stats .lettered canvas { margin: 0 auto; }
+.stats tbody th.lettered canvas { margin: 0 0 0 auto; }
+
+.version {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: calc(var(--gp) * 6);
+}
+
+.blink { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { visibility: hidden; } }
+
+/* The controls, on the screen itself */
+.panel {
+	flex-direction: column;
+	gap: calc(var(--gp) * 4);
+	padding: calc(var(--gp) * 10) calc(var(--gp) * 16);
+	background: #000008;
+	z-index: 3;
+}
+
+.pad-row { display: flex; justify-content: center; }
+
+.name-line {
+	display: flex;
+	align-items: center;
+	gap: calc(var(--gp) * 2);
+	min-height: calc(var(--gp) * 18);
+	margin: calc(var(--gp) * 6) 0;
+}
+
+.bindings { border-collapse: collapse; }
+
+.bindings th, .bindings td { padding: calc(var(--gp) * 1) calc(var(--gp) * 6); }
+.bindings th.lettered, .bindings td.lettered { display: table-cell; }
+.bindings th > canvas, .bindings .action-name > canvas { margin: 0; }
+.bindings th:first-child, .bindings .action-name { text-align: left; }
+.bindings th.lettered:first-child canvas, .bindings .action-name canvas { margin-right: auto; }
+.bindings th.lettered:not(:first-child) canvas { margin: 0 auto; }
+
+.binding { width: calc(var(--gp) * 96); }
+
+.note { min-height: calc(var(--gp) * 10); }
+
+.panel-foot {
+	display: flex;
+	gap: calc(var(--gp) * 24);
+	margin-top: calc(var(--gp) * 2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.blink { animation: none; }
+}
+
+/* STATS: the tabs, the AI model shown, and a grid of the game's letters, each column its own width, its letters to
+   its left or right (the letters' own layout centres them) */
+.stats-screen { justify-content: flex-start; gap: calc(var(--gp) * 3); padding: calc(var(--gp) * 8) calc(var(--gp) * 10); }
+.stats-tabs { display: flex; justify-content: center; gap: calc(var(--gp) * 10); }
+.stats-model { align-self: center; }
+.stats-grid { border-collapse: collapse; table-layout: fixed; margin: 0 auto; }
+.stats-grid td { padding: 0 calc(var(--gp) * 4); }
+.stats-grid td .lettered { align-items: flex-start; }
+.stats-grid td.right .lettered { align-items: flex-end; }
+.stats-grid canvas.flag { display: block; margin-top: calc(var(--gp) * -1); image-rendering: auto; }
+.stats-grid.ai td { height: calc(var(--gp) * 17); vertical-align: middle; }    /* (rows alike, large letters or small) */
+.stats-note { align-self: center; }
+.stats-foot { margin-top: auto; align-self: center; }

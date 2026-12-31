@@ -91,6 +91,8 @@ typedef struct
 	display_shader shader;          /* the game pass's */
 	display_present_mode present;   /* (Vulkan) low latency or vsync */
 	menu_font_kind menu_font;       /* the menus' letters: the game's own, or font.bmp */
+	int stage_fixes;   /* Ryu's stage's navy filler at its corners filled from its own tiles (game/video.h); off as
+	                      the arcade draws it */
 	int turbo;         /* the game's speed setting (the service menu's): Turbo 0-3, or 4 the players choose it */
 	int difficulty;    /* the game's difficulty setting, 0-7 (the service menu's 1-8) */
 	int skip_boot;     /* the boot's screens (the checks, the version, the warning) run unseen, to the attract */
@@ -125,7 +127,10 @@ typedef struct
 	int update_check;             /* Check for updates (update_check.h): GitHub asked at most once a day */
 	long long update_checked;     /* when it last was (seconds since 1970), 0 never */
 	char update_latest[24];       /* the latest release it was told ("v0.3.0"), "" none yet */
-	int shadow;                   /* VS Mode's Shadow (shadow.h): 0 off, 1 player 2, 2 both players */
+	char shadow_profile[32];      /* the Shadow's profile: what your play is learnt into ("default") */
+	int shadow_readout;           /* the Shadow's readout over the match (what it chose and why) */
+	int shadow_reaction;          /* the frames the Shadow's view of the opponent is late (8; a profile.ini may say) */
+	int shadow_surprise;          /* the chance in a hundred of another chunk than the best (20; likewise) */
 	char netplay_name[32];        /* the online name: a room's, the other player's in a direct match, and in the replays'
 	                                 file names (24 characters at most; none: Player in a room, P1 or P2 in a replay) */
 	int netplay_room_port;        /* the UDP port a room's game uses (47744; another when it is taken) */

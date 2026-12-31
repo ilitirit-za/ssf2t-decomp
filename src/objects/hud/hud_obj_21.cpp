@@ -199,6 +199,11 @@ void hud_obj_21::palette_load(void)
 	my.menu_step += 2u;
 	const uint32_t row = 0x2F0400u + (int16_t)(((uint32_t)stage_number << 5) << 5);
 	cycles(94);
+	if (stage_pack_is(stage_number))
+	{
+		stage_pack_stage_row_restore();    /* (the stage made outside the ROM: its own row) */
+		return;
+	}
 	palette_row_merge_900c00(row);
 }
 

@@ -23,9 +23,9 @@ Press **player 1's Start** during a match to pause the game and open the panel. 
 |---|---|---|
 | Move between rows | Up, Down | Stick up, down |
 | Change a value | Left, Right | Stick left, right |
-| Choose (run an action, open a reversal's list) | Enter or Space | Light Punch or Light Kick |
+| Choose (run an action, open a reversal's list) | Enter or Space | Cross (A) |
 | Next tab, previous tab | Tab / Shift+Tab, Page Down / Page Up, `]` / `[` | Heavy Punch, Heavy Kick |
-| Back: from a reversal's list to its tab, or from a tab back to the match | Escape or Backspace | Medium Punch, Medium Kick or Select |
+| Back: from a reversal's list to its tab, or from a tab back to the match | Escape or Backspace | Circle (B) |
 | Close the panel and resume, from anywhere in it | Start | Start |
 
 The line under the rows explains the row you are on.

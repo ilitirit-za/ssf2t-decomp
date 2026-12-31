@@ -41,6 +41,7 @@ typedef enum
 	DISPLAY_CRT,          /* a CRT's look: scanlines, a shadow mask, a little glow */
 	DISPLAY_JINC2,        /* a two-lobe windowed Jinc resampler: smooth, the pixels rounded off */
 	DISPLAY_MMPX,         /* MMPX (McGuire and Gagiu): the edges redrawn at twice the size, the frame's colours kept */
+	DISPLAY_TUBE,         /* the tube modelled: the beam's spot, the phosphors, the glass, all of it in light */
 	DISPLAY_SHADERS
 } display_shader;
 

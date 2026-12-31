@@ -96,4 +96,6 @@ extern "C" void game_state_load(const void *from)
 		each.load(in + sizeof(size));
 		in += sizeof(size) + size;
 	}
+	if (game_state_loaded_hook)
+		game_state_loaded_hook();
 }

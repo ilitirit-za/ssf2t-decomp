@@ -282,8 +282,10 @@ static unsigned menu_held_now(void)
 		read_player(player, no_keys, pressed);
 		held |= (pressed[ACTION_UP] ? (unsigned)MENU_UP : 0u) | (pressed[ACTION_DOWN] ? (unsigned)MENU_DOWN : 0u)
 			| (pressed[ACTION_LEFT] ? (unsigned)MENU_LEFT : 0u) | (pressed[ACTION_RIGHT] ? (unsigned)MENU_RIGHT : 0u)
-			| (pressed[ACTION_LP] || pressed[ACTION_LK] ? (unsigned)MENU_CHOOSE : 0u)
-			| (pressed[ACTION_MP] || pressed[ACTION_MK] || pressed[ACTION_COIN] ? (unsigned)MENU_BACK : 0u)
+			/* (choosing and going back by the controller's own buttons, whatever the game's bindings: the bottom
+			   face button, Cross or A, chooses; the right one, Circle or B, goes back) */
+			| (SDL_GameControllerGetButton(controls_player_pad(player), SDL_CONTROLLER_BUTTON_A) ? (unsigned)MENU_CHOOSE : 0u)
+			| (SDL_GameControllerGetButton(controls_player_pad(player), SDL_CONTROLLER_BUTTON_B) ? (unsigned)MENU_BACK : 0u)
 			| (pressed[ACTION_HP] || pressed[ACTION_HK] ? (unsigned)MENU_OTHER : 0u) | (pressed[ACTION_START] ? (unsigned)MENU_START : 0u)
 			| (pressed[ACTION_HK] ? (unsigned)MENU_TAB_PREV : 0u) | (pressed[ACTION_HP] ? (unsigned)MENU_TAB_NEXT : 0u);
 	}

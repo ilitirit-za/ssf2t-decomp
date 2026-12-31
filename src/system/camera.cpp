@@ -3437,7 +3437,9 @@ void stage_pool_objects_alloc(uint32_t &table_offset, ram_ref<struct object> p_o
 	ram_ptr<struct object> object = p_object;
 	uint32_t ignored = 0;
 
-	uint32_t entry = PROGRAM32(stage_pool_objects_alloc_data_ADDRESS + (int16_t)((uint32_t)stage_number << 2));
+	const bool packed = stage_pack_is(stage_number);
+	uint32_t entry = packed ? stage_pack_object_list()
+		: PROGRAM32(stage_pool_objects_alloc_data_ADDRESS + (int16_t)((uint32_t)stage_number << 2));
 	uint16_t count = mem_read16(entry);
 	entry += 2u;
 	cycles((int16_t)count < 0 ? 58 : 56);
@@ -3685,7 +3687,7 @@ void split_object_free(ram_ptr<struct object> object)
    bytes on for each stage (stage_number_shown) and 0x20 for each frame (hitfreeze_counter). */
 uint32_t split_object_frame_ptr(ram_ptr<struct object> object)
 {
-	const uint32_t source = split_object_frame_ptr_data[object->spawn_param] + (int16_t)(((uint32_t)stage_number_shown << 8) << 2) + (uint16_t)((uint32_t)object->hitfreeze_counter << 5);
+	const uint32_t source = split_object_frame_ptr_data[object->spawn_param] + (int16_t)(((uint32_t)stage_pack_row(stage_number_shown) << 8) << 2) + (uint16_t)((uint32_t)object->hitfreeze_counter << 5);
 
 	object->split_source = source;
 	cycles(176);
@@ -4022,6 +4024,8 @@ uint32_t camera_setup_refresh_main(uint32_t &copy_end)
 	cycles(26);
 	layer2_cam_x = screen_x - 0xC0u;
 	layer2_cam_y = screen_y;
+	if (stage_pack_windows_held())
+		return block_offset;    /* the packed stage's windows are written whole at its load */
 	uint32_t target = 0x906000u;
 	uint16_t column = 0u;
 	uint16_t columns = 7u;

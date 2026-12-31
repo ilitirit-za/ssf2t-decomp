@@ -32,6 +32,10 @@ size_t game_state_save(void *into, size_t room);
 /* A state game_state_save wrote, put back */
 void game_state_load(const void *from);
 
+/* Called after a state is put back (NULL: nothing): what the game keeps outside the state (the stage pack's
+   graphics overlay, src/system/stage_pack.cpp) set again for the stage the state has */
+extern void (*game_state_loaded_hook)(void);
+
 #ifdef __cplusplus
 }
 #endif

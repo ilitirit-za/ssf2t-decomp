@@ -133,6 +133,16 @@ beside the game is extracted at its first start. `--rom FOLDER` runs straight fr
 Escape or F1 opens the options (display, sound, controls, game settings). During a game they also have Exit to main
 menu (back to the title menu) and, in Arcade Mode, Restart (Arcade Mode again from the character select).
 
+### Browser build (WebAssembly)
+
+A separate Emscripten build offers one mode: **VS Mode, Ryu against the supplied Neural Ryu, first to 5 or 10 match wins**,
+with **Set Controls** as the only other start-screen choice. It uses the game's software frame on a 2D canvas (or
+WebGL, with `?draw=webgl`), the arcade's cycle timing and 59.64 Hz frame rate, the reduced frame delay, automatic Ryu selection
+on both sides, automatic rematches until one side has the match wins chosen, and a downloadable `.ssf2trp` replay of the
+whole series. See [ports/web/README.md](ports/web/README.md) for the build and run commands. The target is
+`ssf2t_web`; the game data and the Neural Ryu checkpoint are preloaded into the module, and the ROM set is still
+needed only to produce the game data.
+
 ## What the window adds
 
 - **Modes:** Arcade Mode, VS Mode, Training Mode, Online and the Colour Editor from a title menu, always on free
@@ -232,25 +242,49 @@ menu (back to the title menu) and, in Arcade Mode, Restart (Arcade Mode again fr
 - **Replay takeover:** while watching, Enter opens the takeover panel (or 1 and 2 at once): after the Takeover
   countdown (Options, Game: 3 seconds by default, 0 to 10) you play Player 1 or Player 2 from that frame on with
   your controls (either player's bindings), the other side keeps to the replay's inputs while they last. Escape
-  cancels the countdown, or asks whether to end the play. A game controller works the replay by its bindings: Start
-  opens the panel (which can also end the replay), a light attack pauses, Left and Right step; in a panel a light
-  attack chooses and a medium one goes back.
+  cancels the countdown, or asks whether to end the play. A game controller works the replay: Start opens the panel
+  (which can also end the replay), Cross (A) pauses, Left and Right step; in a panel Cross (A) chooses and Circle (B)
+  goes back, as in every menu.
 - **Online name:** the Online screen's Name, for rooms and direct matches alike: shown to the others and used in the
   replays' file names.
 - **Version:** the window's title and the bottom left corner of the title and attract screens show the version and
   build number (`v0.1.0 build 20 (70fad04)`: the latest tag, the commits so far and the commit, with `+` after it
   for a build with changes not committed); a replay records the build that made it.
-- **The Shadow (a prototype):** an opponent that plays as you do, after Killer Instinct's Shadow AI. Whenever a
+- **The Shadow (experimental):** an opponent that plays as you do, after Killer Instinct's Shadow AI. Whenever a
   person plays in Arcade Mode or VS Mode, what they do is kept, cut into short pieces each with the situation it was
-  done in (the distance, both players' heights and what each is doing, a projectile, the room behind, the lives, the
-  meter) and what came of it (the damage dealt and taken in the next second and a half). Options, Game, VS Mode Shadow
-  puts it on player 2 (player 1 chooses both characters) or on both players (each chooses a character it knows):
-  it looks up the situations nearest the one it is in, against this opponent, and does what was done there, mostly
-  what worked best. A special move or super you do is kept whole as well, as you did it: a motion's inputs, or a
-  charge move's whole charge and release, which the Shadow plays back as one action (a charge it holds already is
-  not held again; a super only with a full meter). Against itself it adds nothing new, but what it does is thought better of when it works and
-  worse when it is punished. It is kept in a `shadow` folder beside `settings.ini`, a file for each character
-  against each opponent (`ryu_vs_ken.dat`), the newest 100000 situations each.
+  done in (the distance, both players' heights, what each is doing and how fast each moves, the opponent's attack
+  and where it is, the move each is doing and whether it is starting, out or recovering, both projectiles and how
+  fast each comes, the room behind and each player's distance to their corner, whether either is knocked down or
+  dizzy, the lives, both super meters, how long a stun has left, what was done just before and the two steps
+  before that) and what came of it (the damage dealt and taken while it ran, a
+  projectile's hit to the piece that threw it; an attack guarded, a throw and a knockdown count as damage would). A special move or super is kept whole as well, as you did it. A piece done again in a like situation
+  is counted, not kept twice. Options, Game, **VS Mode Shadow** puts it on player 2 (player 1 chooses both
+  characters) or on both players (each chooses a character it knows): it looks up the situations nearest the one it
+  is in, against this opponent, and does what was done there, the oftener done and the better it went, the sooner.
+  Against itself it adds nothing new, but what it does is thought better of when it works and worse when it is
+  punished. **Shadow profile** names what it learns into and plays by: a folder under `shadow` beside
+  `settings.ini` (`default` to begin with), a file in it for each character against each opponent
+  (`ryu_vs_ken.dat`, the newest 100000 situations each); copy a friend's folder in and **Shadow plays as** has the
+  Shadow play by theirs (player 2's, with both players: theirs against yours). The sides that are yours in a replay
+  you watch (your netplay name's, or `--learn-side 1|2`'s) are learnt from too. **Shadow reaction** is how many
+  frames late it sees what the opponent does (8, a person's), **Shadow surprise** how often it does something other
+  than its best choice; a profile's own `profile.ini` (`reaction=8`, `surprise=20`) overrides them. A charge
+  character keeps its charge between what it does; a reversal recorded in a stun is timed to the stun's end; a
+  character the profile has nothing for borrows the profile's other characters' play. **Shadow readout** shows over
+  the match what each Shadow chose and why, and the log says what specials each did in a round.
+  `shadow_dump FILE.dat [--chunks N]` says what a file holds. A match played elsewhere can be learnt from too:
+  a capture of it (one line a step of what the Shadow reads of the game) is learnt from by `ssf2t --learn-capture
+  FILE`, each side into a profile named after its player where the capture names them, or `--learn-side 1|2` one
+  side and `--profile NAME` a profile of your naming. `ssf2t --replay-capture FILE` turns a replay of the window's
+  into one.
+- **The neural Ryu (experimental):** a network taught by playing itself in the training environment
+  (`runtime/src/env.cpp`), Ryu against Ryu and nothing else. With its file at `neural/ryu_vs_ryu.nrl` beside
+  `settings.ini` (written from a trained policy by the learner's `export.py`), it is the first row of the Shadow
+  Battle screen: Ryu against your Ryu, the network on player 2. It sees the game and acts on it exactly as it did
+  while it was taught (`ssf2t_env --neural FILE` checks that), and a file whose actions are not this build's is
+  refused rather than played wrong. A sample network, `ports/web/neural/ryu-ryu-sample-ai.nrl` (in a release,
+  `samples/neural/`), is the browser build's opponent; copied into that `neural` folder it is a choice of the Shadow
+  Battle screen too.
 - **Check for updates:** at most once a day, as the game starts, GitHub is asked for the latest release (its API,
   over HTTPS: WinHTTP on Windows, libcurl elsewhere when it is installed); a newer one adds a row to the title menu
   ("V0.3.0 AVAILABLE") that opens its page in the browser. Nothing is downloaded or installed. Options, Game, Check for
@@ -259,6 +293,9 @@ menu (back to the title menu) and, in Arcade Mode, Restart (Arcade Mode again fr
 - **Editable tables:** `python3 tools/extract_tables.py assets` writes the program's data tables into
   `assets/tables/` as C arrays; the game reads them back, so a value changed there changes the game. Netplay peers
   whose tables differ do not connect.
+- **QSound songs:** `qsf_player` plays any sound ID in the ROM set, or a native QSound song pack, through
+  the game's own Z80 sound program and QSound chip. [QSound songs](docs/qsf-songs.md) describes the pack,
+  the player, the extracted original Cammy stage theme, and the converted extended example.
 
 ## Gameplay documents
 
@@ -279,9 +316,10 @@ How the game works, read from its logic:
 | `src/` | The decompiled game: the 68000 program (characters, players, objects, scenes, system) and `src/sound/`, the Z80 sound program |
 | `runtime/` | The CPS2 board's model, the ROM set's reader and cipher, the asset loader, the task kernel, save states, the picture and the sound boards |
 | `ports/sdl2/` | The window: display, controls, menus, Training Mode, netplay screens |
+| `ports/web/` | The WebAssembly build: the first-to-five or first-to-ten series, the page, and its source |
 | `netplay/` | The netplay library: rollback engine, spectators, rooms, NAT traversal (no game or SDL code) |
 | `tests/` | Unit tests, and integration tests that need the ROM set |
-| `tools/` | The table extractor and the assets check |
+| `tools/` | The table extractor, the QSound song converter and player, and the assets check |
 | `docs/` | The documents above |
 
 ## Tests

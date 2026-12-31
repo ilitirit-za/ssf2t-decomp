@@ -51,6 +51,9 @@ const struct match_rules_state *modes_versus_rules(void);
 bool modes_in_training(void);
 /* The menu chose Colour Editor: the window opens the colour editor once (and clears it) */
 bool modes_take_colour_editor(void);
+/* The menu chose Shadow Battle: the window opens that screen once (and clears it); a fight chosen there starts
+   VS Mode by modes_choose (shadow_battle.h) */
+bool modes_take_shadow_battle(void);
 /* Free play and these game settings (the service menu's turbo and difficulty) into the work RAM */
 void modes_apply_game_settings(int turbo, int difficulty);
 /* (netplay) VS Mode's joins as a rule of the game's state alone: the missing players' Start into 'in2' */

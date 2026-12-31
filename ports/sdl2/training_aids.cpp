@@ -1294,6 +1294,17 @@ static bool box_of(int player, int list, stage_box *box)
 	return true;
 }
 
+bool aids_attack_box(int player, int *bottom, int *top)
+{
+	stage_box box;
+
+	if (!box_of(player, 3, &box))
+		return false;
+	*bottom = box.y - box.half_height - GROUND_Y;
+	*top = box.y + box.half_height - GROUND_Y;
+	return true;
+}
+
 static int boxes_of(int player, stage_box *boxes)
 {
 	/* the push box first and the attack box last: drawn in that order, the attack box on top */

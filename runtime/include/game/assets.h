@@ -40,6 +40,9 @@ const char *game_assets_write(const char *folder);
    table file) */
 const char *game_assets_load(const char *folder);
 
+/* The folder the data was last loaded from ("" before one load) */
+const char *game_assets_folder(void);
+
 /* The tables the last game_assets_load read from FOLDER/tables, and the bytes of the program they changed */
 game_table_counts game_assets_tables(void);
 

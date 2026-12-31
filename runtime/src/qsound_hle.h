@@ -19,6 +19,7 @@
 
 #include "game/audio_tweaks.h"
 #include "game/data.h"
+#include "game/usage.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -50,6 +51,11 @@ inline uint64_t samples_before(uint64_t cycle)
 }
 
 // ---- the QSound chip: MAME's qsound_hle_device ----
+
+// (game/usage.h's, while recording: each PCM voice's sound last marked whole, by its bank and end, and where it was
+// from; not the chip's own state, which a saved state copies byte for byte)
+inline uint32_t qsound_usage_key[16] = { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu };
+inline uint16_t qsound_usage_from[16];
 
 class qsound_hle
 {
@@ -148,11 +154,39 @@ private:
 		int16_t m_end_addr = 0;
 		int16_t m_volume = 0;
 		int16_t m_echo = 0;
-
 		int16_t update(qsound_hle &dsp, int32_t *echo_out)
 		{
+			// (game/usage.h: a sound's whole range marked as it starts, from its start to its end, the loop in it,
+			//  so that a sound cut short by another is kept whole; a silent voice's reads are not a sound's. What
+			//  was marked last is kept outside the voice, which a saved state copies byte for byte)
+			if (game_usage_samples && m_volume != 0)
+			{
+				const unsigned which = unsigned(this - &dsp.m_voice[0]) % 16u;
+				const uint32_t key = uint32_t(m_bank & 0x7fff) << 16 | uint16_t(m_end_addr);
+				const uint32_t base = uint32_t(m_bank & 0x7fff) << 16;
+				const uint16_t now = uint16_t(m_addr);
+				// (each byte marked once a sound: its range from where it starts (or its loop, if that is
+				//  earlier) to its end when it starts, then only what lies before that, if it goes back further)
+				uint32_t first = 0, last = 0;
+				if (key != qsound_usage_key[which])
+				{
+					qsound_usage_key[which] = key;
+					first = std::min<uint32_t>(now, uint16_t(uint16_t(m_end_addr) - uint16_t(m_loop_len)));
+					last = uint16_t(m_end_addr);
+					qsound_usage_from[which] = uint16_t(first);
+				}
+				else if (now < qsound_usage_from[which])
+				{
+					first = now;
+					last = qsound_usage_from[which];
+					qsound_usage_from[which] = now;
+				}
+				for (uint32_t at = first; at < last; at++)
+					game_usage_mark(game_usage_samples, ((base | at) & 0xffffff) % GAME_SAMPLES_SIZE);
+			}
+
 			// read sample from rom and apply volume
-			const int16_t output = int16_t((m_volume * dsp.read_sample(m_bank, uint16_t(m_addr))) >> 14);
+			const int16_t output = int16_t((m_volume * dsp.read_sample(m_bank, uint16_t(m_addr), m_volume != 0)) >> 14);
 
 			*echo_out += (output * m_echo) << 2;
 
@@ -337,11 +371,13 @@ private:
 		return uint16_t(game_qsound_dsp[at] | game_qsound_dsp[at + 1] << 8);
 	}
 
-	int16_t read_sample(uint16_t bank, uint16_t address) const
+	int16_t read_sample(uint16_t bank, uint16_t address, bool heard = true) const
 	{
 		bank &= 0x7fff;
 		const uint32_t rom_addr = (uint32_t(bank) << 16) | (uint32_t(address) << 0);
-		// (a 24-bit space over the samples' region, which repeats over it)
+		// (a 24-bit space over the samples' region, which repeats over it; game/usage.h: what is heard marked)
+		if (heard)
+			game_usage_mark(game_usage_samples, (rom_addr & 0xffffff) % GAME_SAMPLES_SIZE);
 		const uint8_t sample_data = game_samples[(rom_addr & 0xffffff) % GAME_SAMPLES_SIZE];
 		return int16_t(sample_data << 8);    // bit0-7 is tied to ground
 	}

@@ -8,9 +8,9 @@
  *    license:BSD-3-Clause
  *    The file is "name=value" lines: display, width, height, aspect (4:3, pixels, stretch or fill), integer_scale (on or off), sound
  *    (sequencer or timed), renderer (auto,
- *    vulkan or sdl), shader (sharp, nearest, scanlines, crt, jinc2
- *    or mmpx), present (low_latency or vsync), menu_font
- *    (game or modern), turbo (0-4),
+ *    vulkan or sdl), shader (sharp, nearest, scanlines, crt, jinc2,
+ *    mmpx or tube), present (low_latency or vsync), menu_font
+ *    (game or modern), stage_fixes (on or off), turbo (0-4),
  *    difficulty (1-8), timing (arcade or fixed), frame_delay (original or reduced), select_time (original or
  *    long), runahead (0, 1 or 2), ai_reaction_delay (0, 5, 10, 15 or 20 frames),
  *    replay_countdown (0-10 seconds), dsp (on or off), dsp_voices_off, dsp_pan_width,
@@ -22,7 +22,7 @@
  *    training_recording_slot), boot (skip or show),
  *    attract_sound (on or off), arcade_order
  *    (original or random), netplay_address, netplay_port, netplay_delay, netplay_mode (room, code or
- *    direct), update_check (on or off), update_checked (seconds since 1970), update_latest, shadow (off, player2 or both), netplay_name, netplay_room_port, netplay_port_mapping and netplay_stun (on or off), netplay_akuma
+ *    direct), update_check (on or off), update_checked (seconds since 1970), update_latest, shadow_profile, shadow_readout (on or off), shadow_reaction (frames), shadow_surprise (a chance in a hundred), netplay_name, netplay_room_port, netplay_port_mapping and netplay_stun (on or off), netplay_akuma
  *    (allowed or banned) (the Online screen's), and for each player N
  *    (1 or 2) pN.gamepad (auto, none, or the controller's SDL GUID and which of the controllers with it, from 0,
  *    "GUID/N"; a number, the plug-in order this once kept, reads as auto)
@@ -60,7 +60,8 @@ static const char *const aspect_keys[ASPECTS] = { "4:3", "pixels", "stretch", "f
 static const char *const sound_names[SOUND_BOARDS] = { "Sequencer", "Z80 timing" };
 static const char *const sound_keys[SOUND_BOARDS] = { "sequencer", "timed" };
 static const char *const renderer_keys[DISPLAY_KINDS] = { "auto", "vulkan", "sdl" };
-static const char *const shader_keys[DISPLAY_SHADERS] = { "sharp", "nearest", "scanlines", "crt", "jinc2", "mmpx" };
+static const char *const shader_keys[DISPLAY_SHADERS] = { "sharp", "nearest", "scanlines", "crt", "jinc2", "mmpx",
+	"tube" };
 static const char *const present_keys[DISPLAY_PRESENTS] = { "low_latency", "vsync" };
 static const char *const menu_font_keys[MENU_FONTS] = { "game", "modern" };
 static const char *const menu_font_names[MENU_FONTS] = { "Game", "Modern" };
@@ -151,7 +152,10 @@ void settings_defaults(settings *into)
 	into->update_check = 1;
 	into->update_checked = 0;
 	into->update_latest[0] = '\0';
-	into->shadow = 0;
+	snprintf(into->shadow_profile, sizeof(into->shadow_profile), "default");
+	into->shadow_readout = 0;
+	into->shadow_reaction = 8;
+	into->shadow_surprise = 20;
 	into->netplay_name[0] = '\0';
 	into->netplay_room_port = 47744;
 	into->netplay_port_mapping = 1;
@@ -344,6 +348,8 @@ static void read_line(char *line)
 		port_settings.renderer = (display_kind)index_of(renderer_keys, DISPLAY_KINDS, value, port_settings.renderer);
 	else if (!strcmp(name, "shader"))
 		port_settings.shader = (display_shader)index_of(shader_keys, DISPLAY_SHADERS, value, port_settings.shader);
+	else if (!strcmp(name, "stage_fixes"))
+		port_settings.stage_fixes = !strcmp(value, "on");
 	else if (!strcmp(name, "menu_font"))
 		port_settings.menu_font = (menu_font_kind)index_of(menu_font_keys, MENU_FONTS, value, port_settings.menu_font);
 	else if (!strcmp(name, "present"))
@@ -365,8 +371,14 @@ static void read_line(char *line)
 		port_settings.update_checked = SDL_max(0LL, atoll(value));
 	else if (!strcmp(name, "update_latest"))
 		snprintf(port_settings.update_latest, sizeof(port_settings.update_latest), "%.20s", value);
-	else if (!strcmp(name, "shadow"))
-		port_settings.shadow = !strcmp(value, "player2") ? 1 : !strcmp(value, "both") ? 2 : 0;
+	else if (!strcmp(name, "shadow_profile"))
+		snprintf(port_settings.shadow_profile, sizeof(port_settings.shadow_profile), "%.31s", *value ? value : "default");
+	else if (!strcmp(name, "shadow_readout"))
+		port_settings.shadow_readout = !strcmp(value, "on");
+	else if (!strcmp(name, "shadow_reaction"))
+		port_settings.shadow_reaction = SDL_clamp(atoi(value), 0, 30);
+	else if (!strcmp(name, "shadow_surprise"))
+		port_settings.shadow_surprise = SDL_clamp(atoi(value), 0, 100);
 	else if (!strcmp(name, "netplay_name"))
 	{
 		/* (Player was the name every settings file was given before a name could be left empty: nobody's own) */
@@ -504,6 +516,7 @@ bool settings_file_save(const char *path)
 	fprintf(file, "display=%s\nwidth=%d\nheight=%d\naspect=%s\nsound=%s\n", display_keys[port_settings.display],
 		port_settings.width, port_settings.height, aspect_keys[port_settings.aspect], sound_keys[port_settings.sound]);
 	fprintf(file, "integer_scale=%s\n", port_settings.integer_scale ? "on" : "off");
+	fprintf(file, "stage_fixes=%s\n", port_settings.stage_fixes ? "on" : "off");
 	fprintf(file, "renderer=%s\nshader=%s\npresent=%s\nmenu_font=%s\n", renderer_keys[port_settings.renderer],
 		shader_keys[port_settings.shader], present_keys[port_settings.present], menu_font_keys[port_settings.menu_font]);
 	fprintf(file, "turbo=%d\ndifficulty=%d\ntiming=%s\nboot=%s\nattract_sound=%s\n", port_settings.turbo,
@@ -526,7 +539,9 @@ bool settings_file_save(const char *path)
 		port_settings.netplay_port, port_settings.netplay_delay);
 	fprintf(file, "update_check=%s\nupdate_checked=%lld\nupdate_latest=%s\n", port_settings.update_check ? "on" : "off",
 		port_settings.update_checked, port_settings.update_latest);
-	fprintf(file, "shadow=%s\n", port_settings.shadow == 1 ? "player2" : port_settings.shadow == 2 ? "both" : "off");
+	fprintf(file, "shadow_profile=%s\nshadow_readout=%s\n", port_settings.shadow_profile,
+		port_settings.shadow_readout ? "on" : "off");
+	fprintf(file, "shadow_reaction=%d\nshadow_surprise=%d\n", port_settings.shadow_reaction, port_settings.shadow_surprise);
 	fprintf(file, "netplay_mode=%s\nnetplay_name=%s\nnetplay_room_port=%d\nnetplay_port_mapping=%s\nnetplay_stun=%s\n",
 		port_settings.netplay_mode == 1 ? "code" : port_settings.netplay_mode == 2 ? "direct" : "room",
 		port_settings.netplay_name, port_settings.netplay_room_port, port_settings.netplay_port_mapping ? "on" : "off",

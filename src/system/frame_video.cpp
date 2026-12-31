@@ -691,7 +691,7 @@ void frame_video_regs_dispatch(void)
 		scroll3_y_published = scroll3_y;
 		scroll2_shift_2 = scroll2_shift_1;
 		scroll2_shift_1 = scroll2_shift;
-		const int16_t stage = (int16_t)(uint16_t)(stage_number_shown * 2u) / 2;
+		const int16_t stage = (int16_t)(uint16_t)(stage_pack_row(stage_number_shown) * 2u) / 2;
 		const uint8_t flipped = cfg_flip_screen;
 		cycles((flipped != 0u) ? 198 : 196);
 		if (flipped != 0u)
@@ -1050,7 +1050,7 @@ void raster_dispatch(void)
 		cycles(16);
 		return;
 	}
-	const int16_t stage = (int16_t)(uint16_t)(stage_number_shown * 2u) / 2;
+	const int16_t stage = (int16_t)(uint16_t)(stage_pack_row(stage_number_shown) * 2u) / 2;
 	const uint8_t flipped = cfg_flip_screen;
 	cycles((flipped != 0u) ? 38 : 36);
 	if (flipped != 0u)

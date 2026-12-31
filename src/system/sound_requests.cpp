@@ -658,7 +658,8 @@ void sound_req_d5_if_akuma(uint32_t kept_id, uint32_t &kept_pan, uint32_t &kept_
 			return;
 		}
 	}
-	const uint16_t sound_id = sound_req_d5_if_akuma_data[(int16_t)(stage_number * 2u) / 2];
+	const uint16_t sound_id = stage_pack_is(stage_number) ? stage_pack_music()
+		: sound_req_d5_if_akuma_data[(int16_t)(stage_number * 2u) / 2];
 	cycles(40);
 	/* (a port's choice, game/music.h: NULL but in Training Mode) */
 	sound_req_id(game_music_hook ? game_music_hook(sound_id) : sound_id, kept_id, kept_pan, kept_third, kept_pointer);

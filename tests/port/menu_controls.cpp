@@ -1,8 +1,8 @@
 /**
  *    Name:        menu_controls.cpp
  *    Description: test of the menus' actions from a game controller (ports/sdl2/controls.h): a virtual one of SDL's,
- *                 as player 1's, its lever in left-stick mode or on the D-pad as a fightstick sends it, its buttons
- *                 by the player's bindings
+ *                 as player 1's, its lever in left-stick mode or on the D-pad as a fightstick sends it; choosing
+ *                 and going back by the controller's own Cross (A) and Circle (B), whatever the bindings
  *    Version:     0.1.0
  *    Created:     17-11-2026
  *    Modified:    17-11-2026
@@ -53,13 +53,13 @@ int main(int, char **)
 	expect(step(j) & MENU_UP, "D-pad up moves up");
 	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_DPAD_UP, 0); step(j);
 	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_X, 1);            // LP by default
-	expect(step(j) & MENU_CHOOSE, "Light Punch chooses");
+	expect(!(step(j) & MENU_CHOOSE), "Light Punch (Square, X) does not choose");
 	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_X, 0); step(j);
 	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_A, 1);            // LK by default
-	expect(step(j) & MENU_CHOOSE, "Light Kick (A) chooses");
+	expect(step(j) & MENU_CHOOSE, "Cross (A) chooses");
 	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_A, 0); step(j);
 	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_B, 1);            // MK by default
-	expect(step(j) & MENU_BACK, "Medium Kick (B) goes back");
+	expect(step(j) & MENU_BACK, "Circle (B) goes back");
 	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_B, 0); step(j);
 	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_START, 1);
 	controls_menu_reset();                                                  // a menu opened with Start held
@@ -67,11 +67,19 @@ int main(int, char **)
 	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_START, 0); step(j);
 	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_START, 1);
 	expect(step(j) & MENU_START, "Start pressed again counts");
-	// rebinding player 1's LP to another button (a stick laid out its own way)
-	port_settings.bindings[0][ACTION_LP].pad = SDL_CONTROLLER_BUTTON_LEFTSHOULDER;
+	// rebinding player 1's buttons (a stick laid out its own way): the menus keep to the controller's own buttons
+	port_settings.bindings[0][ACTION_LP].pad = SDL_CONTROLLER_BUTTON_A;
+	port_settings.bindings[0][ACTION_LK].pad = SDL_CONTROLLER_BUTTON_LEFTSHOULDER;
+	port_settings.bindings[0][ACTION_MK].pad = SDL_CONTROLLER_BUTTON_X;
 	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_START, 0); step(j);
 	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_LEFTSHOULDER, 1);
-	expect(step(j) & MENU_CHOOSE, "a rebound Light Punch chooses");
+	expect(!(step(j) & MENU_CHOOSE), "a rebound Light Kick does not choose");
+	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_LEFTSHOULDER, 0); step(j);
+	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_A, 1);
+	expect(step(j) & MENU_CHOOSE, "Cross (A) still chooses, Light Punch bound to it");
+	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_A, 0); step(j);
+	SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_B, 1);
+	expect(step(j) & MENU_BACK, "Circle (B) still goes back, Medium Kick bound elsewhere");
 	std::printf("%s\n", failures ? "FAILED" : "all passed");
 	return failures != 0;
 }

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="dark">
+	<title>Super Street Fighter II Turbo - Ryu vs AI Ryu</title>
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main class="app">
+	<div class="screen-wrap" id="screen-wrap" aria-label="Ryu versus AI Ryu">
+		<canvas id="screen" width="384" height="224" tabindex="0"
+			aria-label="Super Street Fighter II Turbo match"></canvas>
+
+		<p class="hud" id="hud" hidden>
+			<span id="score-line" data-font="large" aria-label="Match wins, you first">0 : 0</span>
+			<span id="hud-first" data-font="small" data-tint="gold">FT10</span>
+		</p>
+
+		<section class="overlay" id="overlay-start" hidden aria-labelledby="start-title">
+			<div class="card">
+				<p data-font="small" data-tint="blue">SUPER STREET FIGHTER II TURBO</p>
+				<h1 id="start-title" class="title">
+					<span data-font="large" data-tint="gold">RYU</span>
+					<span data-font="small" data-tint="red">VS</span>
+					<span data-font="large" data-tint="gold">AI RYU</span>
+				</h1>
+				<p data-font="small" data-tint="grey">RYU MIRROR - FIRST TO 5 OR 10 MATCH WINS</p>
+				<div class="menu">
+					<button id="btn-name" data-font="large" data-lit="gold" data-upper="false" disabled>PLAYER</button>
+					<button id="btn-start-5" data-font="large" data-lit="gold" data-first disabled>FIRST TO 5</button>
+					<button id="btn-start" data-font="large" data-lit="gold" disabled>FIRST TO 10</button>
+					<button id="btn-stats" data-font="large" data-lit="gold" disabled>STATS</button>
+					<button id="btn-controls" data-font="large" data-lit="gold" disabled>SET CONTROLS</button>
+					<button id="btn-graphics" data-font="large" data-lit="gold" disabled>GRAPHICS OPTIONS</button>
+					<button id="btn-music" data-font="large" data-lit="gold" disabled>MUSIC: ON</button>
+				</div>
+				<p class="status" id="status-line" role="status" data-font="small" data-tint="grey"></p>
+			</div>
+			<p class="version" id="version-line" data-font="small" data-tint="dim" hidden></p>
+		</section>
+
+		<section class="overlay" id="overlay-loading" aria-live="polite">
+			<div class="card">
+				<p id="loading-text" class="blink" data-font="small" data-tint="white">LOADING GAME DATA...</p>
+			</div>
+		</section>
+
+		<section class="overlay" id="overlay-result" hidden aria-labelledby="result-title">
+			<div class="card">
+				<p id="result-first" data-font="small" data-tint="grey">FIRST TO 10 - FINAL</p>
+				<h1 id="result-title" class="double" data-font="large" data-tint="gold">YOU WIN</h1>
+				<table class="stats" aria-label="Match statistics">
+					<thead>
+						<tr>
+							<td></td>
+							<th scope="col" data-font="small" data-tint="gold">YOU</th>
+							<th scope="col" data-font="small" data-tint="gold">AI RYU</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row" data-font="small" data-tint="grey">GAMES WON</th>
+							<td id="stat-games-you" data-font="large">0</td>
+							<td id="stat-games-ai" data-font="large">0</td>
+						</tr>
+						<tr>
+							<th scope="row" data-font="small" data-tint="grey">ROUNDS WON</th>
+							<td id="stat-rounds-you" data-font="large">0</td>
+							<td id="stat-rounds-ai" data-font="large">0</td>
+						</tr>
+						<tr>
+							<th scope="row" data-font="small" data-tint="grey">TIME TAKEN</th>
+							<td id="stat-time" colspan="2" data-font="large">0:00</td>
+						</tr>
+					</tbody>
+				</table>
+				<div class="menu">
+					<button id="result-menu" data-font="large" data-lit="gold">RETURN TO MAIN MENU</button>
+					<button id="result-controls" data-font="small" data-lit="gold">SET CONTROLS</button>
+					<button id="result-download" data-font="small" data-lit="gold" disabled>DOWNLOAD REPLAY</button>
+				</div>
+				<p class="status" id="result-share" data-font="small" data-tint="grey" data-wrap="340"></p>
+				<p class="status" id="result-note" data-font="small" data-wrap="340" data-tint="grey"></p>
+			</div>
+		</section>
+
+		<section class="overlay" id="overlay-pause" hidden aria-labelledby="pause-title">
+			<div class="card">
+				<h1 id="pause-title" data-font="large" data-tint="gold">PAUSED</h1>
+				<div class="menu">
+					<button id="pause-resume" data-font="large" data-lit="gold">RESUME</button>
+					<button id="pause-menu" data-font="large" data-lit="gold">RETURN TO MAIN MENU</button>
+				</div>
+			</div>
+		</section>
+
+		<section class="overlay" id="overlay-error" hidden aria-labelledby="error-title">
+			<div class="card">
+				<p data-font="small" data-tint="grey">THE MATCH COULD NOT START</p>
+				<h1 id="error-title" class="double" data-font="large" data-tint="red">ERROR</h1>
+				<p class="error-text" id="error-text" data-font="small" data-tint="red" data-wrap="320" data-upper="false"></p>
+				<p data-font="small" data-tint="grey">RELOAD THE PAGE TO TRY AGAIN.</p>
+			</div>
+		</section>
+
+		<section class="overlay panel stats-screen" id="stats-modal" hidden role="dialog" aria-modal="true"
+			aria-labelledby="stats-tab-5">
+			<div class="stats-tabs" role="tablist">
+				<button id="stats-tab-5" role="tab" data-font="large" data-tint="dim" data-lit="gold">FT5</button>
+				<button id="stats-tab-10" role="tab" data-font="large" data-tint="dim" data-lit="gold">FT10</button>
+				<button id="stats-tab-ai" role="tab" data-font="large" data-tint="dim" data-lit="gold">AI STATS</button>
+			</div>
+			<button id="stats-model" class="stats-model" data-font="small" data-tint="blue" data-lit="gold" data-upper="false">AI</button>
+			<table class="stats-grid" id="stats-grid"></table>
+			<p class="stats-note" id="stats-note" data-font="small" data-tint="grey" data-wrap="340"></p>
+			<p class="stats-foot" data-font="small" data-tint="dim">LEFT/RIGHT: AI MODEL   UP/DOWN: TAB   ESC: BACK</p>
+		</section>
+
+		<section class="overlay panel" id="name-modal" hidden role="dialog" aria-modal="true"
+			aria-labelledby="name-title">
+			<h2 id="name-title" data-font="large" data-tint="gold">PLAYER NAME</h2>
+			<p class="name-line">
+				<span id="name-text" data-font="large" data-tint="white" data-upper="false" aria-live="polite"></span>
+				<span class="blink" data-font="large" data-tint="gold">_</span>
+			</p>
+			<p class="note" data-font="small" data-tint="grey" data-wrap="340">UP TO 16 LETTERS, DIGITS, - OR _. ENTER KEEPS IT, ESC CANCELS.</p>
+			<div class="menu">
+				<button id="name-done" data-font="small" data-lit="gold">DONE</button>
+				<button id="name-random" data-font="small" data-lit="gold">RANDOM NAME</button>
+			</div>
+		</section>
+
+		<section class="overlay panel" id="graphics-modal" hidden role="dialog" aria-modal="true"
+			aria-labelledby="graphics-title">
+			<h2 id="graphics-title" data-font="large" data-tint="gold">GRAPHICS OPTIONS</h2>
+			<div class="menu">
+				<button id="graphics-scale" data-font="large" data-lit="gold">SCREEN: DEFAULT</button>
+			</div>
+			<p class="note" id="graphics-hint" data-font="small" data-tint="grey" data-wrap="340"></p>
+			<div class="panel-foot">
+				<button id="graphics-done" data-font="small" data-lit="gold">DONE</button>
+			</div>
+		</section>
+
+		<section class="overlay panel" id="controls-modal" hidden role="dialog" aria-modal="true"
+			aria-labelledby="controls-title">
+			<h2 id="controls-title" data-font="large" data-tint="gold">PLAYER 1 CONTROLS</h2>
+			<div class="pad-row">
+				<button id="pad-select" data-font="small" data-lit="gold">NO GAMEPAD CONNECTED</button>
+			</div>
+			<table class="bindings">
+				<thead>
+					<tr>
+						<th scope="col" data-font="small" data-tint="grey">ACTION</th>
+						<th scope="col" data-font="small" data-tint="grey">KEYBOARD</th>
+						<th scope="col" data-font="small" data-tint="grey">GAMEPAD</th>
+					</tr>
+				</thead>
+				<tbody id="control-rows"></tbody>
+			</table>
+			<p class="note" id="pad-hint" data-font="small" data-wrap="340" data-tint="grey">CHOOSE A BINDING, THEN PRESS A KEY OR BUTTON.</p>
+			<p class="note blink" id="capture-bar" hidden aria-live="polite">
+				<span id="capture-text" data-font="small" data-tint="gold">PRESS A KEY</span>
+			</p>
+			<div class="panel-foot">
+				<button id="controls-reset" data-font="small" data-lit="gold">RESET DEFAULTS</button>
+				<button id="controls-done" data-font="small" data-lit="gold">DONE</button>
+			</div>
+		</section>
+	</div>
+</main>
+
+<script src="./build_info.js"></script>
+<script src="./letters.js"></script>
+<script src="./flags.js"></script>
+<script src="./app.js"></script>
+<script>
+	var Module = {
+		canvas: document.getElementById('screen'),
+		onRuntimeInitialized: function() {}
+	};
+</script>
+<script src="./ssf2t_web.js"></script>
+</body>
+</html>

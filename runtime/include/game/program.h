@@ -24,6 +24,10 @@ extern "C" {
 /* The CPU as the 68000's reset leaves it, from the program's vectors */
 void program_reset(void);
 
+/* Called as the program is reset (NULL: nothing): what the game changed outside the board (the stage pack's
+   graphics overlay, src/system/stage_pack.cpp) put back as the data has it */
+extern void (*program_reset_hook)(void);
+
 /* Runs the program, on a stack of its own, until program_stop */
 void program_run(void);
 

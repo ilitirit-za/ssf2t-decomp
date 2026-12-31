@@ -185,6 +185,7 @@ constexpr uint32_t OBJ_REGION0_SCREEN_98 = 0x98u;
 constexpr uint32_t OBJ_PLAYER_EFFECT_99 = 0x99u;
 constexpr uint32_t OBJ_CPU_ENTRANCE_9A = 0x9Au;
 constexpr uint32_t OBJ_SPEED_SELECT_9C = 0x9Cu;
+constexpr uint32_t OBJ_STAGE_PACK_ANIM = 0xFEu;    /* the stage pack's tile animation (stage_pack.cpp) */
 constexpr uint32_t PLAYER_1 = 0u;
 constexpr uint32_t PLAYER_STANDING = 0u;
 constexpr uint32_t PLAYER_2 = 1u;
@@ -2188,6 +2189,34 @@ void raster_dispatch(void);
 void tilemap_upload_16lw(void);
 void stage_tiles_palette_load(uint32_t block);
 void stage_tiles_load(uint32_t block);
+
+/* system/stage_pack.cpp: a stage made outside the ROM (tools/stage_poc.py), loaded as stage
+   0x1F (game/stage_pack.h): its rows and data stand in for the program's tables at that index
+   (stage_pack_row: its reference stage's for the rest), its tiles overlay the graphics the
+   original stages use (taken away when another stage or a scene loads) and its scroll windows
+   are written whole, the column uploads gated off while it owns them. Only the fight's stage
+   (stage_number) is ever the pack: the ROM has a scene 0x1F of its own (the winner screen) */
+void stage_pack_init(void);
+bool stage_pack_enabled(void);
+bool stage_pack_is(uint16_t stage);
+uint16_t stage_pack_row(uint16_t stage);
+void stage_pack_stage_changed(uint16_t stage);
+void stage_pack_scene_loaded(void);
+void stage_pack_stage_row_restore(void);
+bool stage_pack_windows_held(void);
+const uint16_t *stage_pack_camera(void);
+const uint16_t *stage_pack_bounds(void);
+const uint8_t *stage_pack_plane(void);
+uint16_t stage_pack_layer_ctrl(void);
+uint16_t stage_pack_obj_pri(void);
+uint16_t stage_pack_put_bank(void);
+uint16_t stage_pack_gfx_word(void);
+uint16_t stage_pack_rowscroll(void);
+uint16_t stage_pack_row_scroll(uint32_t row, int16_t from_middle);
+uint16_t stage_pack_music(void);
+uint16_t stage_pack_music_later(void);
+uint32_t stage_pack_object_list(void);
+uint32_t stage_pack_variant_table(uint16_t at);
 uint32_t palette_page_load(void);
 uint32_t palette_page_load_from_2e(uint16_t page);
 uint32_t palette_page_load_from_2f(uint16_t page);
@@ -7320,6 +7349,17 @@ struct guile : player_methods
 	static void cpu_sonic_boom_recover(uint32_t &frame_word, uint32_t &push_amount, uint32_t &push_scratch, uint32_t &overlap_flag, uint32_t &anim_record, uint32_t &anim_loader, ram_ref<struct player> p_player);
 	static void cpu_flash_kick(uint16_t move, uint32_t &frame_word, uint32_t &loader_facing, uint32_t &third, uint32_t &overlap_flag, uint32_t &anim_record, uint32_t &anim_loader, ram_ref<struct player> p_player);
 	uint32_t cpu_flash_kick_start(uint32_t &anim_group, uint32_t &loader_facing, uint32_t &third, uint32_t &anim_record);
+};
+
+/* objects/stage/pack_anim.cpp: the object of type 0xFE (class 0x08), a piece of the stage pack's
+   background whose tiles animate (tools/stage_poc.py's elements) */
+struct stage_pack_anim : object_methods
+{
+	using object_methods::object_methods;
+	/* its states (object->state) */
+	enum : uint8_t { INIT = 0, ANIMATE = 2, FREE = 4 };
+	void step(uint32_t loop_word, uint32_t &dispatch_word, uint32_t &blit_count, uint32_t &tile_columns, uint32_t &tile_rows);
+	void start(uint32_t &tile_offset, uint32_t &blit_count, uint32_t &tile_columns, uint32_t &tile_rows);
 };
 
 /* objects/stage/guile_stage_00.cpp: the object of type 0x00 (class 0x08), a piece of Guile's stage */

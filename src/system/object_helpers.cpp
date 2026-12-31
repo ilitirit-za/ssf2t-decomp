@@ -253,6 +253,11 @@ void overlay_announce_obj8(uint32_t &kept_word, uint32_t &fill_count, uint32_t &
 		cycles((active == 0u) ? 22 : 20);
 		if (active != 0u)
 		{
+			if (object->obj_type == OBJ_STAGE_PACK_ANIM)
+			{
+				stage_pack_anim(object).step(step_arg, dispatch_word, fill_count, tile_columns, tile_rows);
+				goto next_object;
+			}
 			const uint32_t step = obj8_type_table[object->obj_type];
 			step_arg = 0u;
 			cycles(64);
@@ -727,6 +732,7 @@ void overlay_announce_obj8(uint32_t &kept_word, uint32_t &fill_count, uint32_t &
 				invalid_jump(step);
 			}
 		}
+	next_object:
 		left = count - 1u;
 		count = left;
 		object = object + 1;
@@ -4627,7 +4633,8 @@ void object_methods::obj8_type33_sub_state_start(uint32_t &kept_id, uint32_t &ke
 			return;
 		}
 	}
-	const uint16_t sound_id = obj8_type33_sub_state_start_data[(int16_t)(stage_number * 2u) / 2];
+	const uint16_t sound_id = stage_pack_is(stage_number) ? stage_pack_music_later()
+		: obj8_type33_sub_state_start_data[(int16_t)(stage_number * 2u) / 2];
 	cycles(40);
 	sound_req_id(sound_id, kept_id, kept_pan, kept_third, kept_pointer);
 }

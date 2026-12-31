@@ -3,3 +3,6 @@ build-*/
 assets/
 rom/
 __pycache__/
+
+# local ROM sets and scratch files, never committed
+temp/

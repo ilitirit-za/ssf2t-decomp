@@ -1,0 +1,88 @@
+# The Shadow (ports/sdl2/shadow.h) on the window (offscreen): a scripted match learnt from (Ryu's fireballs and
+# Tatsumakis, tests/controls/shadow_ryu.txt), which must leave a model with specials in it; then the Shadow against
+# itself twice from that model with the same seed, which must play the same both times (the frames' state hashes),
+# must choose its chunks (played by the Shadow), and must do specials (the round's log) in every round, the rematch's
+# too (once it did not start again after a rematch)
+file(REMOVE_RECURSE ${OUT})
+set(ENV{SDL_VIDEODRIVER} offscreen)
+set(ENV{SDL_AUDIODRIVER} dummy)
+set(ENV{SSF2T_SHADOW_SEED} 5)
+
+function(home name)
+	set(game ${OUT}/${name}/ssf2t-decomp/ssf2t)
+	file(MAKE_DIRECTORY ${game})
+	file(WRITE ${game}/settings.ini "boot=skip\n")
+endfunction()
+
+# learnt from the script
+home(learn)
+execute_process(COMMAND ${CMAKE_COMMAND} -E env XDG_DATA_HOME=${OUT}/learn ${EMULATOR} ${WINDOW} --rom ${ROM}
+	--script ${SCRIPT} --fast --frames 11000 RESULT_VARIABLE result ERROR_VARIABLE errors TIMEOUT 900)
+if(NOT result EQUAL 0)
+	message(FATAL_ERROR "the window failed learning: ${errors}")
+endif()
+file(GLOB models ${OUT}/learn/ssf2t-decomp/ssf2t/shadow/default/ryu_vs_*.dat)
+if(NOT models)
+	message(FATAL_ERROR "no model of Ryu's was written")
+endif()
+# (the one with the fireballs in it, not whichever sorts first: a match leaves a model for every pair that
+#  played, and the thin ones are of a side that did nothing worth keeping)
+set(model "")
+foreach(each ${models})
+	execute_process(COMMAND ${EMULATOR} ${DUMP} ${each} RESULT_VARIABLE result OUTPUT_VARIABLE each_said)
+	if(result EQUAL 0 AND each_said MATCHES "special id 0: done [1-9]")
+		set(model ${each})
+		set(said ${each_said})
+		break()
+	endif()
+endforeach()
+if(NOT model)
+	message(FATAL_ERROR "no model of Ryu's has fireballs in it: ${models}")
+endif()
+message(STATUS "learnt: ${said}")
+# (the specials alone kept, so that the Shadow does them often)
+execute_process(COMMAND ${EMULATOR} ${DUMP} ${model} --only-specials RESULT_VARIABLE result OUTPUT_VARIABLE said)
+if(NOT result EQUAL 0)
+	message(FATAL_ERROR "the model could not be cut to its specials: ${said}")
+endif()
+# The other side of the scripted match is learnt from as well, and that model has no specials in it (the opponent
+# did none): a Shadow picks any character its profile knows, so a side picking that one could do no special and
+# the rounds below would be judged unplayed. The fight is to be Ryu's model against itself, so the rest go.
+file(GLOB others ${OUT}/learn/ssf2t-decomp/ssf2t/shadow/default/*.dat)
+foreach(other ${others})
+	if(NOT other STREQUAL ${model})
+		file(REMOVE ${other})
+	endif()
+endforeach()
+
+# the Shadow against itself, twice
+foreach(run first second)
+	file(COPY ${OUT}/learn/ssf2t-decomp DESTINATION ${OUT}/${run})
+	execute_process(COMMAND ${CMAKE_COMMAND} -E env XDG_DATA_HOME=${OUT}/${run} ${EMULATOR} ${WINDOW} --rom ${ROM}
+		--mode vs --shadow both --fast --frames 16000 --hashes ${OUT}/${run}/hashes.txt
+		RESULT_VARIABLE result ERROR_VARIABLE errors TIMEOUT 900)
+	if(NOT result EQUAL 0)
+		message(FATAL_ERROR "the window failed playing (${run}): ${errors}")
+	endif()
+	if(NOT errors MATCHES "played by the Shadow")
+		message(FATAL_ERROR "the Shadow did not play (${run})")
+	endif()
+	if(NOT errors MATCHES "Shadow did: .*(Hadouken|Tatsumaki)")
+		message(FATAL_ERROR "the Shadow did no special (${run}):\n${errors}")
+	endif()
+	file(SHA256 ${OUT}/${run}/hashes.txt ${run}_hashes)
+	string(REGEX MATCHALL "Shadow did: [^\n]*" did "${errors}")
+	message(STATUS "${run}: ${did}")
+	# (the frames span a match and its rematch: every round, the second match's too, has both Shadows doing specials)
+	string(REGEX MATCHALL "played by the Shadow" rounds "${errors}")
+	list(LENGTH rounds sides_begun)
+	list(LENGTH did sides_did)
+	math(EXPR rounds "${sides_begun} / 2")
+	if(rounds LESS 4 OR sides_did LESS ${sides_begun})
+		message(FATAL_ERROR "${rounds} rounds, ${sides_begun} sides begun, ${sides_did} did specials (${run}): a round went unplayed")
+	endif()
+endforeach()
+if(NOT first_hashes STREQUAL second_hashes)
+	message(FATAL_ERROR "the Shadow played otherwise the second time")
+endif()
+message(STATUS "the same game both times")

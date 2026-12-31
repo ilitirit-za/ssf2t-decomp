@@ -44,6 +44,7 @@ void stage_tiles_palette_load(uint32_t block)
    (the original's D0). */
 void stage_tiles_load(uint32_t block)
 {
+	stage_pack_scene_loaded();    /* (a scene's tiles: the stage pack's overlay comes off) */
 	block = (block & ~0xFFFFu) | scroll_tiles_scene;
 	cycles(30);
 	block = gfxram::block_load_at_0000(block);
@@ -66,6 +67,23 @@ void stage_tiles_load(uint32_t block)
    stage_number * 0x400) into the graphics RAM at 0x900C00. Returns the page's offset (D0). */
 uint32_t palette_page_load(void)
 {
+	if (stage_pack_is(stage_number))
+	{
+		/* the stage made outside the ROM: its reference stage's blocks and page, then its own pages and its
+		   windows over them */
+		const uint32_t reference = stage_pack_row(stage_number);
+		cycles(34);
+		gfxram::block_load_at_0000(reference);
+		cycles(34);
+		gfxram::block_load_at_0400(reference);
+		cycles(34);
+		gfxram::block_load_at_0800(reference);
+		cycles(104);
+		bank_copy_count(0x2F0400u + ((reference << 8) << 2), GFX_RAM_900C00);
+		stage_pack_stage_changed(stage_number);
+		return (reference << 8) << 2;
+	}
+	stage_pack_stage_changed(stage_number);    /* (another stage: the pack's overlay comes off) */
 	cycles(18);
 	gfxram::block_load_at_0000_scene();
 	cycles(18);
@@ -158,6 +176,13 @@ void copy_record_raise_bright(uint32_t source, uint32_t destination)
    0x900140. */
 void stage_gfx_word_set(void)
 {
+	if (stage_pack_is(stage_number))
+	{
+		/* the stage made outside the ROM: its own word */
+		io_write16(GFX_RAM_900140, stage_pack_gfx_word());
+		cycles(66);
+		return;
+	}
 	io_write16(GFX_RAM_900140, stage_gfx_word_set_data[(int16_t)(stage_number * 2u) / 2]);
 	cycles(66);
 }

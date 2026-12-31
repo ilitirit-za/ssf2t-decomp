@@ -90,12 +90,33 @@ static inline void set_ram16(uint32_t address, uint16_t value)
 	memcpy(cps2_work_ram_at(address, 2u), &value, 2u);
 }
 
+static inline void set_ram32(uint32_t address, uint32_t value)
+{
+	memcpy(cps2_work_ram_at(address, 4u), &value, 4u);
+}
+
 static inline uint32_t ram32(uint32_t address)
 {
 	uint32_t value;
 
 	memcpy(&value, cps2_work_ram_at(address, 4u), 4u);
 	return value;
+}
+
+/* The screen as the game's own fade out of all the palette pages leaves it (system/worker_palettes.cpp's
+   fade_out_all), for a scene entered by the window's own jump rather than the game's way there, the select's
+   fade in among them: every colour's brightness 0, every page's rows marked at the end of their fade (four masks
+   of 32 rows, two of 8), palette_rows_changed their sum, worker_done set, the layer control's six low bits clear.
+   Without it the select entered from a fight fades in from the fight's bright palette and stops dark. */
+static inline void screen_faded_out(void)
+{
+	for (uint32_t at = 0; at < 6u * 0x400u; at += 2u)
+		cps2_board.gfx_ram[at] &= 0x0Fu;    /* (palette RAM, 0x900000: big-endian words, brightness the top nibble) */
+	for (uint32_t page = 0; page < 6u; page++)
+		set_ram32(0xFFE14Eu + 4u * page, page < 4u ? 0xFFFFFFFFu : 0x000000FFu);
+	set_ram32(0xFFE14Au, 0x1FAu);    /* palette_rows_changed */
+	set_ram16(0xFFE166u, 1u);        /* worker_done */
+	set_ram16(0xFF804Eu, (uint16_t)(ram16(0xFF804Eu) & ~0x3Fu));    /* cps_layer_ctrl */
 }
 
 /* A player's controls as one word, pressed bits set */

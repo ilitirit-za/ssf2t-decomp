@@ -16,8 +16,10 @@
  *      seconds from the decided match to the next one's FIGHT.
  *    - Back to the choice (a player asked): the play scene entered again, as Training Mode goes back
  *      to the character choice (the scene word to 0, the select's own steps to 0, both choice flags cleared), both
- *      players kept human, the stage in the ladder's entry the select walks to and then in the stage word.
- *    The stage is random, by the board's frame count, and none of the last three played.
+ *      players kept human, the stage in the ladder's entry the select walks to and then in the stage word. From
+ *      revision 2 the screen is faded out first, as the game's own way to the choice leaves it (board_io.h).
+ *    The stage is random, by the board's frame count, and none of the last three played; or one fixed for every
+ *    match (match_rules_fix_stage: the browser's series, on the stage pack's training stage).
  *    The match is decided in a step of its own (gamestate 0x0E lasts one step), and at the speeds past normal a frame
  *    may run two steps, so a check between frames can miss it (the loser then goes to its continue). The rules'
  *    first revision (online's until it, and its replays') was checked between frames, and a drawn game (the fifth
@@ -30,6 +32,7 @@
 #include "board_io.h"
 #include "cps2/pads.h"
 #include "game/input_hook.h"
+#include "game/stage_pack.h"
 
 #include <string.h>
 
@@ -52,6 +55,9 @@ static const uint32_t choice_fields[MATCH_RULES_FIELDS] = { 0x391, 0x3B1, 0x3B6,
 #define GS_FIGHT              0x0A
 #define GS_RESULT             0x0E
 #define STAGES                16
+#define STAGE_PACK_REFERENCE  0x03 /* Guile's: the stage the stage pack's is walked to in the select (its rows) */
+
+match_rules_match_decided_fn match_rules_match_decided;
 
 void match_rules_start(match_rules_state *state, int revision)
 {
@@ -59,6 +65,12 @@ void match_rules_start(match_rules_state *state, int revision)
 	state->revision = (uint8_t)revision;
 	state->stage = -1;
 	state->recent[0] = state->recent[1] = state->recent[2] = -1;
+	state->fixed_stage = -1;
+}
+
+void match_rules_fix_stage(match_rules_state *state, int stage)
+{
+	state->fixed_stage = (int8_t)stage;
 }
 
 static bool recent(const match_rules_state *state, int stage)
@@ -69,6 +81,8 @@ static bool recent(const match_rules_state *state, int stage)
 /* A stage none of the last three, by the board's frame count (the frame the match was decided in) */
 static int8_t draw_stage(const match_rules_state *state)
 {
+	if (state->fixed_stage >= 0)
+		return state->fixed_stage;
 	uint32_t mixed = (uint32_t)cps2_board.frame * 2654435761u;
 	int choices[STAGES], count = 0;
 
@@ -79,8 +93,10 @@ static int8_t draw_stage(const match_rules_state *state)
 	return (int8_t)choices[mixed % (uint32_t)count];
 }
 
-static void enter_play_scene_again(void)
+static void enter_play_scene_again(const match_rules_state *state)
 {
+	if (state->revision >= 2)
+		screen_faded_out();
 	set_ram16(RAM_SCENE, 0);
 	set_ram16(RAM_SCENE_SUBSTEP, 0);
 	set_ram16(RAM_CURR_GAMESTATE, 0);
@@ -113,17 +129,24 @@ static void put_back(const match_rules_state *state, bool whole)
 	set_ram8(RAM_PLAYER_SIDES, state->sides);
 }
 
-/* the stage: in the ladder's entry while the select runs, in the stage word once it has walked */
-static void put_stage(const match_rules_state *state)
+/* the stage: in the ladder's entry while the select runs, in the stage word once it has walked (the stage pack's
+   walked to as its reference stage: the select indexes the stage's own tables by the ladder's entry) */
+static void put_stage_word(int stage)
 {
 	const uint8_t select = ram8(RAM_SELECT_STATE), step = ram8(RAM_SELECT_POST_STEP);
+	const uint16_t walked = stage == GAME_STAGE_PACK_ID ? STAGE_PACK_REFERENCE : (uint16_t)stage;
 
-	if (state->stage < 0)
+	if (stage < 0)
 		return;
 	if (select == 2 || (select == 4 && step == 0))
-		set_ram16(RAM_LADDER + 2u * ram16(RAM_LADDER_INDEX), (uint16_t)state->stage);
+		set_ram16(RAM_LADDER + 2u * ram16(RAM_LADDER_INDEX), walked);
 	else if (select == 4 || select == 6)
-		set_ram16(RAM_STAGE_NUMBER, (uint16_t)state->stage);
+		set_ram16(RAM_STAGE_NUMBER, (uint16_t)stage);
+}
+
+static void put_stage(const match_rules_state *state)
+{
+	put_stage_word(state->stage);
 }
 
 /* The players' own buttons: Start held asks for the character choice, Select (the coin) takes it back */
@@ -158,6 +181,9 @@ static void advance(match_rules_state *state, game_inputs *inputs)
 	{
 	case MATCH_RULES_FIGHTING:
 	{
+		/* (a fixed stage for the first match's select too, until a fight has been seen) */
+		if (state->fixed_stage >= 0 && !state->chosen)
+			put_stage_word(state->fixed_stage);
 		/* who plays what, as the fight has it (the match's end makes the loser the computer's) */
 		if (gamestate >= GS_FIGHT && gamestate <= GS_RESULT && both_in)
 		{
@@ -173,6 +199,14 @@ static void advance(match_rules_state *state, game_inputs *inputs)
 				|| (state->revision >= 1 && ram16(RAM_MATCH_ROUND) == DRAWN_ROUND
 					&& (int8_t)ram8(RAM_ROUND_WINNER) < 0)))
 		{
+			/* (a series listening for the decision counts it before the next match replaces the round wins) */
+			if (match_rules_match_decided)
+			{
+				const int first = ram8(RAM_PLAYER(0) + PLAYER_ROUNDS_WON);
+				const int second = ram8(RAM_PLAYER(1) + PLAYER_ROUNDS_WON);
+
+				match_rules_match_decided(first >= 2 && second < 2 ? 0 : second >= 2 && first < 2 ? 1 : -1);
+			}
 			/* (the stage just played is the latest of the recent ones) */
 			const int8_t played = (int8_t)(ram16(RAM_STAGE_NUMBER) & 0x0F);
 
@@ -186,7 +220,7 @@ static void advance(match_rules_state *state, game_inputs *inputs)
 			state->phase = state->wants_select[0] || state->wants_select[1] ? MATCH_RULES_SELECT : MATCH_RULES_REMATCH;
 			state->wants_select[0] = state->wants_select[1] = 0;
 			if (state->phase == MATCH_RULES_SELECT)
-				enter_play_scene_again();
+				enter_play_scene_again(state);
 			else
 				enter_match_again(state);
 		}

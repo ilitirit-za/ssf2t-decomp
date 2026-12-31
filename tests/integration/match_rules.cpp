@@ -197,6 +197,7 @@ int main(int argc, char **argv)
 	uint32_t decided_at = 0;
 	int played = -1;
 	bool select_seen = false, fighting = false;
+	uint32_t select_seen_at = 0;
 	int matches_checked = 0, rollbacks = 0;
 	std::vector<uint8_t> saved;
 	const uint32_t limit = 4000u + 3000u * (uint32_t)matches_wanted;
@@ -274,12 +275,23 @@ int main(int argc, char **argv)
 		if (phase == MATCH_RULES_SELECT && ram8(RAM_SELECT_STATE) == 2 && !select_seen)
 		{
 			select_seen = true;
+			select_seen_at = frame;
 			EXPECT(ram8(RAM_PLAYERS_IN_PLAY) == 3, "a player out on the choice");
 			for (int player = 0; player < 2; player++)
 			{
 				EXPECT(ram8(RAM_PLAYER(player) + PLAYER_SELECT_CHOSEN) == 0, "player %d's choice made", player + 1);
 				EXPECT(ram8(RAM_PLAYER(player) + player_human) != 0, "player %d not human", player + 1);
 			}
+		}
+		// (revision 2: the choice entered again fades in all the way, not from the result's bright palette to dim)
+		if (select_seen && frame == select_seen_at + 60)
+		{
+			uint32_t brightness = 0;
+			for (int entry = 0; entry < CPS2_PALETTE_ENTRIES; entry++)
+				brightness += cps2_board.palette[entry] >> 12;
+			const double mean = (double)brightness / CPS2_PALETTE_ENTRIES;
+			std::printf("frame %u: the choice's palette brightness %.2f (of 15)\n", frame, mean);
+			EXPECT(mean > 8.0, "the choice entered again is dim (palette brightness %.2f)", mean);
 		}
 		if (state.matches > 0 && !fighting && ram16(RAM_CURR_GAMESTATE) == 0x0A)
 		{

@@ -8,7 +8,8 @@
  *
  *    license:BSD-3-Clause
  *    Usage: ssf2t [--assets FOLDER | --rom FOLDER or ZIP] [--script FILE [--fast]] [--frames N] [--hashes FILE]
- *                 [--plain | --mode arcade|vs|training|colours] [--shadow off|player2|both] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max]
+ *                 [--plain | --mode arcade|vs|training|colours] [--shadow off|player2|both] [--learn-side 1|2]
+ *                 [--learn-capture FILE] [--profile NAME] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max] [--shader NAME]
  *                 [--record BASE] [--replay FILE]
  *
  *    The 68000 program is the decompiled C (src/) on the board model (cps2/machine.h), as the headless checker
@@ -40,7 +41,9 @@
  *    frames' time. --hashes writes each frame's state hash, as the headless checker does; with
  *    --plain (no free play, no menu: the board as the arcade's) they are the headless checker's. The test aids:
  *    --mode chooses a mode as soon as the menu is up, --shadow puts VS Mode's Shadow (shadow.h) as given, the
- *    settings' passed over, --screenshot writes the window's picture after a frame
+ *    settings' passed over, --learn-side has the Shadow learn from that side of a replay watched (--replay), whatever
+ *    the replay's names, --learn-capture has it learn from a capture of a match played elsewhere (shadow.h) and quit,
+ *    --profile names the Shadow's profile for the run, --screenshot writes the window's picture after a frame
  *    (SDL_VIDEODRIVER=offscreen runs it with no window), --key presses a key (by SDL's name) after a frame,
  *    --replay watches a replay (replay.h) from the start, saying whether it played as recorded (with --fast the window
  *    quits after it, else the game goes on);
@@ -62,8 +65,13 @@
 #include "akuma_place.h"
 #include "soundtrack.h"
 #include "update_check.h"
+#include "neural.h"
 #include "shadow.h"
+#include "shadow_battle.h"
+
+#include <vector>
 #include "build_info.h"
+#include "game/stage_pack.h"
 #include "select_colours.h"
 #include "controls.h"
 #include "frontend.h"
@@ -118,7 +126,8 @@
 #define FRAME_RATE_DENOMINATOR  ((uint64_t)CPS2_LINE_PIXELS * CPS2_LINES)
 
 #define USAGE "Usage: ssf2t [--rom FOLDER or ZIP] [--script FILE [--fast]] [--frames N] [--hashes FILE]\n" \
-	"             [--plain | --mode arcade|vs|training|colours] [--shadow off|player2|both] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max]\n" \
+	"             [--plain | --mode arcade|vs|training|colours] [--shadow off|player2|both] [--learn-side 1|2]\n" \
+	"             [--learn-capture FILE] [--profile NAME] [--screenshot FRAME FILE.bmp]... [--key FRAME KEY]... [--resize FRAME WxH|max] [--shader NAME]\n" \
 	"             [--record BASE] [--replay FILE]\n" \
 	"             [--host PORT | --join ADDRESS:PORT] [--delay FRAMES] [--picture-hash FRAME]\n" \
 	"             [--host-room [--name NAME] | --join-code CODE [--spectate]] [--room-port PORT] [--no-stun]\n" \
@@ -140,7 +149,10 @@ static uint16_t scripted[3];          /* the inputs as the script has them (the 
 static bool restart_pending;          /* the board starts again once the program has stopped */
 static bool netplay_pending;          /* a netplay match, once the program has stopped (netplay_wanted) */
 static bool replay_pending;           /* a replay to watch, once the program has stopped (replay_wanted) */
+static bool neural_pending;           /* a battle against the neural Ryu, once the program has stopped */
+static std::string replay_capture;    /* --replay-capture: the replay watched written out as a capture too */
 static std::string replay_wanted;
+static std::string capture_wanted;    /* --learn-capture: a capture learnt from, then the window quits */
 static bool replay_aid;               /* --replay: watched from the start (with --fast, a test's, the window quits
                                          after it) */
 static bool runahead_pending;         /* (run-ahead) the frames ahead to run, once the program has stopped */
@@ -172,6 +184,7 @@ static struct
 	const char *text;
 } screenshots[AIDS_MAX], keys[AIDS_MAX];
 static int screenshot_count, key_count;
+static int forced_shader = -1;    /* --shader: the display shader for this run, -1 the settings' */
 static char *own_folder;              /* SDL's folder for the game's own files, with its separator */
 static char settings_path[1100], eeprom_path[1100];
 
@@ -227,6 +240,7 @@ void frontend_draw_game(void)
 
 	display_game(video_frame(), VIDEO_WIDTH, VIDEO_HEIGHT, place);
 	training_draw(place);
+	shadow_draw(place);    /* (the Shadow's readout, when asked for) */
 }
 
 void frontend_load_fonts(void)
@@ -354,6 +368,56 @@ static void draw_banner(void)
 	letters_draw(&frontend_font, netplay_banner, 4 * scale, scale, yellow, width);
 }
 
+/* The match score: each side's matches won, as the top line's band (draw_banner) but at the foot of the window, in
+   VS Mode (a Shadow's battle too) and the neural AI's battle. Counted from the match rules' decisions
+   (match_rules_match_decided), not online: a rollback decides a match again. It starts again with the mode or the
+   battle, and when the characters are chosen again */
+#define SCORE_FIRST_STATE  0x06    /* curr_gamestate from the stage's load on (the round's start) to its result */
+#define SCORE_LAST_STATE   0x0E
+static int score_wins[2];
+static bool neural_battle_running;    /* run_neural_battle's loop: its rules are netplay_rules */
+
+static const match_rules_state *score_rules(void)
+{
+	if (neural_battle_running)
+		return netplay_rules;
+	return netplay_rules ? NULL : modes_versus_rules();
+}
+
+static void score_match_decided(int winner)
+{
+	if (score_rules() && (winner == 0 || winner == 1))
+		score_wins[winner]++;
+}
+
+static void draw_match_score(void)
+{
+	static const SDL_Color yellow = { 255, 220, 64, 255 }, shade = { 0, 0, 0, 160 };
+	const match_rules_state *rules = score_rules();
+
+	if (!rules || !rules->chosen || rules->phase == MATCH_RULES_SELECT)
+	{
+		score_wins[0] = score_wins[1] = 0;    /* (a new mode, battle or choice of characters: a new score) */
+		return;
+	}
+	const uint16_t gamestate = ram16(RAM_CURR_GAMESTATE);
+	if (rules->phase != MATCH_RULES_FIGHTING || gamestate < SCORE_FIRST_STATE || gamestate > SCORE_LAST_STATE
+		|| ram8(RAM_PLAYERS_IN_PLAY) != 3 || !frontend_font.sheet)
+		return;
+	char text[24];
+	snprintf(text, sizeof(text), "%d : %d", score_wins[0], score_wins[1]);
+	int width = 0, height = 0;
+	display_output_size(&width, &height);
+	const int scale = SDL_max(1, height / 540);    /* (as the top line's) */
+	const int text_width = letters_width(&frontend_font, text, scale);
+	const int y = height - (LETTERS_CELL + 2) * scale;
+	const SDL_Rect band = { (width - text_width) / 2 - 6 * scale, y - 2 * scale, text_width + 12 * scale,
+		(LETTERS_CELL + 4) * scale };
+
+	display_fill(band, shade);
+	letters_draw(&frontend_font, text, y, scale, yellow, width);
+}
+
 /* (a replay) the takeover panel's rows on a dark box in the middle, or its countdown large */
 static void draw_replay_panel(void)
 {
@@ -469,6 +533,7 @@ static void show_frame(void)
 				letters_draw_at(&frontend_font, text, x, y, 1, yellow);
 			}
 	}
+	draw_match_score();
 	draw_banner();
 	draw_replay_panel();
 	draw_version();
@@ -556,7 +621,8 @@ static void default_size(void)
 
 void frontend_apply_display(void)
 {
-	display_settings(port_settings.shader, port_settings.present);
+	display_settings(forced_shader >= 0 ? (display_shader)forced_shader : port_settings.shader,
+		port_settings.present);
 	switch (port_settings.display)
 	{
 	case DISPLAY_WINDOWED:
@@ -795,6 +861,35 @@ static bool run_options(void)
 	return result != OPTIONS_QUIT;
 }
 
+/* The Shadow Battle screen (shadow_battle.h), the game paused under it as under the options screen: a fight
+   chosen there starts VS Mode, with the Shadow playing the model and both characters chosen for the players.
+   A run a script is driving opens none of the screens at all, this one included (see the frame's end). */
+static bool run_shadow_battle(void)
+{
+	bool fighting;
+
+	if (audio)
+	{
+		SDL_PauseAudioDevice(audio, 1);
+		SDL_ClearQueuedAudio(audio);
+	}
+	fighting = shadow_battle_run();
+	apply_timing();
+	if (audio)
+		SDL_PauseAudioDevice(audio, 0);
+	next_frame = 0;
+	if (fighting && shadow_neural_battle())
+	{
+		/* (the neural Ryu's battle is an online match of its own, from the board's power-on: run_neural_battle) */
+		shadow_force_battle(NULL, NULL);
+		neural_pending = true;
+		return false;
+	}
+	if (fighting)
+		modes_choose(MODE_VERSUS);
+	return true;
+}
+
 /* The colour editor, the game paused under it as under the options screen */
 static bool run_colour_editor(void)
 {
@@ -941,6 +1036,18 @@ static void on_frame_done(void)
 		show_frame();
 	if (modes_take_options())
 		options_wanted = true;
+	/* A run a script is driving opens none of the window's screens. A script works the board's controls, and the
+	   menu takes those too, so a long enough run walks the menu and would stop at the first screen that waits on
+	   the window's own keys - as the Shadow's test did, on Shadow Battle and then on Online. The rows that begin
+	   a mode still work, which is all a script has ever wanted of the menu. */
+	if (script)
+	{
+		modes_take_replays();
+		modes_take_online();
+		modes_take_colour_editor();
+		modes_take_shadow_battle();
+		options_wanted = false;
+	}
 	if (modes_take_replays())
 	{
 		if (audio)
@@ -974,6 +1081,7 @@ static void on_frame_done(void)
 		}
 	}
 	if ((options_wanted && !run_options()) || (modes_take_colour_editor() && !run_colour_editor())
+		|| (modes_take_shadow_battle() && !run_shadow_battle())
 		|| (training_take_panel() && !run_training_panel()))
 	{
 		program_stop();
@@ -1439,10 +1547,9 @@ static void run_replay(const std::string &path)
 		quit_wanted |= replay_aid && fast;
 		return;
 	}
-	/* (a replay of the first rules, replay.h's version 1, played by them: its id without the rules' revision) */
-	const int revision = replay.version >= 2 ? MATCH_RULES_REVISION : 0;
-	if (replay.game_id != (revision ? MATCH_RULES_GAME_ID(NETPLAY_GAME_ID ^ game_assets_variant())
-		: NETPLAY_GAME_ID ^ game_assets_variant()))
+	/* (a replay played by the rules its version names, replay.h: an older one by its older rules) */
+	const int revision = replay_rules_revision(replay.version);
+	if (replay.game_id != MATCH_RULES_GAME_ID_OF(NETPLAY_GAME_ID ^ game_assets_variant(), revision))
 		fprintf(stderr, "replay: made by another build (%s): it may run otherwise\n", replay.build.c_str());
 	uint16_t own_cells[CPS2_EEPROM_WORDS];
 	memcpy(own_cells, cps2_board.eeprom.cells, sizeof(own_cells));
@@ -1455,6 +1562,13 @@ static void run_replay(const std::string &path)
 	const uint32_t options = replay.options;
 	const bool test_fight = (replay.flags & REPLAY_FLAG_TEST_FIGHT) != 0;
 	netplay_port_start(port, options, revision);
+	/* (a series fought on the stage pack's stage, every match: the browser's) */
+	if (replay.flags & REPLAY_FLAG_STAGE_PACK)
+	{
+		if (!game_stage_pack_available())
+			fprintf(stderr, "replay: fought on a stage pack, and none is here: it will run otherwise\n");
+		match_rules_fix_stage(&port.rules, GAME_STAGE_PACK_ID);
+	}
 	colours_choice_state(&port.palettes);
 	akuma_choice_use(&port.akuma);
 	for (int side = 0; side < 2; side++)
@@ -1482,6 +1596,26 @@ static void run_replay(const std::string &path)
 	netplay_rules = &port.rules;
 	const match_rules_hooked rules_hooked(&port.rules);    /* (by the replay's revision: match_rules.h) */
 	const std::string who = replay_name(replay, 0) + " vs " + replay_name(replay, 1);
+	/* (the Shadow learns from the sides that are this player's: --learn-side's, or those with their netplay name) */
+	int learn = shadow_forced_learn() ? 1 << (shadow_forced_learn() - 1) : 0;
+	if (!learn && port_settings.netplay_name[0])
+		for (int side = 0; side < 2; side++)
+			if (!SDL_strcasecmp(replay.names[side].c_str(), port_settings.netplay_name))
+				learn |= 1 << side;
+	if (learn)
+		fprintf(stderr, "shadow: learning from %s of the replay\n", learn == 3 ? "both sides" : learn == 1 ? "player 1" : "player 2");
+	else
+		fprintf(stderr, "shadow: no side of the replay is %s: nothing learnt from it (--learn-side 1|2 to choose)\n",
+			port_settings.netplay_name[0] ? port_settings.netplay_name : "named");
+	/* (--replay-capture: every frame as it is first run, as a capture of the match, a line a frame) */
+	FILE *captured = replay_capture.empty() ? NULL : fopen(replay_capture.c_str(), "w");
+	if (captured)
+	{
+		char head[512];
+
+		shadow_capture_head(head, (int)sizeof(head), replay_name(replay, 0).c_str(), replay_name(replay, 1).c_str());
+		fputs(head, captured);
+	}
 	const int32_t frames = replay.frames();
 	int checked = 0, parted_at = -1;
 	int32_t frame = 0, reached = 0;    /* the next frame to run, and the furthest the replay has been */
@@ -1501,7 +1635,16 @@ static void run_replay(const std::string &path)
 		}
 		else if (frame % REPLAY_KEY_INTERVAL == 0 && !history.keys.count(frame))
 			game.save(history.keys[frame]);
+		if (learn && frame >= reached)
+			shadow_replay_frame(learn, (uint16_t)(inputs[0] | inputs[1] << 8), (uint16_t)(inputs[2] | inputs[3] << 8));
 		game.advance(inputs, false);
+		if (captured && frame >= reached)
+		{
+			char line[512];
+
+			shadow_capture_line(line, (int)sizeof(line));
+			fprintf(captured, "%s\n", line);
+		}
 		const auto expected = replay.hashes.find(frame);
 		if (taker < 0 && expected != replay.hashes.end())
 		{
@@ -1748,8 +1891,184 @@ static void run_replay(const std::string &path)
 	record_held = false;
 	fprintf(stderr, "replay: %s, %d frames, %d hashes checked, %s\n", who.c_str(), frames, checked,
 		parted_at < 0 ? "all matched" : "out of step");
+	if (captured)
+	{
+		fclose(captured);
+		fprintf(stderr, "replay: written as a capture to %s\n", replay_capture.c_str());
+	}
 	if (replay_aid && fast)
 		quit_wanted = true;
+	netplay_banner[0] = '\0';
+	netplay_rules = NULL;
+	if (learn)
+		shadow_stop();
+	colours_side_local(0, 0);
+	colours_side_local(1, 1);
+	colours_choice_state(&local_choice);
+	akuma_choice_use(&local_akuma);
+	netplay_running = false;
+	dsp_editor_apply(netplay_running);
+	modes_enable(true);
+	memcpy(cps2_board.eeprom.cells, own_cells, sizeof(own_cells));
+	if (audio)
+		SDL_ClearQueuedAudio(audio);
+	start_board(true);
+	program_frame_done = on_frame_done;
+	program_vblank_start = video_draw;
+	program_raster_line = video_draw_to_line;
+}
+
+/* A battle against the neural Ryu (neural.h; Shadow Battle's first row), run as an online match is: the board from
+   its power-on with this player's options, the online match's rules at every frame (the next match at once on another
+   stage, the choice again when Start is held), player 1 this player's controls and player 2 the network's, and every
+   frame's controls kept as a replay, the network's with them. So the battle is in Replays to be watched again (the
+   network is not needed to play it back: what it pressed is kept), and the learner can make its frames again from
+   the file, frame for frame, whatever it shows the network by then. Escape pauses it, with Resume and Exit to
+   Main Menu (the game held, nothing recorded while it is up; a game controller's Back or Start works the menu). */
+static void run_neural_battle(void)
+{
+	char problem[512];
+
+	if (!neural_load(NULL, problem, (int)sizeof(problem)))
+	{
+		netplay_message("NEURAL AI", problem, 4);
+		return;
+	}
+	uint16_t own_cells[CPS2_EEPROM_WORDS];
+	memcpy(own_cells, cps2_board.eeprom.cells, sizeof(own_cells));
+	const uint32_t options = settings_host_options();
+	frontend_online_power_on(options);
+	netplay_running = true;
+	dsp_editor_apply(netplay_running);
+	modes_enable(false);
+	static netplay_port_state port;
+	netplay_port_start(port, options);
+	colours_choice_state(&port.palettes);
+	akuma_choice_use(&port.akuma);
+	ssf2t_netplay_game game;
+	game.port_state = &port;
+	game.port_state_size = sizeof(port);
+	game.before_frame = [options](game_inputs &inputs) { netplay_rules_frame(port, options, inputs); };
+	replay_data replay;
+	replay.options = options;
+	{
+		/* (to the players' own character choice: both in, no attract demo, as an online match begins) */
+		const uint8_t none[4] = { 0, 0, 0, 0 };
+		game_runner_drawing(0);
+		for (int frame = 0; frame < 4000 && !(ram8(RAM_SELECT_STATE) == 2 && ram8(RAM_PLAYERS_IN_PLAY) == 3
+			&& ram8(RAM_DEMO_INPUT_MODE) == 0); frame++)
+		{
+			game.advance(none, false);
+			replay.preroll++;
+		}
+		game_runner_drawing(1);
+		game.frame = 0;
+		game.input_log = &replay.inputs;
+		game.hash_log = &replay.hashes;
+	}
+	netplay_rules = &port.rules;
+	const match_rules_hooked rules_hooked(&port.rules);
+	fprintf(stderr, "neural: a battle against the neural Ryu, recorded as a replay\n");
+	bool going = true, paused = false;
+	static const char *const pause_rows[2] = { "RESUME", "EXIT TO MAIN MENU" };
+	next_frame = 0;
+	controls_menu_reset();
+	neural_battle_running = true;
+	while (going && !quit_wanted)
+	{
+		SDL_Event event;
+		int pause_take = -1;    /* (the pause menu's row chosen) */
+
+		push_keys();
+		while (SDL_PollEvent(&event))
+		{
+			controls_event(&event);
+			if (event.type == SDL_QUIT)
+				quit_wanted = true;
+			else if (event.type == SDL_KEYDOWN && !event.key.repeat)
+			{
+				const SDL_Keycode key = event.key.keysym.sym;
+
+				if (key == SDLK_F11 || (key == SDLK_RETURN && (event.key.keysym.mod & KMOD_ALT)))
+				{
+					frontend_toggle_full_screen();
+					frontend_save_settings();
+				}
+				else if (key == SDLK_ESCAPE)
+				{
+					if (paused)
+						pause_take = 0;
+					else
+					{
+						paused = true;
+						replay_panel.chosen = 0;
+						controls_menu_reset();
+					}
+				}
+				else if (paused && (key == SDLK_UP || key == SDLK_DOWN))
+					replay_panel.chosen = 1 - replay_panel.chosen;
+				else if (paused && (key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_SPACE))
+					pause_take = replay_panel.chosen;
+			}
+		}
+		if (paused)
+		{
+			/* (a game controller's, by the players' bindings: up and down, a choice, Back or Start resumes) */
+			const unsigned menu = controls_menu_actions();
+
+			if (menu & (MENU_UP | MENU_DOWN))
+				replay_panel.chosen = 1 - replay_panel.chosen;
+			if (menu & MENU_CHOOSE)
+				pause_take = replay_panel.chosen;
+			if (menu & (MENU_BACK | MENU_START))
+				pause_take = 0;
+			if (pause_take == 1)
+				going = false;
+			else if (pause_take == 0)
+			{
+				paused = false;
+				next_frame = 0;    /* (on from now, not catching up the time paused) */
+				controls_menu_reset();
+			}
+		}
+		if (paused || !going)
+		{
+			/* (the game held under the menu: no frame worked, none recorded) */
+			replay_panel.rows[0] = pause_rows[0];
+			replay_panel.rows[1] = pause_rows[1];
+			replay_panel.count = going ? 2 : 0;
+			run_frame++;    /* (a paused picture counts as a frame, as the other paused menus' do) */
+			show_frame();
+			replay_panel.count = 0;
+			if (!going)
+				break;
+			if (!fast)
+				wait_for_frame();
+			continue;
+		}
+		const uint16_t pad1 = controls_pad(0), pad2 = neural_controls(1);
+		const uint8_t inputs[4] = { (uint8_t)pad1, (uint8_t)(pad1 >> 8), (uint8_t)pad2, (uint8_t)(pad2 >> 8) };
+		/* (the Shadow learns this player's play, as in any fight; the training data file is kept as before too) */
+		shadow_replay_frame(1, pad1, pad2);
+		neural_record_frame(pad1, pad2);
+		game.advance(inputs, false);
+		queue_sound();
+		run_frame++;
+		show_frame();
+		if (frames_wanted && (uint64_t)game.frame >= frames_wanted)
+			break;
+		if (!fast)
+			wait_for_frame();
+	}
+	neural_battle_running = false;
+	replay_panel.count = 0;
+	shadow_stop();
+	neural_record_close();
+	replay.names[0] = port_settings.netplay_name;
+	replay.names[1] = !strcmp(neural_chosen(), "ryu_vs_ryu") ? std::string("Neural Ryu")
+		: std::string("Neural ") + neural_chosen();
+	replay.colours[0] = colours_encode();
+	frontend_save_replay(replay);
 	netplay_banner[0] = '\0';
 	netplay_rules = NULL;
 	colours_side_local(0, 0);
@@ -2013,11 +2332,86 @@ int main(int argc, char **argv)
 			netplay_room_test.test_fight = true;
 		else if (!strcmp(argv[index], "--delay") && has_value)
 			netplay_wanted.delay = atoi(argv[++index]);
+		else if (!strcmp(argv[index], "--learn-capture") && has_value)
+			capture_wanted = argv[++index];
+		else if (!strcmp(argv[index], "--profile") && has_value)
+			shadow_force_profile(argv[++index]);
+		else if (!strcmp(argv[index], "--learn-side") && has_value)
+		{
+			const int side = atoi(argv[++index]);
+
+			shadow_force_learn(side < 0 ? 0 : side > 2 ? 2 : side);
+		}
 		else if (!strcmp(argv[index], "--shadow") && has_value)
 		{
 			const char *choice = argv[++index];
 
 			shadow_force(!strcmp(choice, "player2") ? SHADOW_PLAYER2 : !strcmp(choice, "both") ? SHADOW_BOTH : SHADOW_OFF);
+		}
+		/* (the Shadow Battle screen's own choice, made from the command line: a test aid, and a way to a known
+		   fight without the menu) */
+		else if (!strcmp(argv[index], "--shadow-battle") && index + 2 < argc)
+		{
+			const char *profile = argv[++index], *wanted = argv[++index];
+			std::vector<shadow_model_item> models(SHADOW_MODELS_MOST);
+			const int count = shadow_models(models.data(), SHADOW_MODELS_MOST);
+			bool found = false;
+
+			for (int each = 0; each < count && !found; each++)
+			{
+				const shadow_model_item &model = models[(size_t)each];
+				char name[SHADOW_PROFILE_SIZE * 2];
+
+				SDL_snprintf(name, sizeof(name), "%s", shadow_model_name(&model));
+				if (!strcmp(model.profile, profile) && !strcmp(name, wanted))
+				{
+					shadow_force_battle(&model, NULL);
+					modes_choose(MODE_VERSUS);
+					found = true;
+				}
+			}
+			if (!found)
+				SDL_Log("shadow battle: %s has no model %s", profile, wanted);
+		}
+		/* (a replay watched written out as a capture too, frame by frame: what the Shadow and the learner read) */
+		else if (!strcmp(argv[index], "--replay-capture") && has_value)
+			replay_capture = argv[++index];
+		/* (which of the networks in neural/ a battle is against: neural.h's neural_choose) */
+		else if (!strcmp(argv[index], "--neural-net") && has_value)
+			neural_choose(argv[++index]);
+		/* (the neural Ryu, as the screen's first row: a test aid) */
+		else if (!strcmp(argv[index], "--neural-battle"))
+		{
+			char problem[512];
+
+			if (neural_load(NULL, problem, (int)sizeof(problem)))
+				neural_pending = true;
+			else
+				SDL_Log("neural battle: %s", problem);
+		}
+		/* (two Shadows set against each other, as the screen's Shadow vs Shadow does: a test aid) */
+		else if (!strcmp(argv[index], "--shadow-vs") && index + 4 < argc)
+		{
+			const char *profiles[2] = { argv[index + 1], argv[index + 3] };
+			const char *wanted[2] = { argv[index + 2], argv[index + 4] };
+			std::vector<shadow_model_item> models(SHADOW_MODELS_MOST);
+			const int count = shadow_models(models.data(), SHADOW_MODELS_MOST);
+			const shadow_model_item *sides[2] = { NULL, NULL };
+
+			index += 4;
+			for (int each = 0; each < count; each++)
+				for (int side = 0; side < 2; side++)
+					if (!strcmp(models[(size_t)each].profile, profiles[side])
+						&& !strcmp(shadow_model_name(&models[(size_t)each]), wanted[side]) && !sides[side])
+						sides[side] = &models[(size_t)each];
+			if (sides[0] && sides[1])
+			{
+				shadow_force_battle(sides[0], sides[1]);
+				modes_choose(MODE_VERSUS);
+			}
+			else
+				SDL_Log("shadow battle: %s %s or %s %s is not a model there is", profiles[0], wanted[0], profiles[1],
+					wanted[1]);
 		}
 		else if (!strcmp(argv[index], "--mode") && has_value)
 		{
@@ -2046,6 +2440,20 @@ int main(int argc, char **argv)
 				fprintf(stderr, "%s cannot be written\n", path);
 				return 1;
 			}
+		}
+		else if (!strcmp(argv[index], "--shader") && index + 1 < argc)
+		{
+			/* (a test's: the display shader by its name, the settings' passed over, so that two of them can be
+			   had from the same run of the same frames) */
+			for (int which = 0; which < DISPLAY_SHADERS; which++)
+				if (!SDL_strcasecmp(argv[index + 1], display_shader_name((display_shader)which)))
+					forced_shader = which;
+			if (forced_shader < 0)
+			{
+				fprintf(stderr, "%s is not a shader's name\n", argv[index + 1]);
+				return 1;
+			}
+			index++;
 		}
 		else if (!strcmp(argv[index], "--resize") && index + 2 < argc)
 		{
@@ -2085,6 +2493,7 @@ int main(int argc, char **argv)
 	snprintf(eeprom_path, sizeof(eeprom_path), "%seeprom.bin", own_folder ? own_folder : "");
 	settings_defaults(&port_settings);
 	settings_file_load(settings_path);
+	video_stage_fixes(port_settings.stage_fixes);
 	if (netplay_wanted.delay < 0 || netplay_wanted.delay > 8)
 		netplay_wanted.delay = port_settings.netplay_delay;
 	/* (a room from the command line: the settings' name, port and network options, but the ones given) */
@@ -2151,9 +2560,11 @@ int main(int argc, char **argv)
 	if (port_settings.display == DISPLAY_FULLSCREEN)
 		frontend_apply_display();
 	base = SDL_GetBasePath();
-	display_settings(port_settings.shader, port_settings.present);
+	display_settings(forced_shader >= 0 ? (display_shader)forced_shader : port_settings.shader,
+		port_settings.present);
 	fprintf(stderr, "display: %s\n", display_kind_name(display_kind_open()));
 	frontend_load_fonts();
+	match_rules_match_decided = score_match_decided;    /* (the match score's count) */
 	SDL_free(base);
 	controls_open();
 	SDL_ShowCursor(SDL_DISABLE);
@@ -2175,10 +2586,34 @@ int main(int argc, char **argv)
 	program_vblank_start = video_draw;
 	program_raster_line = video_draw_to_line;
 	program_frame_done = on_frame_done;
-	if (!netplay_pending && !replay_pending)
-		program_run();    /* (--host, --join and --replay go straight to the match) */
-	while ((restart_pending || netplay_pending || state_pending || replay_pending || runahead_pending) && !quit_wanted)
+	if (!capture_wanted.empty())
 	{
+		/* (--learn-capture: the capture learnt from, both sides unless --learn-side says, and the window done) */
+		char problem[128];
+		const int learn = shadow_forced_learn() ? 1 << (shadow_forced_learn() - 1) : 3;
+
+		if (!shadow_learn_capture(capture_wanted.c_str(), learn, problem, sizeof(problem)))
+			fprintf(stderr, "shadow: the capture %s %s\n", capture_wanted.c_str(), problem);
+		quit_wanted = true;
+	}
+	else if (!netplay_pending && !replay_pending && !neural_pending)
+		program_run();    /* (--host, --join, --replay and --neural-battle go straight to the match) */
+	while ((restart_pending || netplay_pending || state_pending || replay_pending || runahead_pending || neural_pending)
+		&& !quit_wanted)
+	{
+		if (neural_pending)
+		{
+			neural_pending = false;
+			if (audio)
+				SDL_ClearQueuedAudio(audio);
+			run_neural_battle();
+			if (quit_wanted || (frames_wanted && fast))
+				break;
+			modes_restarted();
+			next_frame = 0;
+			program_run();
+			continue;
+		}
 		if (runahead_pending)
 		{
 			runahead_pending = false;

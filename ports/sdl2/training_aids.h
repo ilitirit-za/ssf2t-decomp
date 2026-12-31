@@ -96,4 +96,7 @@ int aids_moves(move *out, int most, int *character);
 bool aids_recorded(int slot);
 /* Over the picture (its place in the window), after the game's frame */
 void aids_draw(const aids_choices *choices, SDL_Rect place);
+/* The player's attack box as the frame shown has it, its bottom and top as heights over the floor (the Shadow's view
+   of an attack): false when the frame has none */
+bool aids_attack_box(int player, int *bottom, int *top);
 #endif

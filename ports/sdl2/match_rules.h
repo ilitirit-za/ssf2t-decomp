@@ -32,15 +32,19 @@ typedef struct match_rules_state
 	uint8_t start_held[2];            /* frames Start has been held (to 60) */
 	uint8_t chosen;                   /* a choice was seen in a fight (choice[] holds it) */
 	uint8_t revision;                 /* the rules' revision played by (MATCH_RULES_REVISION; 0 the first's) */
+	int8_t fixed_stage;               /* every match's stage when not -1 (match_rules_fix_stage) */
 } match_rules_state;
 
 /* The rules' revision: 0 the first, checked between frames (a match decided in a step that falls between two missed:
    the loser to its continue), a drawn game the game's end; 1 checked at every step (match_rules_hook), and a drawn
-   game rematched too. Online it is part of the game's id, so that builds playing by other rules do not meet; a replay
-   plays by its own (replay.h's version) */
-#define MATCH_RULES_REVISION 1
-/* The online game's id with the rules' revision in it */
-#define MATCH_RULES_GAME_ID(base) ((uint32_t)(base) ^ ((uint32_t)MATCH_RULES_REVISION << 24))
+   game rematched too; 2 the screen faded out before the character choice is entered again (board_io.h's
+   screen_faded_out: without it the choice fades in from the result's bright palette and stays dim). Online it is
+   part of the game's id, so that builds playing by other rules do not meet; a replay plays by its own (replay.h's
+   version) */
+#define MATCH_RULES_REVISION 2
+/* The online game's id with a rules' revision in it, and with this build's */
+#define MATCH_RULES_GAME_ID_OF(base, revision) ((uint32_t)(base) ^ ((uint32_t)(revision) << 24))
+#define MATCH_RULES_GAME_ID(base) MATCH_RULES_GAME_ID_OF(base, MATCH_RULES_REVISION)
 
 enum
 {
@@ -51,8 +55,20 @@ enum
 
 #define MATCH_RULES_HOLD_FRAMES 60    /* Start held this long asks for the character choice */
 
+/* A match just decided (the side that won it, or -1 for a drawn match), before the next match is set up.
+   The online match's own rules do not need it; a mode built on them (the browser's first-to-five or first-to-ten series) can count
+   the matches without looking between frames, where revision 1's step-level check may already have started the next
+   one. Not part of match_rules_state and not saved with it: it observes the game, it does not change it. */
+typedef void (*match_rules_match_decided_fn)(int winner);
+extern match_rules_match_decided_fn match_rules_match_decided;
+
 /* The rules' state as a session starts, played by the revision given */
 void match_rules_start(match_rules_state *state, int revision);
+
+/* Every match on 'stage' from now on (the first match's select included), not a random one; the stage pack's
+   (GAME_STAGE_PACK_ID) is walked to in the select as its reference stage, as Training Mode does. -1 puts the random
+   stages back */
+void match_rules_fix_stage(match_rules_state *state, int stage);
 
 /* The rules at a frame's start: on the work RAM as the last frame left it and this frame's inputs (which they may
    change: the Select button is theirs, the players' controls are left out while a rematch sets itself up) */

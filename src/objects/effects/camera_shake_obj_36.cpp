@@ -100,7 +100,7 @@ uint32_t camera_shake_obj_36::shake(uint32_t jump_offset)
 	camera_shake_y = jolt;
 	save_cameras();
 	cycles(90);
-	const uint16_t stage_x2 = (uint16_t)(stage_number * 2u);
+	const uint16_t stage_x2 = (uint16_t)(stage_pack_row(stage_number) * 2u);
 	const uint16_t handler = camera_shake_obj_36_shake_table[(int16_t)stage_x2 / 2];
 	set_low_word(jump_offset, handler);
 	cycles(44);

@@ -3,7 +3,7 @@
  *    Description: a netplay match kept as a replay (replay.h)
  *    Version:     0.1.0
  *    Created:     07-12-2026
- *    Modified:    07-12-2026
+ *    Modified:    28-12-2026
  *
  *    license:BSD-3-Clause
  */
@@ -22,7 +22,9 @@ namespace
 {
 
 constexpr char magic[8] = { 'S', 'S', 'F', '2', 'T', 'R', 'P', 'L' };
-constexpr uint16_t version = 2;    /* (1: played by the first match rules, match_rules.h) */
+constexpr uint16_t version = 3;    /* (the latest read: the match rules' revision plus one, match_rules.h) */
+constexpr char record_magic[4] = { 'M', 'E', 'T', 'A' };
+constexpr uint16_t record_version = 1;
 
 void put(std::vector<uint8_t> &out, uint64_t value, int bytes)
 {
@@ -81,9 +83,9 @@ std::string file_safe(const std::string &name)
 		if ((each >= 'A' && each <= 'Z') || (each >= 'a' && each <= 'z') || (each >= '0' && each <= '9') || each == '-'
 			|| each == '_')
 			out += each;
-		else if (each == ' ' && !out.empty() && out.back() != '-')
-			out += '-';
-	return out.substr(0, 24);
+		else if ((each == ' ' || each == '.') && !out.empty() && out.back() != '-')
+			out += '-';    /* (a dot too: a model's name, 261230.ryu-ryu.film.v9, kept readable) */
+	return out.substr(0, 40);
 }
 
 std::filesystem::path utf8_path(const std::string &name)
@@ -107,7 +109,7 @@ std::string replay_name(const replay_data &replay, int side)
 bool replay_save(const replay_data &replay, const std::string &folder, std::string &path, std::string &problem)
 {
 	std::vector<uint8_t> out(magic, magic + sizeof(magic));
-	put(out, version, 2);
+	put(out, replay.version, 2);
 	put(out, replay.game_id, 4);
 	put_text(out, replay.build);
 	put(out, replay.options, 4);
@@ -128,6 +130,20 @@ bool replay_save(const replay_data &replay, const std::string &folder, std::stri
 	{
 		put(out, uint32_t(frame), 4);
 		put(out, hash, 8);
+	}
+	if (!replay.record.empty())
+	{
+		out.insert(out.end(), record_magic, record_magic + sizeof(record_magic));
+		put(out, record_version, 2);
+		put(out, std::min<size_t>(replay.record.size(), 0xFFFF), 2);
+		size_t count = 0;
+		for (const auto &[name, value] : replay.record)
+		{
+			if (count++ == 0xFFFF)
+				break;
+			put_text(out, name);
+			put_text(out, value);
+		}
 	}
 
 	std::error_code error;
@@ -202,6 +218,24 @@ bool replay_load(const std::string &path, replay_data &replay, std::string &prob
 	{
 		problem = "cut short";
 		return false;
+	}
+	/* (the record, where there is one: a block cut short, or of a later version, is left out, the match still played) */
+	if (bytes.size() - in.at >= sizeof(record_magic) + 4
+		&& std::memcmp(bytes.data() + in.at, record_magic, sizeof(record_magic)) == 0)
+	{
+		in.at += sizeof(record_magic);
+		if (in.get(2) == record_version)
+		{
+			std::map<std::string, std::string> record;
+			const uint16_t count = uint16_t(in.get(2));
+			for (uint16_t index = 0; index < count && !in.bad; index++)
+			{
+				std::string name = in.text();
+				record[name] = in.text();
+			}
+			if (!in.bad)
+				replay.record = std::move(record);
+		}
 	}
 	return true;
 }
